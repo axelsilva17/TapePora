@@ -1,0 +1,25 @@
+# OS
+Thumbs.db
+.DS_Store
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+appsettings.Development.json
+secrets.json
+
+# Node / React
+TapePoraWeb/node_modules/
+TapePoraWeb/dist/
+*.log
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.local
