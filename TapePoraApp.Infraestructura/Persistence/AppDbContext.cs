@@ -1,6 +1,6 @@
-namespace TapePoraApp.Infraestructura.Persistence;
+﻿namespace TapePoraApp.Infraestructura.Persistence;
 
+// Pendiente: DbContext EF Core con proveedor configurable (Postgres / SQL Server).
 public class AppDbContext
 {
-    // Pendiente: DbContext EF Core configurable para Postgres/SQL Server.
 }
