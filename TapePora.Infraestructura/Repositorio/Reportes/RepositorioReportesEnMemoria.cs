@@ -8,7 +8,31 @@ public class RepositorioReportesEnMemoria : IRepositorioReportes
 {
     private readonly List<Reporte> _reportes = new();
 
-    public Reporte? ObtenerPorId(Guid id) => _reportes.FirstOrDefault(r => r.Id == id);
-    public IReadOnlyList<Reporte> ObtenerTodos() => _reportes;
-    public void Agregar(Reporte entidad) => _reportes.Add(entidad);
+    public Task<Reporte?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
+        => Task.FromResult(_reportes.FirstOrDefault(reporte => reporte.Id == id));
+
+    public Task<IReadOnlyList<Reporte>> ObtenerTodosAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<Reporte>>(_reportes);
+
+    public Task AgregarAsync(Reporte entidad, CancellationToken ct = default)
+    {
+        _reportes.Add(entidad);
+        return Task.CompletedTask;
+    }
+
+    public Task ActualizarAsync(Reporte entidad, CancellationToken ct = default)
+    {
+        var indice = _reportes.FindIndex(reporte => reporte.Id == entidad.Id);
+
+        if (indice >= 0)
+            _reportes[indice] = entidad;
+
+        return Task.CompletedTask;
+    }
+
+    public Task EliminarAsync(Guid id, CancellationToken ct = default)
+    {
+        _reportes.RemoveAll(reporte => reporte.Id == id);
+        return Task.CompletedTask;
+    }
 }

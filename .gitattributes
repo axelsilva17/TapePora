@@ -1,0 +1,40 @@
+# Normalización de finales de línea y detección automática de archivos de texto.
+* text=auto
+
+# Backend (.NET)
+*.cs text
+*.csproj text
+*.slnx text
+*.sln text
+*.props text
+*.targets text
+*.config text
+*.json text
+
+# Frontend
+*.ts text
+*.tsx text
+*.js text
+*.jsx text
+*.css text
+*.html text
+
+# Documentación
+*.md text
+
+# Binarios (sin normalización de finales de línea)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.7z binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.mp4 binary
+*.webm binary

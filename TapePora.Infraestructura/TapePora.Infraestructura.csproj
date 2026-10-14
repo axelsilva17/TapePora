@@ -5,6 +5,19 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <!--
+      Microsoft.Data.SqlClient (dependencia transitiva del proveedor de SQL Server) trae
+      System.Security.Cryptography.Pkcs 9.0.4, que tiene vulnerabilidades conocidas (NU1902/NU1903).
+      Se fija la ultima version parcheada de la misma rama para silenciar el aviso sin cambiar de major.
+      Si el proyecto deja de usar el proveedor de SQL Server, esta referencia se puede quitar.
+    -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\TapePora.Dominio\TapePora.Dominio.csproj" />
     <ProjectReference Include="..\TapePora.Aplicacion\TapePora.Aplicacion.csproj" />
   </ItemGroup>

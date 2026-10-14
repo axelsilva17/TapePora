@@ -2,7 +2,9 @@
 
 public interface IRepositorioBase<T>
 {
-    T? ObtenerPorId(Guid id);
-    IReadOnlyList<T> ObtenerTodos();
-    void Agregar(T entidad);
+    Task<T?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default);
+    Task<IReadOnlyList<T>> ObtenerTodosAsync(CancellationToken ct = default);
+    Task AgregarAsync(T entidad, CancellationToken ct = default);
+    Task ActualizarAsync(T entidad, CancellationToken ct = default);
+    Task EliminarAsync(Guid id, CancellationToken ct = default);
 }

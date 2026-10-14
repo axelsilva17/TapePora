@@ -2,8 +2,9 @@
 
 namespace TapePora.Infraestructura.Ia;
 
-public class MistralVisionService : IVisionService
+/// <summary>Proveedor Mistral/OpenRouter. Pendiente de implementación.</summary>
+public class MistralVisionService : IVisionServicio
 {
-    public Task<string?> ClassifyAsync(string photoUrl, CancellationToken ct = default)
+    public Task<string?> ClasificarAsync(string fotoUrl, CancellationToken ct = default)
         => throw new NotImplementedException();
 }

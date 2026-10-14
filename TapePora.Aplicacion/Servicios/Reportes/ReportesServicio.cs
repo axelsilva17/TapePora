@@ -15,6 +15,6 @@ public class ReportesServicio : IReportesServicio
     public Task<ReporteDto> CrearAsync(CrearReporteDto dto, CancellationToken ct = default)
         => throw new NotImplementedException();
 
-    public IReadOnlyList<ReporteDto> ObtenerTodos()
+    public Task<IReadOnlyList<ReporteDto>> ObtenerTodosAsync(CancellationToken ct = default)
         => throw new NotImplementedException();
 }

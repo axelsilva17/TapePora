@@ -2,8 +2,9 @@
 
 namespace TapePora.Infraestructura.Ia;
 
-public class GeminiVisionService : IVisionService
+/// <summary>Proveedor Gemini. Pendiente de implementación.</summary>
+public class GeminiVisionService : IVisionServicio
 {
-    public Task<string?> ClassifyAsync(string photoUrl, CancellationToken ct = default)
+    public Task<string?> ClasificarAsync(string fotoUrl, CancellationToken ct = default)
         => throw new NotImplementedException();
 }

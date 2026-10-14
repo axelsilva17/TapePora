@@ -3,11 +3,11 @@
 namespace TapePora.Infraestructura.Ia;
 
 /// <summary>Cadena ordenada: Gemini -> Groq -> Mistral/OpenRouter -> manual.</summary>
-public class CadenaVisionService : IVisionServiceCadena
+public class CadenaVisionService : IVisionServicioCadena
 {
-    private readonly IReadOnlyList<IVisionService> _proveedores;
+    private readonly IReadOnlyList<IVisionServicio> _proveedores;
 
-    public CadenaVisionService(IReadOnlyList<IVisionService> proveedores)
+    public CadenaVisionService(IReadOnlyList<IVisionServicio> proveedores)
     {
         _proveedores = proveedores;
     }

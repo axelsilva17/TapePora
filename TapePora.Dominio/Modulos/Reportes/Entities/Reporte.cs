@@ -1,4 +1,5 @@
-﻿using TapePora.Dominio.Shared;
+﻿using TapePora.Dominio.Modulos.Reportes.Enums;
+using TapePora.Dominio.Shared;
 
 namespace TapePora.Dominio.Modulos.Reportes.Entities;
 

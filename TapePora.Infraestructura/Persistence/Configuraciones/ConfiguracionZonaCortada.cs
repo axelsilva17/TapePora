@@ -1,5 +1,15 @@
-﻿namespace TapePora.Infraestructura.Persistence.Configuraciones;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TapePora.Dominio.Modulos.ZonasCortadas.Entities;
 
-public class ConfiguracionZonaCortada
+namespace TapePora.Infraestructura.Persistence.Configuraciones;
+
+/// <summary>Mapeo mínimo de <see cref="ZonaCortada"/>. Pendiente de completar columnas e índices.</summary>
+public class ConfiguracionZonaCortada : IEntityTypeConfiguration<ZonaCortada>
 {
+    public void Configure(EntityTypeBuilder<ZonaCortada> mapeo)
+    {
+        mapeo.ToTable("ZonasCortadas");
+        mapeo.HasKey(zona => zona.Id);
+    }
 }

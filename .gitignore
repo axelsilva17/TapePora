@@ -7,13 +7,13 @@ bin/
 obj/
 *.user
 *.suo
-appsettings.Development.json
 secrets.json
 
 # Node / React
-TapePoraWeb/node_modules/
-TapePoraWeb/dist/
+node_modules/
+dist/
 *.log
+*.tsbuildinfo
 
 # IDE
 .vs/
@@ -23,6 +23,7 @@ TapePoraWeb/dist/
 # Secrets
 .env
 .env.local
-# ODD / ATL
+
+# ODD / ATL (documentacion interna de trabajo, no se publica)
 odd/
 .atl/
