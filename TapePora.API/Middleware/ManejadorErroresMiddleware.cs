@@ -1,4 +1,4 @@
-﻿namespace TapePora.API.Intermediarios;
+﻿namespace TapePora.API.Middleware;
 
 public class ManejadorErroresMiddleware
 {

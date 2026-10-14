@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-namespace TapePora.API.Controladores;
+namespace TapePora.API.Controllers;
 
 [ApiController]
 [Route("api/tareas")]

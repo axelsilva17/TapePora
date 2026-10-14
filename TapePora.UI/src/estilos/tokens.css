@@ -1,0 +1,20 @@
+:root {
+  /* Colores del semaforo de calles */
+  --color-transitable: #16a34a;
+  --color-precaucion: #f59e0b;
+  --color-cortada: #dc2626;
+
+  /* Base */
+  --color-fondo: #f8fafc;
+  --color-texto: #0f172a;
+  --color-primario: #0369a1;
+
+  /* Espaciado */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 16px;
+  --espacio-4: 24px;
+
+  /* Tipografia */
+  --fuente-base: system-ui, -apple-system, "Segoe UI", sans-serif;
+}

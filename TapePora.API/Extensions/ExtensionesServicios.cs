@@ -1,4 +1,4 @@
-﻿namespace TapePora.API.Extensiones;
+﻿namespace TapePora.API.Extensions;
 
 public static class ExtensionesServicios
 {
