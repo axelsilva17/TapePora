@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.Reportes.DTOs;
+﻿namespace TapePoraApp.Aplicacion.Servicios.Reportes.DTOs;
 
 public class CrearReporteDto
 {

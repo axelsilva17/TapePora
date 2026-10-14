@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.Usuarios.DTOs;
+﻿namespace TapePoraApp.Aplicacion.Servicios.Usuarios.DTOs;
 
 public class UsuarioDto
 {

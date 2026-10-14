@@ -1,7 +1,7 @@
 ﻿using TapePoraApp.Aplicacion.Interfaces;
-using TapePoraApp.Aplicacion.Modulos.Reportes.DTOs;
+using TapePoraApp.Aplicacion.Servicios.Reportes.DTOs;
 
-namespace TapePoraApp.Aplicacion.Modulos.Reportes.Servicios;
+namespace TapePoraApp.Aplicacion.Servicios.Reportes;
 
 public class ReportesServicio : IReportesServicio
 {

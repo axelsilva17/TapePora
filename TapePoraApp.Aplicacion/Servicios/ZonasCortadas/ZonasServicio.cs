@@ -1,6 +1,6 @@
 ﻿using TapePoraApp.Aplicacion.Interfaces;
 
-namespace TapePoraApp.Aplicacion.Modulos.ZonasCortadas.Servicios;
+namespace TapePoraApp.Aplicacion.Servicios.ZonasCortadas;
 
 public class ZonasServicio : IZonasServicio
 {

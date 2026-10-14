@@ -1,6 +1,6 @@
 ﻿using TapePoraApp.Aplicacion.Interfaces;
 
-namespace TapePoraApp.Aplicacion.Modulos.Usuarios.Servicios;
+namespace TapePoraApp.Aplicacion.Servicios.Usuarios;
 
 public class ServicioAutenticacion : IServicioAutenticacion
 {

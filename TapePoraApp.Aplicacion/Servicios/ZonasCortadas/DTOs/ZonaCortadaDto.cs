@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.ZonasCortadas.DTOs;
+﻿namespace TapePoraApp.Aplicacion.Servicios.ZonasCortadas.DTOs;
 
 public class ZonaCortadaDto
 {

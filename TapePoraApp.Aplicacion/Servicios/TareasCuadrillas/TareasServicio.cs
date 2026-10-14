@@ -1,6 +1,6 @@
 ﻿using TapePoraApp.Aplicacion.Interfaces;
 
-namespace TapePoraApp.Aplicacion.Modulos.TareasCuadrillas.Servicios;
+namespace TapePoraApp.Aplicacion.Servicios.TareasCuadrillas;
 
 public class TareasServicio : ITareasServicio
 {

@@ -1,4 +1,4 @@
-using TapePoraApp.Aplicacion.Modulos.Reportes.DTOs;
+using TapePoraApp.Aplicacion.Servicios.Reportes.DTOs;
 
 namespace TapePoraApp.Aplicacion.Interfaces;
 
