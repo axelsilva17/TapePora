@@ -2,5 +2,5 @@
 
 public interface IZonasServicio
 {
-    // Pendiente de implementaciÃ³n.
+    // Pendiente de implementación.
 }

@@ -2,24 +2,24 @@
 
 Sistema web colaborativo para reportes y respuesta ante inundaciones en Corrientes. Facilita conocer en tiempo real el estado de las calles y coordinar la asistencia.
 
-## QuÃ© problema resuelve
+## Qué problema resuelve
 
-Durante temporales nadie tiene un lugar claro para ver el estado de cada zona. Vecinos, conductores y el COE no tienen la informaciÃ³n ordenada.
+Durante temporales nadie tiene un lugar claro para ver el estado de cada zona. Vecinos, conductores y el COE no tienen la información ordenada.
 
-## QuiÃ©nes lo usan
+## Quiénes lo usan
 
 - Persona (vecino/conductor): reporta calles y consulta estado.
 - COE (operador): coordina, ve todo en mapa, corta zonas, asigna tareas.
 - Cuadrilla: recibe tareas y actualiza su avance.
 
-## MÃ³dulos
+## Módulos
 
-1. Reportes con foto (IA clasifica: se puede pasar / precauciÃ³n / no se puede pasar)
-2. Mapa con semÃ¡foro (correcciÃ³n manual por operador)
+1. Reportes con foto (IA clasifica: se puede pasar / precaución / no se puede pasar)
+2. Mapa con semáforo (corrección manual por operador)
 3. Zonas cortadas (marcadas por operador, todos ven)
 4. Tareas y cuadrillas (libre / en camino / resuelto)
 5. Simulador de tormenta (datos de prueba)
-6. Login con tres roles + gestiÃ³n de roles
+6. Login con tres roles + gestión de roles
 
 ## Arquitectura elegida
 
@@ -31,22 +31,22 @@ Monolito modular en capas con frontend React separado:
 - `src/Backend/TapePora.API`
 - `src/TapePora.UI` (frontend React)
 
-Backend .NET 10 con EF Core; frontend consume la API vÃ­a REST con actualizaciÃ³n por polling cada 10 segundos.
+Backend .NET 10 con EF Core; frontend consume la API vía REST con actualización por polling cada 10 segundos.
 
-## Patrones de diseÃ±o
+## Patrones de diseño
 
 - Repositorio (acceso a datos desacoplado)
-- InyecciÃ³n de dependencias (.NET)
-- DTO (separaciÃ³n datos internos/API)
+- Inyección de dependencias (.NET)
+- DTO (separación datos internos/API)
 - Strategy/Adapter (cadena de proveedores de IA)
 - State (transiciones de reportes y tareas)
-- Observer opcional en backend para disparar clasificaciÃ³n
+- Observer opcional en backend para disparar clasificación
 
 ## IA disponible (cadena priorizada)
 
-Gemini â†’ Groq â†’ Mistral/OpenRouter â†’ cachÃ© â†’ clasificaciÃ³n manual. Incluye lÃ­mite de tiempo (~10s), corte temporal tras 3 fallos, marca de cuota agotada, validaciÃ³n JSON y trazabilidad del proveedor.
+Gemini → Groq → Mistral/OpenRouter → caché → clasificación manual. Incluye límite de tiempo (~10s), corte temporal tras 3 fallos, marca de cuota agotada, validación JSON y trazabilidad del proveedor.
 
-## TecnologÃ­as
+## Tecnologías
 
 - HTML, CSS, JavaScript
 - React, Vite

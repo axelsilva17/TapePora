@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/simulador")]
 public class SimuladorControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (carga de reportes de prueba).
+    // Pendiente de implementación (carga de reportes de prueba).
 }

@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/mapa")]
 public class MapaControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (puntos de reportes y zonas).
+    // Pendiente de implementación (puntos de reportes y zonas).
 }

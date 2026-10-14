@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/autenticacion")]
 public class AutenticacionControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (login con tres roles).
+    // Pendiente de implementación (login con tres roles).
 }

@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/usuarios")]
 public class UsuariosControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (CRUD operadores y cuadrillas).
+    // Pendiente de implementación (CRUD operadores y cuadrillas).
 }

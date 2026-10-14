@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/reportes")]
 public class ReportesControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (mÃ³dulo Reportes).
+    // Pendiente de implementación (módulo Reportes).
 }

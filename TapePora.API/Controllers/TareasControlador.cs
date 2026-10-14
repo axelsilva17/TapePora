@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/tareas")]
 public class TareasControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (tareas y cuadrillas).
+    // Pendiente de implementación (tareas y cuadrillas).
 }

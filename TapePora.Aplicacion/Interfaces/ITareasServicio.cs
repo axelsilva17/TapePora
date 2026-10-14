@@ -2,5 +2,5 @@
 
 public interface ITareasServicio
 {
-    // Pendiente de implementaciÃ³n.
+    // Pendiente de implementación.
 }

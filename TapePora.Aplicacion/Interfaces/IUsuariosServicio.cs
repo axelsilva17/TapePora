@@ -2,5 +2,5 @@
 
 public interface IUsuariosServicio
 {
-    // Pendiente de implementaciÃ³n.
+    // Pendiente de implementación.
 }

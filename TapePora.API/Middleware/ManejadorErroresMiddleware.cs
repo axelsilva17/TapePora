@@ -2,5 +2,5 @@
 
 public class ManejadorErroresMiddleware
 {
-    // Pendiente de implementaciÃ³n.
+    // Pendiente de implementación.
 }

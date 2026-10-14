@@ -6,5 +6,5 @@ namespace TapePora.API.Controllers;
 [Route("api/zonas")]
 public class ZonasControlador : ControllerBase
 {
-    // Pendiente de implementaciÃ³n (zonas cortadas).
+    // Pendiente de implementación (zonas cortadas).
 }

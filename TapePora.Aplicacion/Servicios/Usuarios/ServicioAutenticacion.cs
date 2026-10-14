@@ -4,5 +4,5 @@ namespace TapePora.Aplicacion.Servicios.Usuarios;
 
 public class ServicioAutenticacion : IServicioAutenticacion
 {
-    // Pendiente de implementaciÃ³n.
+    // Pendiente de implementación.
 }
