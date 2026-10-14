@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="TapePora.API/TapePora.API.csproj" />
+  <Project Path="TapePora.Aplicacion/TapePora.Aplicacion.csproj" />
+  <Project Path="TapePora.Dominio/TapePora.Dominio.csproj" />
+  <Project Path="TapePora.Infraestructura/TapePora.Infraestructura.csproj" />
+</Solution>
