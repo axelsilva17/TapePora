@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.TareasCuadrillas.Interfaces;
+﻿namespace TapePoraApp.Aplicacion.Interfaces;
 
 public interface ITareasServicio
 {

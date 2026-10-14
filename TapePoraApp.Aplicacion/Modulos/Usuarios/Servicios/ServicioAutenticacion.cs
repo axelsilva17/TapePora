@@ -1,4 +1,4 @@
-﻿using TapePoraApp.Aplicacion.Modulos.Usuarios.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 
 namespace TapePoraApp.Aplicacion.Modulos.Usuarios.Servicios;
 

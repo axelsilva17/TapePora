@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.ZonasCortadas.Interfaces;
+﻿namespace TapePoraApp.Aplicacion.Interfaces;
 
 public interface IZonasServicio
 {

@@ -1,7 +1,7 @@
-﻿using TapePoraApp.Aplicacion.Modulos.ZonasCortadas.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 using TapePoraApp.Dominio.Modulos.ZonasCortadas.Entities;
 
-namespace TapePoraApp.Infraestructura.Modulos.ZonasCortadas.Repositorios;
+namespace TapePoraApp.Infraestructura.Repositorio.ZonasCortadas;
 
 public class RepositorioZonasCortadasEnMemoria : IRepositorioZonasCortadas
 {

@@ -1,7 +1,7 @@
-﻿using TapePoraApp.Aplicacion.Modulos.Reportes.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 using TapePoraApp.Dominio.Modulos.Reportes.Entities;
 
-namespace TapePoraApp.Infraestructura.Modulos.Reportes.Repositorios;
+namespace TapePoraApp.Infraestructura.Repositorio.Reportes;
 
 /// <summary>Repositorio falso para trabajar sin base de datos (spec: repositorio falso).</summary>
 public class RepositorioReportesEnMemoria : IRepositorioReportes

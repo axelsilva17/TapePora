@@ -1,7 +1,7 @@
-﻿using TapePoraApp.Aplicacion.Modulos.TareasCuadrillas.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 using TapePoraApp.Dominio.Modulos.TareasCuadrillas.Entities;
 
-namespace TapePoraApp.Infraestructura.Modulos.TareasCuadrillas.Repositorios;
+namespace TapePoraApp.Infraestructura.Repositorio.TareasCuadrillas;
 
 public class RepositorioCuadrillasEnMemoria : IRepositorioCuadrillas
 {

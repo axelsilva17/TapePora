@@ -1,7 +1,7 @@
-﻿using TapePoraApp.Aplicacion.Modulos.Reportes.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 using TapePoraApp.Dominio.Modulos.Reportes.Entities;
 
-namespace TapePoraApp.Infraestructura.Modulos.Reportes.Repositorios;
+namespace TapePoraApp.Infraestructura.Repositorio.Reportes;
 
 public class RepositorioReportes : IRepositorioReportes
 {

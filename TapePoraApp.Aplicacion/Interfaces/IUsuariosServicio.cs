@@ -1,4 +1,4 @@
-﻿namespace TapePoraApp.Aplicacion.Modulos.Usuarios.Interfaces;
+﻿namespace TapePoraApp.Aplicacion.Interfaces;
 
 public interface IUsuariosServicio
 {

@@ -1,7 +1,7 @@
-﻿using TapePoraApp.Aplicacion.Modulos.Usuarios.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 using TapePoraApp.Dominio.Modulos.Usuarios.Entities;
 
-namespace TapePoraApp.Infraestructura.Modulos.Usuarios.Repositorios;
+namespace TapePoraApp.Infraestructura.Repositorio.Usuarios;
 
 public class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
 {

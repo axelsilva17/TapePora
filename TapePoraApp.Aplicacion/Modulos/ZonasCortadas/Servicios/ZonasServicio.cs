@@ -1,4 +1,4 @@
-﻿using TapePoraApp.Aplicacion.Modulos.ZonasCortadas.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 
 namespace TapePoraApp.Aplicacion.Modulos.ZonasCortadas.Servicios;
 

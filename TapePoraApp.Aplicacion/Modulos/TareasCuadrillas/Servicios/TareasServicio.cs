@@ -1,4 +1,4 @@
-﻿using TapePoraApp.Aplicacion.Modulos.TareasCuadrillas.Interfaces;
+﻿using TapePoraApp.Aplicacion.Interfaces;
 
 namespace TapePoraApp.Aplicacion.Modulos.TareasCuadrillas.Servicios;
 
