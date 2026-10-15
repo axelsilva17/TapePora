@@ -50,8 +50,7 @@ src/
 tareas) y Strategy/Adapter (proveedores de IA).
 
 **IA con respaldo:** Gemini → Groq → Mistral/OpenRouter → resultado guardado →
-clasificación manual. Con tiempo límite (~10 s), corte temporal tras 3 fallos,
-validación del JSON y registro del proveedor que clasificó cada reporte.
+clasificación manual. Con tiempo límite (~10 s), corte temporal tras 3 fallos-
 
 ## Tecnologías
 
@@ -63,9 +62,9 @@ validación del JSON y registro del proveedor que clasificó cada reporte.
 
 ## Equipo
 
-Axel Silva Riquelme· (completar integrantes)
-Guadalupe  Barrios
-Mariana Alfonso
-Cristian Diaz
+. Axel Silva Riquelme 
+. Guadalupe  Barrios
+. Mariana Alfonso
+. Cristian Diaz
 ## Estado
 En desarrollo
