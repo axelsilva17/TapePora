@@ -1,4 +1,6 @@
-﻿export function Simulador() {
+﻿import { EnConstruccion } from "./EnConstruccion";
+
+export function Simulador() {
   // Pendiente: boton que carga reportes de prueba.
-  return <section>Simulador</section>;
+  return <EnConstruccion />;
 }

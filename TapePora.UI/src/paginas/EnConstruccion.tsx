@@ -1,18 +1,12 @@
-type Props = {
-  /** Título de la página que todavía no tiene módulo implementado. */
-  titulo: string;
-};
+import estilos from "./EnConstruccion.module.css";
 
-export function EnConstruccion({ titulo }: Props) {
+export function EnConstruccion() {
   return (
-    <section className="pagina" aria-labelledby="titulo-pagina">
-      <h1 id="titulo-pagina" className="pagina__titulo">
-        {titulo}
-      </h1>
-      <p className="pagina__descripcion">
+    <div className={estilos.panel}>
+      <p className={estilos.mensaje}>
         Esta pantalla todavía no está disponible. El módulo se habilita en una
-        próxima etapa del centro de operaciones.
+        próxima etapa.
       </p>
-    </section>
+    </div>
   );
 }

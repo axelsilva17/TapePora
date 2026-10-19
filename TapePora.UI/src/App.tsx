@@ -14,15 +14,9 @@ export function App() {
         <Route path="/login" element={<Login />} />
 
         <Route element={<AppShell />}>
-          <Route
-            path="/"
-            element={<EnConstruccion titulo="Centro de operaciones" />}
-          />
+          <Route path="/" element={<EnConstruccion />} />
           <Route path="/reportes" element={<Reportes />} />
-          <Route
-            path="/zonas-cortadas"
-            element={<EnConstruccion titulo="Zonas cortadas" />}
-          />
+          <Route path="/zonas-cortadas" element={<EnConstruccion />} />
           <Route path="/tareas" element={<Tareas />} />
           <Route path="/simulador" element={<Simulador />} />
         </Route>

@@ -53,24 +53,3 @@ button {
   padding: 0;
   cursor: pointer;
 }
-
-/* ---------- Slot de página (EnConstruccion) ---------- */
-.pagina {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-12);
-}
-
-.pagina__titulo {
-  font-size: var(--tipografia-32);
-  font-weight: var(--peso-bold);
-  line-height: 1.2;
-  color: var(--color-texto-principal);
-}
-
-.pagina__descripcion {
-  font-size: var(--tipografia-14);
-  font-weight: var(--peso-regular);
-  color: var(--color-texto-secundario);
-  max-width: 60ch;
-}
