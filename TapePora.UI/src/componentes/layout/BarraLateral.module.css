@@ -1,0 +1,150 @@
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-32);
+  flex: 0 0 var(--ancho-barra-lateral);
+  width: var(--ancho-barra-lateral);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: var(--espacio-28) var(--espacio-18);
+  background-color: var(--color-barra-lateral);
+  color: var(--color-texto-sobre-barra);
+}
+
+/* ---------- Identidad ---------- */
+.identidad {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-10);
+}
+
+.simbolo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--tamano-simbolo);
+  width: var(--tamano-simbolo);
+  height: var(--tamano-simbolo);
+  border-radius: var(--radio-simbolo);
+  background-color: var(--color-superficie);
+  color: var(--color-barra-lateral);
+}
+
+.marca {
+  font-size: var(--tipografia-20);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+/* ---------- Perfil de demostración ---------- */
+.perfil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-7);
+}
+
+.perfilRol {
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-regular);
+  line-height: 1.2;
+  color: var(--color-texto-sobre-barra);
+}
+
+.perfilDetalle {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+/* ---------- Menú ---------- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-10);
+  min-height: var(--alto-item-menu);
+  padding: var(--espacio-14) var(--espacio-12);
+  border-radius: var(--radio-item);
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.item:hover {
+  background-color: var(--color-fondo-item-hover);
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+.itemActivo,
+.itemActivo:hover {
+  background-color: var(--color-fondo-item-activo);
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--color-texto-sobre-barra-activo);
+  outline-offset: 2px;
+}
+
+.icono {
+  flex: 0 0 var(--espacio-18);
+}
+
+.etiqueta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Sesión ---------- */
+.sesion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin-top: auto;
+}
+
+.sesionNombre {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+.sesionDetalle {
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra);
+}
+
+.cerrarSesion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  align-self: flex-start;
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-sobre-barra);
+  cursor: pointer;
+  transition: color var(--transicion-rapida);
+}
+
+.cerrarSesion:hover {
+  color: var(--color-texto-sobre-barra-activo);
+}
+
+.cerrarSesion:focus-visible {
+  outline: 2px solid var(--color-texto-sobre-barra-activo);
+  outline-offset: 2px;
+  border-radius: var(--espacio-4);
+}

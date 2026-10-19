@@ -1,0 +1,59 @@
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 0 0 var(--alto-cabecera);
+  height: var(--alto-cabecera);
+  padding: 0 var(--espacio-32);
+  background-color: var(--color-superficie);
+}
+
+/* ---------- Miga ---------- */
+.miga {
+  min-width: 0;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-secundario);
+}
+
+.migaLista {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-6);
+  min-width: 0;
+}
+
+.migaLista li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.separador {
+  flex: 0 0 auto;
+}
+
+/* ---------- Pill de estado ---------- */
+.pillEstado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-6);
+  flex: 0 0 auto;
+  height: var(--alto-pill-estado);
+  padding: 0 var(--espacio-10);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+}
+
+.punto {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-bold);
+  line-height: 1;
+}
+
+.pillTexto {
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-regular);
+}

@@ -1,0 +1,22 @@
+.barra {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-8);
+  flex: 0 0 var(--alto-barra-demostracion);
+  height: var(--alto-barra-demostracion);
+  padding: 0 var(--espacio-16);
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+}
+
+.icono {
+  flex: 0 0 auto;
+}
+
+.texto {
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-regular);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

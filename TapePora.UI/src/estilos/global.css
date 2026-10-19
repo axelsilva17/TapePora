@@ -1,12 +1,76 @@
 @import "./tokens.css";
 
-* {
+/* ---------- Reset mínimo ---------- */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
   margin: 0;
   font-family: var(--fuente-base);
-  background: var(--color-fondo);
-  color: var(--color-texto);
+  font-size: var(--tipografia-14);
+  font-weight: var(--peso-regular);
+  line-height: var(--interlineado-base);
+  background-color: var(--color-fondo-pagina);
+  color: var(--color-texto-principal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* ---------- Slot de página (EnConstruccion) ---------- */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.pagina__titulo {
+  font-size: var(--tipografia-32);
+  font-weight: var(--peso-bold);
+  line-height: 1.2;
+  color: var(--color-texto-principal);
+}
+
+.pagina__descripcion {
+  font-size: var(--tipografia-14);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-secundario);
+  max-width: 60ch;
 }

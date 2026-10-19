@@ -1,8 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./App";
+import "@fontsource-variable/inter";
 import "./estilos/global.css";
+
+import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
