@@ -1,0 +1,179 @@
+/**
+ * Datos de demostración compartidos por las pantallas del COE.
+ * No hay API ni persistencia: cada pantalla muestra el estado de su frame.
+ */
+
+export type EstadoTareaDemo = "Libre" | "En camino" | "Resuelto";
+
+export type TareaDemo = {
+  id: string;
+  descripcion: string;
+  ubicacion: string;
+  cuadrilla: string | null;
+  estado: EstadoTareaDemo;
+  origen: string;
+  /** "14:38" o "Sin asignar". */
+  asignadaA: string;
+  /** Hora del último avance, o "Sin avance". */
+  avance: string;
+  instrucciones: string;
+  /** "C-003" cuando la tarea tiene un corte vigente asociado. */
+  corte: string | null;
+  /** Quién asignó la tarea desde el COE. */
+  asignadaPor?: string;
+  /** Hora en la que la cuadrilla informó que estaba en camino. */
+  enCamino?: string;
+  /** Hora en la que la cuadrilla informó el trabajo como resuelto. */
+  finalizada?: string;
+};
+
+const INSTRUCCIONES_GENERALES =
+  "Verificar el nivel del agua y despejar residuos de los desagües si es seguro. Mantener el corte C-003 y comunicar el resultado al COE.";
+
+export const tareasDemo: TareaDemo[] = [
+  {
+    id: "T-012",
+    descripcion: "Verificar anegamiento y despejar la esquina",
+    ubicacion: "Av. Independencia y Chacabuco",
+    cuadrilla: "Cuadrilla 2",
+    estado: "En camino",
+    origen: "R-024",
+    asignadaA: "14:38",
+    avance: "14:42",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: "C-003",
+    asignadaPor: "Lucía Fernández",
+    enCamino: "14:42",
+    finalizada: "15:10",
+  },
+  {
+    id: "T-010",
+    descripcion: "Revisar desagüe en Belgrano",
+    ubicacion: "Belgrano 1400",
+    cuadrilla: "Cuadrilla 1",
+    estado: "En camino",
+    origen: "Manual",
+    asignadaA: "14:20",
+    avance: "14:39",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+  {
+    id: "T-011",
+    descripcion: "Despejar ramas en Av. Armenia",
+    ubicacion: "Av. Armenia 2100",
+    cuadrilla: "Cuadrilla 3",
+    estado: "Libre",
+    origen: "Manual",
+    asignadaA: "14:22",
+    avance: "Sin avance",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+  {
+    id: "T-009",
+    descripcion: "Verificar anegamiento en Mendoza",
+    ubicacion: "Mendoza 1200",
+    cuadrilla: null,
+    estado: "Libre",
+    origen: "Manual",
+    asignadaA: "Sin asignar",
+    avance: "Sin avance",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+  {
+    id: "T-008",
+    descripcion: "Revisar cordón en Teniente Ibáñez",
+    ubicacion: "Av. Teniente Ibáñez 840",
+    cuadrilla: null,
+    estado: "Libre",
+    origen: "Manual",
+    asignadaA: "Sin asignar",
+    avance: "Sin avance",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+  {
+    id: "T-007",
+    descripcion: "Verificar sumidero en San Martín",
+    ubicacion: "San Martín 1500",
+    cuadrilla: null,
+    estado: "Libre",
+    origen: "Manual",
+    asignadaA: "Sin asignar",
+    avance: "Sin avance",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+  {
+    id: "T-006",
+    descripcion: "Retirar residuos del desagüe",
+    ubicacion: "Chacabuco 960",
+    cuadrilla: "Cuadrilla 2",
+    estado: "Resuelto",
+    origen: "Manual",
+    asignadaA: "13:05",
+    avance: "13:22",
+    instrucciones: "Retirar residuos y confirmar el estado del desagüe.",
+    corte: null,
+    asignadaPor: "Lucía Fernández",
+    enCamino: "13:35",
+    finalizada: "13:50",
+  },
+  {
+    id: "T-005",
+    descripcion: "Limpiar alcantarilla en La Rioja",
+    ubicacion: "La Rioja 800",
+    cuadrilla: "Cuadrilla 1",
+    estado: "Resuelto",
+    origen: "Manual",
+    asignadaA: "12:40",
+    avance: "12:58",
+    instrucciones: INSTRUCCIONES_GENERALES,
+    corte: null,
+  },
+];
+
+export const cuadrillasDemo = [
+  {
+    id: "Cuadrilla 1",
+    responsable: "Ana Benítez",
+    tarea: "T-010",
+    ubicacion: "Belgrano 1400",
+    estado: "En camino",
+  },
+  {
+    id: "Cuadrilla 2",
+    responsable: "Marcos Sosa",
+    tarea: "T-012",
+    ubicacion: "Av. Independencia y Chacabuco",
+    estado: "En camino",
+  },
+  {
+    id: "Cuadrilla 3",
+    responsable: "Elena Duarte",
+    tarea: "T-011",
+    ubicacion: "Av. Armenia 2100",
+    estado: "Libre",
+  },
+] as const;
+
+export const reporteDemo = {
+  id: "R-024",
+  direccion: "Av. Independencia y Chacabuco",
+  nivel: "No se puede pasar" as const,
+  fecha: "08 oct 2026",
+  hora: "14:32",
+  fuente:
+    "IA · 08 oct 2026, 14:32. La propuesta de corrección no se guardó; se mantiene el estado publicado.",
+  comentario:
+    "“Hay agua acumulada en toda la esquina. No se distingue el cordón de la vereda.”",
+};
+
+export const corteDemo = {
+  id: "C-003",
+  estado: "Vigente",
+  direccion: "Av. Independencia y Chacabuco",
+  definido: "14:36",
+};

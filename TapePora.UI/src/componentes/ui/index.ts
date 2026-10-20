@@ -1,0 +1,12 @@
+export { Boton } from "./Boton";
+export {
+  EstadoTarea,
+  Clasificacion,
+  ChipFiltro,
+  ChipCorte,
+} from "./Pildora";
+export type { EstadoTareaValor, ClasificacionValor } from "./Pildora";
+export { Tarjeta } from "./Tarjeta";
+export { BannerInfo, BannerExito, UltimaActualizacion } from "./Aviso";
+export { FotoReporte, MapaIlustrativo } from "./Medios";
+export { Campo, Entrada, AreaTexto, OpcionRadio } from "./Campo";
