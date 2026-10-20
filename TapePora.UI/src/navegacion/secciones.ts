@@ -87,5 +87,9 @@ export function obtenerContextoPorRuta(pathname: string): string {
     return "Datos ficticios · Etapa 14:38 · asignación confirmada · 08 oct 2026";
   }
 
+  if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
+    return "Datos ficticios · Etapa 14:35 · propuesta sin guardar · 08 oct 2026";
+  }
+
   return obtenerSeccionPorRuta(pathname).contextoDemostracion;
 }

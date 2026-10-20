@@ -5,6 +5,7 @@ import { CrearTarea } from "./paginas/CrearTarea";
 import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
 import { Reportes } from "./paginas/Reportes";
+import { RevisarReporte } from "./paginas/RevisarReporte";
 import { Simulador } from "./paginas/Simulador";
 import { Tareas } from "./paginas/Tareas";
 
@@ -17,6 +18,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<EnConstruccion />} />
           <Route path="/reportes" element={<Reportes />} />
+          <Route path="/reportes/:id/revisar" element={<RevisarReporte />} />
           <Route path="/zonas-cortadas" element={<EnConstruccion />} />
           <Route path="/tareas" element={<Tareas />} />
           <Route path="/tareas/nueva" element={<CrearTarea />} />
