@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "./componentes/layout/AppShell";
+import { CrearTarea } from "./paginas/CrearTarea";
 import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
 import { Reportes } from "./paginas/Reportes";
@@ -18,6 +19,7 @@ export function App() {
           <Route path="/reportes" element={<Reportes />} />
           <Route path="/zonas-cortadas" element={<EnConstruccion />} />
           <Route path="/tareas" element={<Tareas />} />
+          <Route path="/tareas/nueva" element={<CrearTarea />} />
           <Route path="/simulador" element={<Simulador />} />
         </Route>
 
