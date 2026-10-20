@@ -19,6 +19,12 @@ export type TareaDemo = {
   instrucciones: string;
   /** "C-003" cuando la tarea tiene un corte vigente asociado. */
   corte: string | null;
+  /** Quién asignó la tarea desde el COE. */
+  asignadaPor?: string;
+  /** Hora en la que la cuadrilla informó que estaba en camino. */
+  enCamino?: string;
+  /** Hora en la que la cuadrilla informó el trabajo como resuelto. */
+  finalizada?: string;
 };
 
 const INSTRUCCIONES_GENERALES =
@@ -36,6 +42,9 @@ export const tareasDemo: TareaDemo[] = [
     avance: "14:42",
     instrucciones: INSTRUCCIONES_GENERALES,
     corte: "C-003",
+    asignadaPor: "Lucía Fernández",
+    enCamino: "14:42",
+    finalizada: "15:10",
   },
   {
     id: "T-010",
@@ -108,6 +117,9 @@ export const tareasDemo: TareaDemo[] = [
     avance: "13:22",
     instrucciones: "Retirar residuos y confirmar el estado del desagüe.",
     corte: null,
+    asignadaPor: "Lucía Fernández",
+    enCamino: "13:35",
+    finalizada: "13:50",
   },
   {
     id: "T-005",

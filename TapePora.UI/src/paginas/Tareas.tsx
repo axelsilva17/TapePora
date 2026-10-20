@@ -83,10 +83,7 @@ export function Tareas() {
   return (
     <>
       <div className={estilos.encabezado}>
-        <EncabezadoPagina
-          titulo="Tareas y cuadrillas"
-          descripcion="Seguimiento de asignaciones manuales y avances informados por cada cuadrilla."
-        />
+        <EncabezadoPagina titulo="Tareas y cuadrillas" />
         <UltimaActualizacion texto="Última actualización: 14:42:05 · cada 10 s" />
       </div>
 

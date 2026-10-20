@@ -113,7 +113,7 @@
 }
 
 .fila td {
-  height: 44px;
+  height: 40px;
   padding: 0 var(--espacio-8);
   border-bottom: 1px solid var(--color-exito-suave);
   font-size: var(--tipografia-13);
@@ -150,7 +150,7 @@
 }
 
 .filaVacia td {
-  height: 44px;
+  height: 40px;
   padding: 0 var(--espacio-8);
   font-size: var(--tipografia-13);
   color: var(--color-texto-secundario);
