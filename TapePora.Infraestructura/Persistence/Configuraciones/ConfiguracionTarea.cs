@@ -11,5 +11,14 @@ public class ConfiguracionTarea : IEntityTypeConfiguration<Tarea>
     {
         mapeo.ToTable("Tareas");
         mapeo.HasKey(tarea => tarea.Id);
+
+        mapeo.Property(tarea => tarea.Descripcion)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        mapeo.Property(tarea => tarea.Estado)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(50);
     }
 }

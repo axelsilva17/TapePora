@@ -11,5 +11,30 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
     {
         mapeo.ToTable("Usuarios");
         mapeo.HasKey(usuario => usuario.Id);
+
+        mapeo.Property(usuario => usuario.NombreUsuario)
+            .HasColumnName("Nombre")
+            .IsRequired()
+            .HasMaxLength(100);
+
+
+        mapeo.HasIndex(usuario => usuario.NombreUsuario)
+            .IsUnique();
+
+        mapeo.Property(usuario => usuario.ClaveHash)
+            .IsRequired()
+            .HasMaxLength(256);
+        
+        mapeo.Property(usuario => usuario.Rol)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(50);
     }
+
+
+
+
+
+
+
 }

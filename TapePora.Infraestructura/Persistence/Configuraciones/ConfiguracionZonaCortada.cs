@@ -11,5 +11,9 @@ public class ConfiguracionZonaCortada : IEntityTypeConfiguration<ZonaCortada>
     {
         mapeo.ToTable("ZonasCortadas");
         mapeo.HasKey(zona => zona.Id);
+
+        mapeo.Property(zona => zona.Descripcion)
+            .IsRequired()
+            .HasMaxLength(500);
     }
 }
