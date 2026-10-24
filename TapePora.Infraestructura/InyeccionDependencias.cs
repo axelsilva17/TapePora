@@ -47,8 +47,8 @@ public static class InyeccionDependencias
     /// <summary>Registra el repositorio falso de cada módulo (singleton, para conservar los datos en memoria).</summary>
     private static IServiceCollection AgregarRepositoriosEnMemoria(this IServiceCollection servicios)
     {
-        // La versión EF de cada repositorio queda para más adelante (todavía no implementada).
-        servicios.AddSingleton<IRepositorioReportes, RepositorioReportesEnMemoria>();
+        // tu repo local conectado a SQL Server
+        servicios.AddScoped<IRepositorioReportes, RepositorioReportes>();
         servicios.AddSingleton<IRepositorioZonasCortadas, RepositorioZonasCortadasEnMemoria>();
         servicios.AddSingleton<IRepositorioTareas, RepositorioTareasEnMemoria>();
         servicios.AddSingleton<IRepositorioCuadrillas, RepositorioCuadrillasEnMemoria>();

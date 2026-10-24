@@ -1,25 +1,50 @@
-﻿using TapePora.Aplicacion.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using TapePora.Aplicacion.Interfaces;
 using TapePora.Dominio.Modulos.Reportes.Entities;
+using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.Reportes;
 
-/// <summary>Repositorio EF Core del módulo Reportes. Pendiente de implementación.</summary>
+/// <summary>Repositorio EF Core del módulo Reportes conectado a SQL Server.</summary>
 public class RepositorioReportes : IRepositorioReportes
 {
-    // Pendiente de implementación: inyectar AppDbContext y usar las consultas async de EF Core.
+    private readonly AppDbContext _context;
 
-    public Task<Reporte?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    // 1. Inyectamos el DbContext por constructor
+    public RepositorioReportes(AppDbContext context)
+    {
+        _context = context;
+    }
 
-    public Task<IReadOnlyList<Reporte>> ObtenerTodosAsync(CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<Reporte?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
+    {
+        return await _context.Reportes.FirstOrDefaultAsync(r => r.Id == id, ct);
+    }
 
-    public Task AgregarAsync(Reporte entidad, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<IReadOnlyList<Reporte>> ObtenerTodosAsync(CancellationToken ct = default)
+    {
+        return await _context.Reportes.ToListAsync(ct);
+    }
 
-    public Task ActualizarAsync(Reporte entidad, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task AgregarAsync(Reporte entidad, CancellationToken ct = default)
+    {
+        await _context.Reportes.AddAsync(entidad, ct);
+        await _context.SaveChangesAsync(ct);
+    }
 
-    public Task EliminarAsync(Guid id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task ActualizarAsync(Reporte entidad, CancellationToken ct = default)
+    {
+        _context.Reportes.Update(entidad);
+        await _context.SaveChangesAsync(ct);
+    }
+
+    public async Task EliminarAsync(Guid id, CancellationToken ct = default)
+    {
+        var reporte = await ObtenerPorIdAsync(id, ct);
+        if (reporte != null)
+        {
+            _context.Reportes.Remove(reporte);
+            await _context.SaveChangesAsync(ct);
+        }
+    }
 }

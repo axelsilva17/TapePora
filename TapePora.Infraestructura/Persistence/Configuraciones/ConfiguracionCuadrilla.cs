@@ -11,5 +11,9 @@ public class ConfiguracionCuadrilla : IEntityTypeConfiguration<Cuadrilla>
     {
         mapeo.ToTable("Cuadrillas");
         mapeo.HasKey(cuadrilla => cuadrilla.Id);
+
+        mapeo.Property(cuadrilla => cuadrilla.Nombre)
+            .IsRequired()
+            .HasMaxLength(100);
     }
 }
