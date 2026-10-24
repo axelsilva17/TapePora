@@ -1,6 +1,7 @@
 import { ArrowUpRight, Waves } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import estilos from "./BarraLateralCuadrilla.module.css";
 
 const enlaces = [
@@ -22,6 +23,13 @@ function esEnlaceActivo(ruta: string, pathname: string): boolean {
 
 export function BarraLateralCuadrilla() {
   const { pathname } = useLocation();
+  const { usuario, cerrarSesion } = useAutenticacion();
+  const navegar = useNavigate();
+
+  const salir = () => {
+    cerrarSesion();
+    navegar("/login");
+  };
 
   return (
     <aside className={estilos.barra}>
@@ -59,9 +67,17 @@ export function BarraLateralCuadrilla() {
       </nav>
 
       <div className={estilos.sesion}>
-        <p className={estilos.sesionNombre}>Marcos Sosa</p>
-        <p className={estilos.sesionDetalle}>Cuadrilla 2 · Responsable</p>
-        <button type="button" className={estilos.cerrarSesion}>
+        <p className={estilos.sesionNombre}>
+          {usuario?.nombre ?? "Responsable de cuadrilla"}
+        </p>
+        <p className={estilos.sesionDetalle}>
+          {usuario?.detalle ?? "Sesión de demostración"}
+        </p>
+        <button
+          type="button"
+          className={estilos.cerrarSesion}
+          onClick={salir}
+        >
           Cerrar sesión
           <ArrowUpRight size={12} aria-hidden="true" />
         </button>

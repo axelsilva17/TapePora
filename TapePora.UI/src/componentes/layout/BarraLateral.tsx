@@ -1,10 +1,19 @@
 import { ArrowUpRight, Waves } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 
+import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { secciones } from "../../navegacion/secciones";
 import estilos from "./BarraLateral.module.css";
 
 export function BarraLateral() {
+  const { usuario, cerrarSesion } = useAutenticacion();
+  const navegar = useNavigate();
+
+  const salir = () => {
+    cerrarSesion();
+    navegar("/login");
+  };
+
   return (
     <aside className={estilos.barra}>
       <div className={estilos.identidad}>
@@ -36,9 +45,17 @@ export function BarraLateral() {
       </nav>
 
       <div className={estilos.sesion}>
-        <p className={estilos.sesionNombre}>Lucía Fernández</p>
-        <p className={estilos.sesionDetalle}>Operadora COE · Turno tarde</p>
-        <button type="button" className={estilos.cerrarSesion}>
+        <p className={estilos.sesionNombre}>
+          {usuario?.nombre ?? "Operador del COE"}
+        </p>
+        <p className={estilos.sesionDetalle}>
+          {usuario?.detalle ?? "Sesión de demostración"}
+        </p>
+        <button
+          type="button"
+          className={estilos.cerrarSesion}
+          onClick={salir}
+        >
           Cerrar sesión
           <ArrowUpRight size={12} aria-hidden="true" />
         </button>
