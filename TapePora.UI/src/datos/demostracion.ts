@@ -1,5 +1,5 @@
 /**
- * Datos de demostración compartidos por las pantallas del COE.
+ * Datos de demostración compartidos por las pantallas.
  * No hay API ni persistencia: cada pantalla muestra el estado de su frame.
  */
 
@@ -177,3 +177,45 @@ export const corteDemo = {
   direccion: "Av. Independencia y Chacabuco",
   definido: "14:36",
 };
+
+export type NivelCallesDemo =
+  | "Se puede pasar"
+  | "Precaución"
+  | "No se puede pasar";
+
+export type ReporteSimulacionDemo = {
+  id: string;
+  direccion: string;
+  comentario: string;
+  /** Nivel en que la IA clasificó la foto. */
+  nivel: NivelCallesDemo;
+  /** Hora del reporte. */
+  hora: string;
+};
+
+export const reportesSimulacionDemo: ReporteSimulacionDemo[] = [
+  {
+    id: "R-101",
+    direccion: "Chacabuco 960",
+    comentario:
+      "Hay agua acumulada en toda la esquina. No se distingue el cordón de la vereda.",
+    nivel: "No se puede pasar",
+    hora: "14:32",
+  },
+  {
+    id: "R-102",
+    direccion: "Belgrano 1400",
+    comentario:
+      "El desagüe está tapado y el agua llega a media calzada.",
+    nivel: "Precaución",
+    hora: "14:35",
+  },
+  {
+    id: "R-103",
+    direccion: "Av. Armenia 2100",
+    comentario:
+      "Solo hay ramas caídas en la acera. La calzada está despejada.",
+    nivel: "Se puede pasar",
+    hora: "14:38",
+  },
+];

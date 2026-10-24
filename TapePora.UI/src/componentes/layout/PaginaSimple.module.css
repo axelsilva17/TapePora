@@ -1,0 +1,48 @@
+/* ---------- Página ---------- */
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-28);
+  min-height: 100vh;
+  padding: var(--espacio-32) var(--espacio-24);
+  background-color: var(--color-fondo-pagina);
+}
+
+/* ---------- Marca ---------- */
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-10);
+}
+
+.simbolo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--tamano-simbolo);
+  width: var(--tamano-simbolo);
+  height: var(--tamano-simbolo);
+  border-radius: var(--radio-simbolo);
+  background-color: var(--color-superficie);
+  color: var(--color-barra-lateral);
+}
+
+.nombreMarca {
+  font-size: var(--tipografia-20);
+  font-weight: var(--peso-regular);
+  color: var(--color-texto-principal);
+}
+
+/* ---------- Contenido ---------- */
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-24);
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
