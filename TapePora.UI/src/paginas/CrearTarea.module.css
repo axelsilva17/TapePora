@@ -128,3 +128,29 @@
   flex-direction: column;
   gap: var(--espacio-8);
 }
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 1099px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reporte,
+  .formulario {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .cabeceraReporte,
+  .cabeceraTarea {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 639px) {
+  .estadoSecundario {
+    white-space: normal;
+  }
+}

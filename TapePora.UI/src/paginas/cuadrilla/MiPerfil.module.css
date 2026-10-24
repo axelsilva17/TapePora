@@ -20,3 +20,9 @@
   font-size: var(--tipografia-13);
   color: var(--color-texto-principal);
 }
+
+@media (max-width: 639px) {
+  .nombre {
+    font-size: var(--tipografia-18);
+  }
+}

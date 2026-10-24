@@ -23,3 +23,22 @@
   overflow: auto;
   background-color: var(--color-fondo-pagina);
 }
+
+@media (max-width: 899px) {
+  .contenedor {
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .areaPrincipal {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .contenido {
+    padding: var(--espacio-16);
+  }
+}

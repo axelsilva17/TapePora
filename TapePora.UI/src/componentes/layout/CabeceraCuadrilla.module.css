@@ -49,3 +49,9 @@
   line-height: 1;
   white-space: nowrap;
 }
+
+@media (max-width: 639px) {
+  .cabecera {
+    padding: 0 var(--espacio-16);
+  }
+}

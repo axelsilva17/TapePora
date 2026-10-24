@@ -19,3 +19,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+@media (max-width: 639px) {
+  .barra {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: var(--alto-barra-cuadrilla);
+    padding: var(--espacio-8) var(--espacio-16);
+  }
+
+  .texto {
+    white-space: normal;
+  }
+}

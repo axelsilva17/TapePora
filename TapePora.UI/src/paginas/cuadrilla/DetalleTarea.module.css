@@ -156,3 +156,18 @@
   flex-direction: column;
   gap: var(--espacio-12);
 }
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 899px) {
+  .acciones {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 639px) {
+  .botonVolver {
+    min-width: 0;
+    width: 100%;
+  }
+}

@@ -99,3 +99,9 @@
   flex-direction: column;
   gap: var(--espacio-12);
 }
+
+@media (max-width: 639px) {
+  .tituloPrincipal {
+    font-size: var(--tipografia-18);
+  }
+}

@@ -19,3 +19,9 @@
   max-width: 60ch;
   color: var(--color-texto-secundario);
 }
+
+@media (max-width: 639px) {
+  .titulo {
+    font-size: var(--tipografia-24);
+  }
+}

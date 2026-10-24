@@ -134,64 +134,69 @@ export function Tareas() {
               </select>
             </div>
 
-            <table className={estilos.tabla} aria-label="Tareas y cuadrillas">
-              <caption className={estilos.ocultoVisualmente}>
-                Tareas del COE con su ubicación, cuadrilla asignada y estado
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className={estilos.colTarea}>
-                    Tarea
-                  </th>
-                  <th scope="col">Ubicación</th>
-                  <th scope="col" className={estilos.colCuadrilla}>
-                    Cuadrilla
-                  </th>
-                  <th scope="col" className={estilos.colEstado}>
-                    Estado
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {tareasVisibles.map((fila) => {
-                  const seleccionada = fila.id === tarea.id;
+            <div className={estilos.contenedorTabla}>
+              <table
+                className={estilos.tabla}
+                aria-label="Tareas y cuadrillas"
+              >
+                <caption className={estilos.ocultoVisualmente}>
+                  Tareas del COE con su ubicación, cuadrilla asignada y estado
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={estilos.colTarea}>
+                      Tarea
+                    </th>
+                    <th scope="col">Ubicación</th>
+                    <th scope="col" className={estilos.colCuadrilla}>
+                      Cuadrilla
+                    </th>
+                    <th scope="col" className={estilos.colEstado}>
+                      Estado
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tareasVisibles.map((fila) => {
+                    const seleccionada = fila.id === tarea.id;
 
-                  return (
-                    <tr
-                      key={fila.id}
-                      className={
-                        seleccionada
-                          ? `${estilos.fila} ${estilos.filaSeleccionada}`
-                          : estilos.fila
-                      }
-                      tabIndex={0}
-                      aria-selected={seleccionada}
-                      onClick={() => setIdSeleccionada(fila.id)}
-                      onKeyDown={(evento) => {
-                        if (evento.key === "Enter" || evento.key === " ") {
-                          evento.preventDefault();
-                          setIdSeleccionada(fila.id);
+                    return (
+                      <tr
+                        key={fila.id}
+                        className={
+                          seleccionada
+                            ? `${estilos.fila} ${estilos.filaSeleccionada}`
+                            : estilos.fila
                         }
-                      }}
-                    >
-                      <td className={estilos.celdaTarea}>{fila.id}</td>
-                      <td>{fila.ubicacion}</td>
-                      <td>{fila.cuadrilla ?? "Sin asignar"}</td>
-                      <td>
-                        <EstadoTarea estado={fila.estado} />
+                        tabIndex={0}
+                        aria-selected={seleccionada}
+                        onClick={() => setIdSeleccionada(fila.id)}
+                        onKeyDown={(evento) => {
+                          if (evento.key === "Enter" || evento.key === " ") {
+                            evento.preventDefault();
+                            setIdSeleccionada(fila.id);
+                          }
+                        }}
+                      >
+                        <td className={estilos.celdaTarea}>{fila.id}</td>
+                        <td>{fila.ubicacion}</td>
+                        <td>{fila.cuadrilla ?? "Sin asignar"}</td>
+                        <td>
+                          <EstadoTarea estado={fila.estado} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {tareasVisibles.length === 0 ? (
+                    <tr className={estilos.filaVacia}>
+                      <td colSpan={4}>
+                        No hay tareas que coincidan con los filtros elegidos.
                       </td>
                     </tr>
-                  );
-                })}
-                {tareasVisibles.length === 0 ? (
-                  <tr className={estilos.filaVacia}>
-                    <td colSpan={4}>
-                      No hay tareas que coincidan con los filtros elegidos.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
 
             <p className={estilos.pieTabla}>
               8 tareas de demostración · 6 abiertas y 2 resueltas

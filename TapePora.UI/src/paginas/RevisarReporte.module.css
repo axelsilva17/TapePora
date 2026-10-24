@@ -185,3 +185,18 @@
   font-size: var(--tipografia-11);
   color: var(--color-texto-secundario);
 }
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 899px) {
+  .cabeceraReporte,
+  .filaTitulo {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 639px) {
+  .tituloReporte {
+    font-size: var(--tipografia-18);
+  }
+}
