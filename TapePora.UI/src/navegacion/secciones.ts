@@ -4,6 +4,7 @@ import {
   CloudRain,
   LayoutDashboard,
   MapPin,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -52,6 +53,14 @@ export const secciones: Seccion[] = [
     icono: ClipboardList,
     descripcion:
       "El operador convierte un reporte en una tarea y se la asigna a una cuadrilla, que marca su avance.",
+    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+  },
+  {
+    etiqueta: "Gestión de Usuarios",
+    ruta: "/usuarios",
+    icono: Users,
+    descripcion:
+      "Administración de operadores internos, roles y control de acceso al sistema del COE.",
     contextoDemostracion: "Datos ficticios · Entorno de demostración",
   },
   {
