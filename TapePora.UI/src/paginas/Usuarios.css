@@ -4,7 +4,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-12);
-  margin-bottom: var(--espacio-16);
 }
 
 .usuarios-barra__espacio {
@@ -221,4 +220,16 @@
   color: var(--color-peligro);
   font-size: var(--tipografia-12);
   margin-top: var(--espacio-4);
+}
+
+/* En anchos menores la tabla se desplaza dentro de su tarjeta en lugar de
+   recortarse: las acciones de cada fila tienen que seguir siendo alcanzables. */
+@media (max-width: 899px) {
+  .usuarios-tarjeta {
+    overflow-x: auto;
+  }
+
+  .usuarios-tabla {
+    min-width: 720px;
+  }
 }

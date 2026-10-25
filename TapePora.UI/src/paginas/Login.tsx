@@ -1,4 +1,503 @@
-﻿export function Login() {
-  // Pendiente: formulario de login con tres roles.
-  return <section>Login</section>;
+﻿import { ArrowLeft, LogIn, MapPin, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+
+import { PaginaSimple } from "../componentes/layout/PaginaSimple";
+import {
+  BannerInfo,
+  Boton,
+  Campo,
+  Entrada,
+  OpcionRadio,
+  Tarjeta,
+} from "../componentes/ui";
+import { useAutenticacion } from "../contexto/ContextoAutenticacion";
+import {
+  autenticar,
+  comoUsuario,
+  registrarVecino,
+  type CampoRegistro,
+  type DatosRegistroVecino,
+  type ErroresRegistro,
+} from "../datos/cuentas";
+import { descripcionPorRol } from "../datos/usuariosDemo";
+import { rutaInicioPorRol } from "../navegacion/rutas";
+import type { Rol } from "../tipos/usuario";
+import estilos from "./Login.module.css";
+
+type ModoVecino = "ingresar" | "registrar";
+
+interface ErroresAcceso {
+  nombreUsuario?: string;
+  contrasena?: string;
+  general?: string;
+}
+
+const opcionesRol: { rol: Rol; nombre: string }[] = [
+  { rol: "OperadorCoe", nombre: "COE" },
+  { rol: "Cuadrilla", nombre: "Cuadrilla" },
+  { rol: "Persona", nombre: "Vecino" },
+];
+
+const REGISTRO_INICIAL: DatosRegistroVecino = {
+  nombre: "",
+  apellido: "",
+  nombreUsuario: "",
+  contrasena: "",
+  confirmarContrasena: "",
+};
+
+function MensajeError({ id, mensaje }: { id: string; mensaje?: string }) {
+  if (!mensaje) return null;
+
+  return (
+    <span id={id} className={estilos.error} role="alert">
+      {mensaje}
+    </span>
+  );
+}
+
+export function Login() {
+  const { usuario, iniciarSesion } = useAutenticacion();
+  const navegar = useNavigate();
+
+  const [rolSeleccionado, setRolSeleccionado] = useState<Rol | null>(null);
+  const [rolElegido, setRolElegido] = useState<Rol | null>(null);
+  const [modoVecino, setModoVecino] = useState<ModoVecino>("ingresar");
+
+  const [nombreUsuario, setNombreUsuario] = useState("");
+  const [contrasena, setContrasena] = useState("");
+  const [erroresAcceso, setErroresAcceso] = useState<ErroresAcceso>({});
+
+  const [registro, setRegistro] = useState<DatosRegistroVecino>(REGISTRO_INICIAL);
+  const [erroresRegistro, setErroresRegistro] = useState<ErroresRegistro>({});
+
+  const avisoDemo = (
+    <BannerInfo titulo="Cuentas de demostración">
+      Usá la contraseña <strong>demo123</strong> con lucia.fernandez (COE),
+      marcos.sosa (Cuadrilla) y ramiro.ojeda (Vecino). Las cuentas nuevas y la
+      sesión se guardan solo en este navegador: no hay autenticación real.
+    </BannerInfo>
+  );
+
+  if (usuario) {
+    return <Navigate to={rutaInicioPorRol[usuario.rol]} replace />;
+  }
+
+  function confirmarRol() {
+    if (!rolSeleccionado) return;
+    setRolElegido(rolSeleccionado);
+  }
+
+  function volverAElegirRol() {
+    setRolElegido(null);
+    setRolSeleccionado(null);
+    setModoVecino("ingresar");
+    setNombreUsuario("");
+    setContrasena("");
+    setErroresAcceso({});
+    setRegistro(REGISTRO_INICIAL);
+    setErroresRegistro({});
+  }
+
+  function actualizarAcceso(campo: "nombreUsuario" | "contrasena", valor: string) {
+    if (campo === "nombreUsuario") {
+      setNombreUsuario(valor);
+    } else {
+      setContrasena(valor);
+    }
+
+    setErroresAcceso((previos) => ({
+      ...previos,
+      [campo]: undefined,
+      general: undefined,
+    }));
+  }
+
+  function actualizarRegistro(campo: CampoRegistro, valor: string) {
+    setRegistro((previo) => ({ ...previo, [campo]: valor }));
+    setErroresRegistro((previos) => ({ ...previos, [campo]: undefined }));
+  }
+
+  function ingresar() {
+    if (!rolElegido) return;
+
+    const errores: ErroresAcceso = {};
+
+    if (!nombreUsuario.trim()) {
+      errores.nombreUsuario = "Ingresá tu nombre de usuario.";
+    }
+
+    if (!contrasena) {
+      errores.contrasena = "Ingresá tu contraseña.";
+    }
+
+    if (Object.keys(errores).length > 0) {
+      setErroresAcceso(errores);
+      return;
+    }
+
+    const cuenta = autenticar(nombreUsuario, contrasena);
+
+    if (!cuenta) {
+      setErroresAcceso({ general: "Usuario o contraseña incorrectos." });
+      return;
+    }
+
+    if (cuenta.rol !== rolElegido) {
+      setErroresAcceso({
+        general: "La cuenta no corresponde al rol seleccionado.",
+      });
+      return;
+    }
+
+    const usuarioSesion = comoUsuario(cuenta);
+    iniciarSesion(usuarioSesion);
+    navegar(rutaInicioPorRol[usuarioSesion.rol]);
+  }
+
+  function crearCuenta() {
+    const resultado = registrarVecino(registro);
+
+    if (!resultado.ok) {
+      setErroresRegistro(resultado.errores);
+      return;
+    }
+
+    setErroresRegistro({});
+    const usuarioSesion = comoUsuario(resultado.usuario);
+    iniciarSesion(usuarioSesion);
+    navegar(rutaInicioPorRol[usuarioSesion.rol]);
+  }
+
+  if (!rolElegido) {
+    return (
+      <PaginaSimple className={estilos.columna}>
+        <Tarjeta className={estilos.tarjeta}>
+          <div className={estilos.encabezado}>
+            <h1 className={estilos.titulo}>Entrar a TapePorãApp</h1>
+            <p className={estilos.bajada}>
+              Elegí tu rol para ingresar. Solo los vecinos pueden crear una
+              cuenta nueva.
+            </p>
+          </div>
+
+          <fieldset className={estilos.grupoRadios}>
+            <legend className={estilos.legenda}>Rol</legend>
+            {opcionesRol.map((opcion) => (
+              <OpcionRadio
+                key={opcion.rol}
+                nombre="rol"
+                valor={opcion.rol}
+                titulo={opcion.nombre}
+                descripcion={descripcionPorRol[opcion.rol]}
+                seleccionado={rolSeleccionado === opcion.rol}
+                onCambio={() => setRolSeleccionado(opcion.rol)}
+              />
+            ))}
+          </fieldset>
+
+          <div className={estilos.acciones}>
+            <Boton
+              anchoCompleto
+              onClick={confirmarRol}
+              disabled={!rolSeleccionado}
+            >
+              Continuar
+            </Boton>
+            <Boton
+              variante="secundario"
+              anchoCompleto
+              onClick={() => navegar("/mapa")}
+              icono={<MapPin size={14} />}
+            >
+              Ver mapa como invitado
+            </Boton>
+          </div>
+        </Tarjeta>
+
+        {avisoDemo}
+      </PaginaSimple>
+    );
+  }
+
+  const nombreRol =
+    opcionesRol.find((opcion) => opcion.rol === rolElegido)?.nombre ?? "";
+  const esVecino = rolElegido === "Persona";
+  const registrando = esVecino && modoVecino === "registrar";
+
+  const tituloAcceso = registrando
+    ? "Crear cuenta de vecino"
+    : esVecino
+      ? "Acceso de vecino"
+      : `Acceso ${nombreRol}`;
+
+  const bajadaAcceso = registrando
+    ? "Solo los vecinos pueden registrarse. La cuenta queda guardada en este navegador."
+    : esVecino
+      ? "Ingresá con tu cuenta para informar el estado de las calles."
+      : `Ingresá con tu cuenta de ${nombreRol}.`;
+
+  return (
+    <PaginaSimple className={estilos.columna}>
+      <Tarjeta className={estilos.tarjeta}>
+        <div className={estilos.encabezado}>
+          <h1 className={estilos.titulo}>{tituloAcceso}</h1>
+          <p className={estilos.bajada}>{bajadaAcceso}</p>
+        </div>
+
+        {esVecino ? (
+          <div className={estilos.pestanas}>
+            <Boton
+              className={estilos.pestana}
+              variante={modoVecino === "ingresar" ? "primario" : "secundario"}
+              onClick={() => {
+                setModoVecino("ingresar");
+                setErroresRegistro({});
+              }}
+            >
+              Iniciar sesión
+            </Boton>
+            <Boton
+              className={estilos.pestana}
+              variante={modoVecino === "registrar" ? "primario" : "secundario"}
+              onClick={() => {
+                setModoVecino("registrar");
+                setErroresAcceso({});
+              }}
+              icono={<UserPlus size={14} />}
+            >
+              Crear cuenta
+            </Boton>
+          </div>
+        ) : null}
+
+        {registrando ? (
+          <>
+            <div className={estilos.campos}>
+              <Campo etiqueta="Nombre" htmlFor="registro-nombre">
+                <Entrada
+                  id="registro-nombre"
+                  value={registro.nombre}
+                  onChange={(evento) =>
+                    actualizarRegistro("nombre", evento.target.value)
+                  }
+                  autoComplete="given-name"
+                  className={
+                    erroresRegistro.nombre ? estilos.controlError : undefined
+                  }
+                  aria-invalid={Boolean(erroresRegistro.nombre)}
+                  aria-describedby={
+                    erroresRegistro.nombre ? "error-registro-nombre" : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-registro-nombre"
+                  mensaje={erroresRegistro.nombre}
+                />
+              </Campo>
+
+              <Campo etiqueta="Apellido" htmlFor="registro-apellido">
+                <Entrada
+                  id="registro-apellido"
+                  value={registro.apellido}
+                  onChange={(evento) =>
+                    actualizarRegistro("apellido", evento.target.value)
+                  }
+                  autoComplete="family-name"
+                  className={
+                    erroresRegistro.apellido ? estilos.controlError : undefined
+                  }
+                  aria-invalid={Boolean(erroresRegistro.apellido)}
+                  aria-describedby={
+                    erroresRegistro.apellido
+                      ? "error-registro-apellido"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-registro-apellido"
+                  mensaje={erroresRegistro.apellido}
+                />
+              </Campo>
+
+              <Campo etiqueta="Nombre de usuario" htmlFor="registro-usuario">
+                <Entrada
+                  id="registro-usuario"
+                  value={registro.nombreUsuario}
+                  onChange={(evento) =>
+                    actualizarRegistro("nombreUsuario", evento.target.value)
+                  }
+                  autoComplete="username"
+                  className={
+                    erroresRegistro.nombreUsuario
+                      ? estilos.controlError
+                      : undefined
+                  }
+                  aria-invalid={Boolean(erroresRegistro.nombreUsuario)}
+                  aria-describedby={
+                    erroresRegistro.nombreUsuario
+                      ? "error-registro-usuario"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-registro-usuario"
+                  mensaje={erroresRegistro.nombreUsuario}
+                />
+              </Campo>
+
+              <Campo etiqueta="Contraseña" htmlFor="registro-contrasena">
+                <Entrada
+                  id="registro-contrasena"
+                  type="password"
+                  value={registro.contrasena}
+                  onChange={(evento) =>
+                    actualizarRegistro("contrasena", evento.target.value)
+                  }
+                  autoComplete="new-password"
+                  className={
+                    erroresRegistro.contrasena ? estilos.controlError : undefined
+                  }
+                  aria-invalid={Boolean(erroresRegistro.contrasena)}
+                  aria-describedby={
+                    erroresRegistro.contrasena
+                      ? "error-registro-contrasena"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-registro-contrasena"
+                  mensaje={erroresRegistro.contrasena}
+                />
+              </Campo>
+
+              <Campo
+                etiqueta="Confirmar contraseña"
+                htmlFor="registro-confirmar"
+              >
+                <Entrada
+                  id="registro-confirmar"
+                  type="password"
+                  value={registro.confirmarContrasena}
+                  onChange={(evento) =>
+                    actualizarRegistro(
+                      "confirmarContrasena",
+                      evento.target.value,
+                    )
+                  }
+                  autoComplete="new-password"
+                  className={
+                    erroresRegistro.confirmarContrasena
+                      ? estilos.controlError
+                      : undefined
+                  }
+                  aria-invalid={Boolean(erroresRegistro.confirmarContrasena)}
+                  aria-describedby={
+                    erroresRegistro.confirmarContrasena
+                      ? "error-registro-confirmar"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-registro-confirmar"
+                  mensaje={erroresRegistro.confirmarContrasena}
+                />
+              </Campo>
+            </div>
+
+            <div className={estilos.acciones}>
+              <Boton
+                anchoCompleto
+                onClick={crearCuenta}
+                icono={<UserPlus size={14} />}
+              >
+                Crear cuenta
+              </Boton>
+            </div>
+          </>
+        ) : (
+          <>
+            {erroresAcceso.general ? (
+              <p className={estilos.errorGeneral} role="alert">
+                {erroresAcceso.general}
+              </p>
+            ) : null}
+
+            <div className={estilos.campos}>
+              <Campo etiqueta="Nombre de usuario" htmlFor="acceso-usuario">
+                <Entrada
+                  id="acceso-usuario"
+                  value={nombreUsuario}
+                  onChange={(evento) =>
+                    actualizarAcceso("nombreUsuario", evento.target.value)
+                  }
+                  autoComplete="username"
+                  className={
+                    erroresAcceso.nombreUsuario ? estilos.controlError : undefined
+                  }
+                  aria-invalid={Boolean(erroresAcceso.nombreUsuario)}
+                  aria-describedby={
+                    erroresAcceso.nombreUsuario
+                      ? "error-acceso-usuario"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-acceso-usuario"
+                  mensaje={erroresAcceso.nombreUsuario}
+                />
+              </Campo>
+
+              <Campo etiqueta="Contraseña" htmlFor="acceso-contrasena">
+                <Entrada
+                  id="acceso-contrasena"
+                  type="password"
+                  value={contrasena}
+                  onChange={(evento) =>
+                    actualizarAcceso("contrasena", evento.target.value)
+                  }
+                  autoComplete="current-password"
+                  className={
+                    erroresAcceso.contrasena ? estilos.controlError : undefined
+                  }
+                  aria-invalid={Boolean(erroresAcceso.contrasena)}
+                  aria-describedby={
+                    erroresAcceso.contrasena
+                      ? "error-acceso-contrasena"
+                      : undefined
+                  }
+                />
+                <MensajeError
+                  id="error-acceso-contrasena"
+                  mensaje={erroresAcceso.contrasena}
+                />
+              </Campo>
+            </div>
+
+            <div className={estilos.acciones}>
+              <Boton
+                anchoCompleto
+                onClick={ingresar}
+                icono={<LogIn size={14} />}
+              >
+                Iniciar sesión
+              </Boton>
+            </div>
+          </>
+        )}
+
+        <Boton
+          variante="secundario"
+          anchoCompleto
+          onClick={volverAElegirRol}
+          icono={<ArrowLeft size={14} />}
+        >
+          Cambiar rol
+        </Boton>
+      </Tarjeta>
+
+      {avisoDemo}
+    </PaginaSimple>
+  );
 }

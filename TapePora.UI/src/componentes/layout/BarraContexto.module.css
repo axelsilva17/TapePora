@@ -1,0 +1,34 @@
+.barra {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-8);
+  flex: 0 0 var(--alto-barra-cuadrilla);
+  height: var(--alto-barra-cuadrilla);
+  padding: 0 var(--espacio-16);
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+}
+
+.icono {
+  flex: 0 0 auto;
+}
+
+.texto {
+  font-size: var(--tipografia-12);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 639px) {
+  .barra {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: var(--alto-barra-cuadrilla);
+    padding: var(--espacio-8) var(--espacio-16);
+  }
+
+  .texto {
+    white-space: normal;
+  }
+}

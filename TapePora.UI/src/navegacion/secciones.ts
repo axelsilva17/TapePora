@@ -53,7 +53,8 @@ export const secciones: Seccion[] = [
     icono: ClipboardList,
     descripcion:
       "El operador convierte un reporte en una tarea y se la asigna a una cuadrilla, que marca su avance.",
-    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+    contextoDemostracion:
+      "Datos ficticios · Etapa 14:42 · T-012 pasa a En camino · 08 oct 2026",
   },
   {
     etiqueta: "Gestión de Usuarios",
@@ -77,6 +78,27 @@ export const seccionPorDefecto: Seccion = secciones[0];
 
 /** Resuelve la sección activa a partir del pathname actual. */
 export function obtenerSeccionPorRuta(pathname: string): Seccion {
-  const encontrada = secciones.find((seccion) => seccion.ruta === pathname);
+  const encontrada = secciones.find((seccion) =>
+    seccion.ruta === "/"
+      ? pathname === "/"
+      : pathname === seccion.ruta || pathname.startsWith(`${seccion.ruta}/`),
+  );
+
   return encontrada ?? seccionPorDefecto;
+}
+
+/** Texto de la barra de contexto según la ruta, incluidas las subpáginas. */
+export function obtenerContextoPorRuta(pathname: string): string {
+  if (
+    pathname === "/tareas/nueva" ||
+    pathname.startsWith("/tareas/nueva/")
+  ) {
+    return "Datos ficticios · Etapa 14:38 · asignación confirmada · 08 oct 2026";
+  }
+
+  if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
+    return "Datos ficticios · Etapa 14:35 · propuesta sin guardar · 08 oct 2026";
+  }
+
+  return obtenerSeccionPorRuta(pathname).contextoDemostracion;
 }

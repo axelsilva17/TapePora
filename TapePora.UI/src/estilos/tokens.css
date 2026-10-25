@@ -35,6 +35,12 @@
   /* Hover derivado del blanco; el Figma no define estado hover. */
   --color-fondo-item-hover: rgba(255, 255, 255, 0.05);
   --color-peligro: var(--primitiva-rojo-600);
+  --color-peligro-suave: #fbecec;
+  --color-borde: #d7e2e4;
+  --color-exito: #25704f;
+  --color-exito-suave: #e8eeea;
+  --color-alerta: #94600c;
+  --color-alerta-suave: #fffef7;
 
   /* ---------- Escala de espaciado ----------
      Nombrada por valor en px para evitar jerarquías ambiguas. */
@@ -61,6 +67,7 @@
   --tipografia-14: 14px;
   --tipografia-18: 18px;
   --tipografia-20: 20px;
+  --tipografia-24: 24px;
   --tipografia-32: 32px;
 
   --peso-regular: 400;
@@ -81,6 +88,12 @@
   --alto-item-menu: 47px;
   --alto-pill-estado: 28px;
   --tamano-simbolo: 36px;
+
+  /* ---------- Medidas del shell de Cuadrilla ---------- */
+  --alto-cabecera-cuadrilla: 81px;
+  --alto-barra-cuadrilla: 37px;
+  --alto-item-menu-cuadrilla: 44px;
+  --ancho-panel-lateral: 420px;
 
   /* ---------- Movimiento ---------- */
   --transicion-rapida: 120ms ease;

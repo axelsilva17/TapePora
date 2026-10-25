@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Pencil, Plus, UserCheck, UserX } from "lucide-react";
+
+import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
+
 import "./Usuarios.css";
 
 type Rol = "Operador COE" | "Cuadrilla";
@@ -160,7 +163,9 @@ export function Usuarios() {
   }
 
   return (
-    <div>
+    <>
+      <EncabezadoPagina titulo="Gestión de Usuarios" />
+
       {/* Buscador, filtro y botón nuevo */}
       <div className="usuarios-barra">
         <input
@@ -359,6 +364,6 @@ export function Usuarios() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

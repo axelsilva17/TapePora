@@ -9,14 +9,71 @@ interface ValorContexto {
 
 const Contexto = createContext<ValorContexto | null>(null);
 
+/** Clave de la sesión dentro de `sessionStorage`. */
+const CLAVE_SESION = "tapepora.sesion";
+
+/** Comprueba que el valor guardado tenga la forma de un `Usuario`. */
+function esUsuario(valor: unknown): valor is Usuario {
+  if (typeof valor !== "object" || valor === null) return false;
+
+  const candidato = valor as Partial<Usuario>;
+
+  return (
+    typeof candidato.id === "string" &&
+    typeof candidato.nombre === "string" &&
+    typeof candidato.nombreUsuario === "string" &&
+    typeof candidato.detalle === "string" &&
+    (candidato.rol === "Persona" ||
+      candidato.rol === "OperadorCoe" ||
+      candidato.rol === "Cuadrilla")
+  );
+}
+
+/** Lee la sesión guardada. Si falta o está dañada, no hay sesión. */
+function leerSesion(): Usuario | null {
+  try {
+    const guardado = window.sessionStorage.getItem(CLAVE_SESION);
+    if (!guardado) return null;
+
+    const valor: unknown = JSON.parse(guardado);
+    return esUsuario(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda la sesión. Un almacenamiento bloqueado no debe romper el ingreso. */
+function guardarSesion(usuario: Usuario): void {
+  try {
+    window.sessionStorage.setItem(CLAVE_SESION, JSON.stringify(usuario));
+  } catch {
+    // La demostración sigue activa en memoria aunque no se pueda persistir.
+  }
+}
+
+/** Borra la sesión guardada. */
+function borrarSesion(): void {
+  try {
+    window.sessionStorage.removeItem(CLAVE_SESION);
+  } catch {
+    // Sin persistencia no hay nada que borrar.
+  }
+}
+
 export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [usuario, setUsuario] = useState<Usuario | null>(leerSesion);
 
   const valor = useMemo<ValorContexto>(
     () => ({
       usuario,
-      iniciarSesion: setUsuario,
-      cerrarSesion: () => setUsuario(null),
+      iniciarSesion: (nuevoUsuario) => {
+        guardarSesion(nuevoUsuario);
+        setUsuario(nuevoUsuario);
+      },
+      cerrarSesion: () => {
+        borrarSesion();
+        setUsuario(null);
+      },
     }),
     [usuario],
   );
