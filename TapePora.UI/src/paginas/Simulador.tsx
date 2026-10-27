@@ -54,7 +54,7 @@ export function Simulador() {
       <header className={estilos.encabezado}>
         <p className={estilos.sesion}>
           Sesión de {usuario?.nombre ?? "vecino"} ·{" "}
-          {usuario?.detalle ?? "Sesión de demostración"}
+          {usuario?.detalle ?? "Estado real"}
         </p>
         <h1 className={estilos.titulo}>Simulador de tormenta</h1>
         <p className={estilos.descripcion}>

@@ -15,7 +15,7 @@ export function MiPerfil() {
           {usuario?.nombre ?? "Responsable de cuadrilla"}
         </h2>
         <p className={estilos.rol}>
-          {usuario?.detalle ?? "Sesión de demostración"}
+          {usuario?.detalle ?? "Sesión activa"}
         </p>
         <p className={estilos.texto}>
           Esta pantalla todavía no está disponible. El módulo se habilita en una

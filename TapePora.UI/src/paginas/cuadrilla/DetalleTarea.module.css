@@ -37,7 +37,7 @@
 
 .identificador {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .filaPildora {
@@ -48,17 +48,17 @@
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .ubicacion {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .meta {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .filaClasificacion {
@@ -94,6 +94,9 @@
 .tarjetaPanel {
   display: flex;
   flex-direction: column;
+  background-color: #F6FAF5;
+  border: 1px solid #70D6A5;
+  border-radius: var(--radio-item);
   gap: var(--espacio-12);
 }
 
@@ -101,7 +104,7 @@
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .filaChip {
@@ -110,17 +113,17 @@
 
 .texto {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .autor {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .estadoGuardado {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .grupoRadios {
@@ -146,7 +149,7 @@
 
 .nota {
   font-size: var(--tipografia-11);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 /* ---------- Pie ---------- */

@@ -43,8 +43,9 @@
   height: var(--alto-pill-estado);
   padding: 0 var(--espacio-10);
   border-radius: var(--radio-pill);
-  background-color: var(--color-superficie-informativa);
-  color: var(--color-primario);
+  background-color: #E8F6EC;
+  color: #087D46;
+  border: 1px solid #70D6A5;
 }
 
 .punto {

@@ -62,6 +62,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-12);
+  background-color: #FFFFFF;
+  border: 2px solid #70D6A5;
+  border-radius: var(--radio-item);
+  padding: var(--espacio-16);
+  box-shadow: 0 4px 16px rgba(6,61,46,0.08);
   transition: box-shadow var(--transicion-rapida);
 }
 

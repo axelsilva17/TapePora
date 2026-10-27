@@ -2,23 +2,40 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>01 - Shell completo — paleta propuesta</title>
+<title>01 — Shell completo — paleta propuesta</title>
 <style>
-:root{--p-bg:#DFF3E4;--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-white:#FFFFFF;--p-border:#C6E0CE;}
+:root{--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-pastel:#DFF3E4;}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;color:#063D2E;}
-body{background:#dcebdd;display:flex;justify-content:center;align-items:center;min-height:100vh;}
-.shell{width:1440px;height:100vh;background:var(--p-bg);display:grid;grid-template-columns:232px 1fr;grid-template-rows:68px 1fr;}
-.sidebar{background:var(--p-dark);color:var(--p-bg);padding:24px;}
-.header{grid-column:2;background:var(--p-white);border-bottom:1px solid var(--p-border);display:flex;align-items:center;padding:0 24px;height:68px;}
-.main{grid-column:2;padding:32px;}
-.card{background:var(--p-white);border:1px solid var(--p-border);border-radius:8px;padding:24px;}
+body{background:#C6E0D0;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;}
+.shell{width:1440px;height:900px;background:#DFF3E4;border-radius:16px;display:grid;grid-template-columns:232px 1fr;grid-template-rows:68px 1fr;box-shadow:0 8px 32px rgba(6,61,46,0.08);overflow:hidden;}
+.sidebar{background:#063D2E;color:#DFF3E4;padding:28px 18px;display:flex;flex-direction:column;gap:32px;}
+.header{grid-column:2;background:#F6FAF5;border-bottom:2px solid #70D6A5;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:68px;}
+.main{grid-column:2;padding:32px;background:#DFF3E4;overflow:auto;}
+.card{background:#FFFFFF;border:2px solid #70D6A5;border-radius:12px;padding:28px;box-shadow:0 4px 16px rgba(6,61,46,0.06);}
+.badge{display:inline-block;background:#F9AA28;color:#063D2E;padding:6px 12px;border-radius:20px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:0.04em;}
 </style>
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar"><h2 style="color:#DFF3E4">Navegación</h2></aside>
-  <header class="header"><h1 style="font-size:24px;color:#063D2E">TapePoraApp</h1></header>
-  <main class="main"><div class="card"><h3>Contenido principal</h3></div></main>
+  <aside class="sidebar">
+    <div style="font-size:20px;font-weight:700;color:#DFF3E4">TapePorãApp</div>
+    <nav style="display:flex;flex-direction:column;gap:8px;font-size:14px;color:#DFF3E4;opacity:0.9;">
+      <a href="#" style="color:#DFF3E4;text-decoration:none;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.06);">Dashboard</a>
+      <a href="#" style="color:#DFF3E4;text-decoration:none;padding:8px 12px;border-radius:8px;">Reportes</a>
+      <a href="#" style="color:#DFF3E4;text-decoration:none;padding:8px 12px;border-radius:8px;">Tareas</a>
+      <a href="#" style="color:#DFF3E4;text-decoration:none;padding:8px 12px;border-radius:8px;">Usuarios</a>
+    </nav>
+  </aside>
+  <header class="header">
+    <h1 style="font-size:24px;font-weight:700;color:#063D2E;margin:0">Shell Completo</h1>
+    <span class="badge">Nuevo</span>
+  </header>
+  <main class="main">
+    <div class="card">
+      <h2 style="font-size:20px;font-weight:700;color:#063D2E;margin-bottom:12px;">Contenido principal</h2>
+      <p style="color:#087D46;font-size:15px;line-height:1.6;">Fondo verde pastel <strong>#DFF3E4</strong>, barra oscuro <strong>#063D2E</strong>, acentos dorados <strong>#F9AA28</strong>, detalles menta <strong>#70D6A5</strong>.</p>
+    </div>
+  </main>
 </div>
 </body>
 </html>

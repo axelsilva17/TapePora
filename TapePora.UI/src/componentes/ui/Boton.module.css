@@ -19,14 +19,14 @@
 }
 
 .primario {
-  background-color: var(--color-primario);
-  color: var(--primitiva-blanco);
+  background-color: #087D46;
+  color: #FFFFFF;
 }
 
 .secundario {
-  background-color: var(--color-superficie);
-  border-color: var(--color-borde);
-  color: var(--color-primario);
+  background-color: #F6FAF5;
+  border-color: #C6E0CE;
+  color: #063D2E;
 }
 
 @media (hover: hover) {

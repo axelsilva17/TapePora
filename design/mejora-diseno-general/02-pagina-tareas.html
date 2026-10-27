@@ -2,20 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>02 - Página tareas — paleta propuesta</title>
+<title>02 — Página tareas — paleta propuesta</title>
 <style>
-:root{--p-bg:#DFF3E4;--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-white:#FFFFFF;--p-border:#C6E0CE;}
+:root{--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-pastel:#DFF3E4;}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;color:#063D2E;}
-body{background:#dcebdd;display:flex;justify-content:center;align-items:center;min-height:100vh;}
-.main{width:1000px;background:var(--p-bg);padding:32px;}
-h1{font-size:24px;color:#063D2E;}
-.card{background:#fff;border:1px solid #C6E0CE;border-radius:8px;padding:24px;margin-top:16px;}
+body{background:#DFF3E4;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:32px;}
+.container{width:1000px;background:#DFF3E4;border-radius:16px;padding:32px;box-shadow:0 8px 32px rgba(6,61,46,0.08);}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+h1{font-size:28px;font-weight:800;color:#063D2E;}
+.card{background:#FFFFFF;border:2px solid #70D6A5;border-radius:12px;padding:24px;margin-top:16px;box-shadow:0 4px 12px rgba(6,61,46,0.05);}
+.accent{display:inline-block;background:#F9AA28;color:#063D2E;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}
 </style>
 </head>
 <body>
-<div class="main">
-  <h1>Mis tareas</h1>
-  <div class="card"><p>Lista de tareas de cuadrilla — paleta propuesta aplicada.</p></div>
+<div class="container">
+  <div class="header"><h1>Mis tareas</h1><span class="accent">Nuevo</span></div>
+  <div class="card"><h2 style="font-size:20px;font-weight:700;color:#063D2E;margin-bottom:8px;">Cuadrilla 2 · Marcos Sosa</h2><p style="color:#087D46;line-height:1.6;">Lista de tareas con paleta propuesta aplicada: fondo <strong>#DFF3E4</strong>, tarjeta <strong>#FFFFFF</strong> con borde menta <strong>#70D6A5</strong>, acento dorado <strong>#F9AA28</strong>.</p></div>
 </div>
 </body>
 </html>

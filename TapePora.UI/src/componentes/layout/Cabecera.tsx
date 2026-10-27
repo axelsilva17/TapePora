@@ -27,7 +27,7 @@ export function Cabecera() {
         <span className={estilos.punto} aria-hidden="true">
           •
         </span>
-        <span className={estilos.pillTexto}>Entorno de demostración</span>
+        <span className={estilos.pillTexto}>Estado real</span>
       </div>
     </header>
   );

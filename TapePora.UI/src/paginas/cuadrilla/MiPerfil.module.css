@@ -8,17 +8,17 @@
   font-size: var(--tipografia-20);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .rol {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .texto {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 @media (max-width: 639px) {

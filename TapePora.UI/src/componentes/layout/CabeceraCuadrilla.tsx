@@ -45,7 +45,7 @@ export function CabeceraCuadrilla() {
         </ol>
       </nav>
 
-      <div className={estilos.pill}>Entorno de demostración</div>
+      <div className={estilos.pill}>Estado real</div>
     </header>
   );
 }

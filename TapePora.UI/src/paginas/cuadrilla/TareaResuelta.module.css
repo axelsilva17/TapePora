@@ -30,50 +30,50 @@
   font-size: var(--tipografia-20);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .texto {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #087D46;
 }
 
 .separador {
   height: 1px;
-  background-color: var(--color-borde);
+  background-color: #C6E0CE;
 }
 
 .identificador {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .tituloTarea {
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .ubicacion {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .asignacion {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .meta {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .cierre {
   font-size: var(--tipografia-13);
   font-weight: var(--peso-semibold);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 /* ---------- Corte vigente ---------- */
@@ -89,7 +89,7 @@
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 /* ---------- Pie ---------- */

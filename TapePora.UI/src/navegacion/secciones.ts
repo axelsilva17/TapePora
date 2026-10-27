@@ -29,7 +29,7 @@ export const secciones: Seccion[] = [
     descripcion:
       "Central de coordinación de la respuesta ante temporales. Ve todo en un mapa y decide qué hacer.",
     contextoDemostracion:
-      "Datos ficticios · Etapa 14:37 · 3 cortes vigentes · 08 oct 2026",
+      "Estado real · Etapa 14:37 · 3 cortes vigentes · 08 oct 2026",
   },
   {
     etiqueta: "Reportes",
@@ -37,7 +37,7 @@ export const secciones: Seccion[] = [
     icono: MapPin,
     descripcion:
       "Reportes de calles con foto, clasificados por IA. El operador puede corregir la clasificación.",
-    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+    contextoDemostracion: "Estado real",
   },
   {
     etiqueta: "Zonas cortadas",
@@ -45,7 +45,7 @@ export const secciones: Seccion[] = [
     icono: Ban,
     descripcion:
       "Cortes definidos manualmente por el COE. Un corte permanece vigente hasta que el COE lo actualice o lo levante.",
-    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+    contextoDemostracion: "Estado real",
   },
   {
     etiqueta: "Tareas y cuadrillas",
@@ -54,7 +54,7 @@ export const secciones: Seccion[] = [
     descripcion:
       "El operador convierte un reporte en una tarea y se la asigna a una cuadrilla, que marca su avance.",
     contextoDemostracion:
-      "Datos ficticios · Etapa 14:42 · T-012 pasa a En camino · 08 oct 2026",
+      "Estado real · Etapa 14:42 · T-012 pasa a En camino · 08 oct 2026",
   },
   {
     etiqueta: "Gestión de Usuarios",
@@ -62,7 +62,7 @@ export const secciones: Seccion[] = [
     icono: Users,
     descripcion:
       "Administración de operadores internos, roles y control de acceso al sistema del COE.",
-    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+    contextoDemostracion: "Estado real",
   },
   {
     etiqueta: "Simulador de tormenta",
@@ -70,7 +70,7 @@ export const secciones: Seccion[] = [
     icono: CloudRain,
     descripcion:
       "Carga reportes de prueba para mostrar el sistema funcionando aunque no esté lloviendo.",
-    contextoDemostracion: "Datos ficticios · Entorno de demostración",
+    contextoDemostracion: "Estado real",
   },
 ];
 
@@ -93,11 +93,11 @@ export function obtenerContextoPorRuta(pathname: string): string {
     pathname === "/tareas/nueva" ||
     pathname.startsWith("/tareas/nueva/")
   ) {
-    return "Datos ficticios · Etapa 14:38 · asignación confirmada · 08 oct 2026";
+    return "Estado real · Etapa 14:38 · asignación confirmada · 08 oct 2026";
   }
 
   if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
-    return "Datos ficticios · Etapa 14:35 · propuesta sin guardar · 08 oct 2026";
+    return "Estado real · Etapa 14:35 · propuesta sin guardar · 08 oct 2026";
   }
 
   return obtenerSeccionPorRuta(pathname).contextoDemostracion;

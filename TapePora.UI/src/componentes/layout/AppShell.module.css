@@ -2,6 +2,7 @@
   display: flex;
   min-height: 100vh;
   background-color: #DFF3E4;
+  border-left: 4px solid #70D6A5;
 }
 
 .areaPrincipal {

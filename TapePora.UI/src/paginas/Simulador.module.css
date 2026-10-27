@@ -14,19 +14,19 @@
 
 .sesion {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .titulo {
   font-size: var(--tipografia-32);
   font-weight: var(--peso-semibold);
   line-height: 1.2;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .descripcion {
   font-size: var(--tipografia-14);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 /* ---------- Acciones ---------- */
@@ -54,24 +54,24 @@
 
 .identificador {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .tituloReporte {
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
   line-height: 1.3;
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .meta {
   font-size: var(--tipografia-12);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .comentario {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  color: #063D2E;
 }
 
 .filaPildora {
@@ -80,5 +80,5 @@
 
 .vacio {
   font-size: var(--tipografia-13);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }

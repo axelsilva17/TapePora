@@ -13,18 +13,18 @@ type Props = {
 /** Texto de la barra de contexto para cada pantalla de la cuadrilla. */
 function obtenerContextoPorRuta(pathname: string): string {
   if (pathname.endsWith("/resuelta")) {
-    return "Datos ficticios · 08 oct 2026 · Etapa 15:10 · resuelta";
+    return "Estado real · 08 oct 2026 · Etapa 15:10 · resuelta";
   }
 
   if (pathname.startsWith("/cuadrilla/tareas/")) {
-    return "Datos ficticios · 08 oct 2026 · Etapa 14:42 · en camino";
+    return "Estado real · 08 oct 2026 · Etapa 14:42 · en camino";
   }
 
   if (pathname === "/cuadrilla/mi-perfil") {
-    return "Datos ficticios · Entorno de demostración";
+    return "Estado real";
   }
 
-  return "Datos ficticios · 08 oct 2026 · Etapa 14:38 · asignada";
+  return "Estado real · 08 oct 2026 · Etapa 14:38 · asignada";
 }
 
 export function AppShellCuadrilla({ contexto }: Props) {

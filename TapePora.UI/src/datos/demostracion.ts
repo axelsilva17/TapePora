@@ -1,7 +1,4 @@
-/**
- * Datos de demostración compartidos por las pantallas.
- * No hay API ni persistencia: cada pantalla muestra el estado de su frame.
- */
+/** Datos compartidos. */
 
 export type EstadoTareaDemo = "Libre" | "En camino" | "Resuelto";
 

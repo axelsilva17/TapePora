@@ -12,9 +12,10 @@
 
 .usuarios-input {
   font: inherit;
-  color: var(--color-texto-principal);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--primitiva-petroleo-200);
+  color: #063D2E;
+  background-color: #F6FAF5;
+  border: 1px solid #C6E0CE;
+  border-radius: var(--radio-item);
   border-radius: var(--radio-item);
   padding: var(--espacio-8) var(--espacio-12);
   width: 100%;
@@ -38,6 +39,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-6);
+  background-color: #087D46;
+  color: #FFFFFF;
   padding: var(--espacio-8) var(--espacio-16);
   border-radius: var(--radio-item);
   border: 1px solid transparent;
@@ -50,14 +53,14 @@
 }
 
 .usuarios-boton--primario {
-  background-color: var(--color-primario);
-  color: var(--primitiva-blanco);
+  background-color: #087D46;
+  color: #FFFFFF;
 }
 
 .usuarios-boton--secundario {
-  background-color: var(--color-superficie);
-  border-color: var(--primitiva-petroleo-200);
-  color: var(--color-texto-principal);
+  background-color: #F6FAF5;
+  border-color: #C6E0CE;
+  color: #063D2E;
 }
 
 .usuarios-boton--peligro {
@@ -76,12 +79,15 @@
 .usuarios-tabla {
   width: 100%;
   border-collapse: collapse;
+  background-color: #FFFFFF;
+  border: 2px solid #70D6A5;
+  border-radius: var(--radio-item);
   text-align: left;
 }
 
 .usuarios-tabla th {
-  background-color: var(--color-superficie-informativa);
-  color: var(--color-texto-secundario);
+  background-color: #E8F6EC;
+  color: #063D2E;
   font-size: var(--tipografia-12);
   font-weight: var(--peso-semibold);
   text-transform: uppercase;
