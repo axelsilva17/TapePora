@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: var(--espacio-24);
   min-height: 100vh;
+  min-height: 100dvh;
   padding: var(--espacio-24);
   background-color: var(--color-fondo-pagina);
   animation: var(--animacion-fundido) var(--transicion-media) both;

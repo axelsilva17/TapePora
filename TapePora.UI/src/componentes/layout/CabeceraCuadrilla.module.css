@@ -95,3 +95,10 @@
     color: var(--color-primario);
   }
 }
+
+/* En pantallas angostas solo importa dónde está parado el usuario. */
+@media (max-width: 639px) {
+  .migaLista li:not(:last-child) {
+    display: none;
+  }
+}

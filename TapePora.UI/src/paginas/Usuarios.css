@@ -184,6 +184,9 @@
   padding: var(--espacio-24);
   width: 100%;
   max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
   animation: escalar var(--transicion-media) both;
 }
@@ -232,11 +235,13 @@
 
 /* En anchos menores la tabla se desplaza dentro de su tarjeta en lugar de
    recortarse: las acciones de cada fila tienen que seguir siendo alcanzables. */
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
   .usuarios-tarjeta {
     overflow-x: auto;
   }
+}
 
+@media (max-width: 899px) {
   .usuarios-tabla {
     min-width: 720px;
   }

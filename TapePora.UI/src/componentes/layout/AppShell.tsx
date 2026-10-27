@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
+import { useNavegacionVisible } from "../../hooks/useNavegacionVisible";
 import { obtenerContextoPorRuta } from "../../navegacion/secciones";
 import { BarraDemostracion } from "./BarraDemostracion";
 import { BarraLateral } from "./BarraLateral";
@@ -9,7 +9,7 @@ import estilos from "./AppShell.module.css";
 
 export function AppShell() {
   const { pathname } = useLocation();
-  const [navegacionVisible, setNavegacionVisible] = useState(true);
+  const [navegacionVisible, setNavegacionVisible] = useNavegacionVisible();
 
   return (
     <div className={estilos.contenedor}>
