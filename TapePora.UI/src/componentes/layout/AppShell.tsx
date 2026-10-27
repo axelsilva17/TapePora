@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { obtenerContextoPorRuta } from "../../navegacion/secciones";
@@ -8,12 +9,18 @@ import estilos from "./AppShell.module.css";
 
 export function AppShell() {
   const { pathname } = useLocation();
+  const [navegacionVisible, setNavegacionVisible] = useState(true);
 
   return (
     <div className={estilos.contenedor}>
-      <BarraLateral />
+      <BarraLateral visible={navegacionVisible} />
       <div className={estilos.areaPrincipal}>
-        <Cabecera />
+        <Cabecera
+          navegacionVisible={navegacionVisible}
+          alAlternarNavegacion={() =>
+            setNavegacionVisible((visible) => !visible)
+          }
+        />
         <BarraDemostracion texto={obtenerContextoPorRuta(pathname)} />
         <main className={estilos.contenido}>
           <Outlet />

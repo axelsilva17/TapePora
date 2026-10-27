@@ -5,7 +5,12 @@ import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { secciones } from "../../navegacion/secciones";
 import estilos from "./BarraLateral.module.css";
 
-export function BarraLateral() {
+type Props = {
+  /** Oculta la barra sin desmontarla, para no perder su estado. */
+  visible: boolean;
+};
+
+export function BarraLateral({ visible }: Props) {
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
@@ -14,8 +19,12 @@ export function BarraLateral() {
     navegar("/login");
   };
 
+  const clases = [estilos.barra, visible ? null : estilos.oculta]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <aside className={estilos.barra}>
+    <aside id="navegacion-principal" className={clases}>
       <div className={estilos.identidad}>
         <span className={estilos.simbolo} aria-hidden="true">
           <Waves size={24} strokeWidth={2} />

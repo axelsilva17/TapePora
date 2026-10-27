@@ -201,3 +201,8 @@
     outline: none;
   }
 }
+
+/* La navegación oculta no debe seguir ocupando lugar en el layout. */
+.barra.oculta {
+  display: none;
+}

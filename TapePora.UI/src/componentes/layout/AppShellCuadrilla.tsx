@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { BarraContexto } from "./BarraContexto";
@@ -30,12 +31,18 @@ function obtenerContextoPorRuta(pathname: string): string {
 export function AppShellCuadrilla({ contexto }: Props) {
   const { pathname } = useLocation();
   const texto = contexto ?? obtenerContextoPorRuta(pathname);
+  const [navegacionVisible, setNavegacionVisible] = useState(true);
 
   return (
     <div className={estilos.contenedor}>
-      <BarraLateralCuadrilla />
+      <BarraLateralCuadrilla visible={navegacionVisible} />
       <div className={estilos.areaPrincipal}>
-        <CabeceraCuadrilla />
+        <CabeceraCuadrilla
+          navegacionVisible={navegacionVisible}
+          alAlternarNavegacion={() =>
+            setNavegacionVisible((visible) => !visible)
+          }
+        />
         <BarraContexto texto={texto} />
         <main className={estilos.contenido}>
           <Outlet />

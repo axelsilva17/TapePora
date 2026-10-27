@@ -21,7 +21,12 @@ function esEnlaceActivo(ruta: string, pathname: string): boolean {
   return pathname === ruta;
 }
 
-export function BarraLateralCuadrilla() {
+type Props = {
+  /** Oculta la barra sin desmontarla, para no perder su estado. */
+  visible: boolean;
+};
+
+export function BarraLateralCuadrilla({ visible }: Props) {
   const { pathname } = useLocation();
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
@@ -31,8 +36,12 @@ export function BarraLateralCuadrilla() {
     navegar("/login");
   };
 
+  const clases = [estilos.barra, visible ? null : estilos.oculta]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <aside className={estilos.barra}>
+    <aside id="navegacion-cuadrilla" className={clases}>
       <div className={estilos.identidad}>
         <span className={estilos.simbolo} aria-hidden="true">
           <Waves size={24} strokeWidth={2} />

@@ -56,3 +56,42 @@
     padding: 0 var(--espacio-16);
   }
 }
+
+/* ---------- Botón de navegación ---------- */
+
+.izquierda {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-12);
+  min-width: 0;
+}
+
+.botonNavegacion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radio-item);
+  background-color: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition:
+    background-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.botonNavegacion:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .botonNavegacion:hover {
+    background-color: var(--color-superficie-informativa);
+    color: var(--color-primario);
+  }
+}

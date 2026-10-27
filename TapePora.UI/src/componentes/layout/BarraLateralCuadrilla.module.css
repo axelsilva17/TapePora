@@ -194,3 +194,8 @@
     padding: var(--espacio-4) var(--espacio-8);
   }
 }
+
+/* La navegación oculta no debe seguir ocupando lugar en el layout. */
+.barra.oculta {
+  display: none;
+}
