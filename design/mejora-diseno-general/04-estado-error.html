@@ -2,26 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>04 - Estado Error - Mejora Diseño</title>
+<title>04 - Estado error — paleta propuesta</title>
 <style>
-:root{ --color-alerta:#94600c; --color-alerta-suave:#fffef7; --color-texto-principal:#183439; --color-borde:#d7e2e4; --radio-item:8px; }
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;}
-body{background:#e5e5e5;display:flex;justify-content:center;align-items:center;min-height:100vh;}
+:root{--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-white:#FFFFFF;--p-border:#C6E0CE;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;color:#063D2E;}
+body{background:#DFF3E4;display:flex;justify-content:center;align-items:center;min-height:100vh;}
 .main{width:600px;padding:40px;background:#fff;}
-.card{background:#fff;border:1px solid #d7e2e4;border-radius:8px;padding:32px;text-align:center;}
-.alert-icon{width:48px;height:48px;border:2px solid #94600c;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;}
-.alert-icon svg{width:24px;height:24px;fill:#94600c;}
-h2{color:#183439;font-size:20px;margin-bottom:8px;}
-p{color:#94600c;font-size:16px;line-height:1.5;}
+.card{background:#fff;border:1px solid #C6E0CE;border-radius:8px;padding:32px;text-align:center;}
+.alert-icon{width:48px;height:48px;border:2px solid #F9AA28;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;background:#FFF5DB;}
+h2{color:#063D2E;font-size:20px;margin-bottom:8px;}
+p{color:#087D46;font-size:16px;line-height:1.5;}
 </style>
 </head>
 <body>
-<div class="main">
-  <div class="card">
-    <div class="alert-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2Zm.936 5.363-1.875 4.805 4.805-1.875a.5.5 0 0 0 .157-.063l-4.15 2.15a.5.5 0 0 0-.162.318l2.15 4.15a.5.5 0 0 0 .318.162l-4.15-2.15a.5.5 0 0 0-.063-.157L12 8.363Zm-.085 5.563-4.15 2.15a.5.5 0 0 0-.162.318l2.15 4.15a.5.5 0 0 0 .318.162l4.15-2.15a.5.5 0 0 0 .063-.157l-4.15 2.15Z"/></svg></div>
-    <h2>Error</h2>
-    <p>Ocurrió un error inesperado. Inténtalo de nuevo más tarde.</p>
-  </div>
-</div>
+<div class="main"><div class="card"><h2>Error</h2><p>Ocurrió un error inesperado.</p></div></div>
 </body>
 </html>

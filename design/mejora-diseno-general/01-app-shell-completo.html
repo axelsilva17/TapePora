@@ -2,23 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>01 - Shell Completo - Mejora Diseño</title>
+<title>01 - Shell completo — paleta propuesta</title>
 <style>
-:root{ --color-primitiva-petroleo-900:#103d46; --color-primitiva-petroleo-600:#086575; --color-primitiva-petroleo-100:#e5f1f3; --color-primitiva-petroleo-200:#b9d6db; --color-primitiva-gris-950:#183439; --color-primitiva-gris-600:#5d7176; --color-primitiva-gris-50:#f3f6f6; --color-primitiva-blanco:#fff; --primitiva-rojo-600:#af3d3d; --color-fondo-pagina:var(--color-primitiva-gris-50); --color-superficie:var(--color-primitiva-blanco); --color-barra-lateral:var(--color-primitiva-petroleo-900); --color-primario:var(--color-primitiva-petroleo-600); --color-texto-principal:var(--color-primitiva-gris-950); --color-texto-secundario:var(--color-primitiva-gris-600); --color-texto-sobre-barra:var(--color-primitiva-petroleo-200); --color-texto-sobre-barra-activo:var(--color-primitiva-blanco); --color-borde:#d7e2e4; --espacio-4:4px; --espacio-8:8px; --espacio-16:16px; --espacio-24:24px; --tipografia-14:14px; --tipografia-18:18px; --tipografia-24:24px; --peso-bold:700; --radio-item:8px; --ancho-barra-lateral:232px; --alto-cabecera:68px; }
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
-body{background:#e5e5e5;display:flex;justify-content:center;align-items:center;min-height:100vh;}
-.shell{width:1440px;height:100vh;background:var(--color-fondo-pagina);display:grid;grid-template-columns:232px 1fr;grid-template-rows:68px 1fr;}
-.sidebar{background:var(--color-barra-lateral);color:var(--color-texto-sobre-barra);padding:24px;}
-.header{grid-column:2;background:var(--color-superficie);border-bottom:1px solid var(--color-borde);display:flex;align-items:center;padding:0 24px;}
+:root{--p-bg:#DFF3E4;--p-dark:#063D2E;--p-green:#087D46;--p-gold:#F9AA28;--p-minta:#70D6A5;--p-white:#FFFFFF;--p-border:#C6E0CE;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;color:#063D2E;}
+body{background:#dcebdd;display:flex;justify-content:center;align-items:center;min-height:100vh;}
+.shell{width:1440px;height:100vh;background:var(--p-bg);display:grid;grid-template-columns:232px 1fr;grid-template-rows:68px 1fr;}
+.sidebar{background:var(--p-dark);color:var(--p-bg);padding:24px;}
+.header{grid-column:2;background:var(--p-white);border-bottom:1px solid var(--p-border);display:flex;align-items:center;padding:0 24px;height:68px;}
 .main{grid-column:2;padding:32px;}
-.card{background:var(--color-superficie);border:1px solid var(--color-borde);border-radius:var(--radio-item);padding:24px;}
-.btn{background:var(--color-primario);color:#fff;padding:8px 16px;border-radius:var(--radio-item);border:none;font-weight:700;}
+.card{background:var(--p-white);border:1px solid var(--p-border);border-radius:8px;padding:24px;}
 </style>
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar"><h2>Tareas</h2></aside>
-  <header class="header"><h1>Shell Completo</h1><button class="btn">Nuevo</button></header>
+  <aside class="sidebar"><h2 style="color:#DFF3E4">Navegación</h2></aside>
+  <header class="header"><h1 style="font-size:24px;color:#063D2E">TapePoraApp</h1></header>
   <main class="main"><div class="card"><h3>Contenido principal</h3></div></main>
 </div>
 </body>

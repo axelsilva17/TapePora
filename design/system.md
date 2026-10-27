@@ -1,104 +1,63 @@
-# TapePoraApp — Sistema de diseño
+# TapePoraApp — Sistema de diseño (paleta propuesta: lavado de cara UX)
 
-> Valores extraídos de `TapePora.UI/src/estilos/tokens.css` (frame COE Figma, 1440 px).
+> Propuesta de paleta redactada por la solicitud del usuario (2026-10-27):
+> Verde bosque oscuro #063D2E, Verde naturaleza #087D46, Amarillo dorado #F9AA28,
+> Verde pastel #DFF3E4, Verde menta #70D6A5.
 
-## Colores primitivas
+## Paleta propuesta (especificada por el usuario)
 
-| Token | Valor | Uso |
+| Color | HEX | Uso según solicitud |
 | --- | --- | --- |
-| `--primitiva-petroleo-900` | `#103d46` | |
-| `--primitiva-petroleo-600` | `#086575` | |
-| `--primitiva-petroleo-100` | `#e5f1f3` | |
-| `--primitiva-petroleo-200` | `#b9d6db` | |
-| `--primitiva-gris-950` | `#183439` | |
-| `--primitiva-gris-600` | `#5d7176` | |
-| `--primitiva-gris-50` | `#f3f6f6` | |
-| `--primitiva-blanco` | `#ffffff` | |
-| `--primitiva-rojo-600` | `#af3d3d` | |
+| Verde bosque oscuro | `#063D2E` | Símbolo «Tape» y textos principales |
+| Verde naturaleza | `#087D46` | «Pora», hojas y detalles |
+| Amarillo dorado | `#F9AA28` | Sol del emblema y acentos visuales |
+| Verde pastel | `#DFF3E4` | Fondo principal del diseño |
+| Verde menta | `#70D6A5` | Circuitos y detalles tecnológicos |
 
-## Colores semánticas
+## Tokens derivados (propuesta)
 
-| Token | Valor (from primitive) | Uso |
-| --- | --- | --- |
-| `--color-fondo-pagina` | `var(--primitiva-gris-50)` | Fondo de página |
-| `--color-superficie` | `var(--primitiva-blanco)` | Superficie de componentes |
-| `--color-superficie-informativa` | `var(--primitiva-petroleo-100)` | |
-| `--color-barra-lateral` | `var(--primitiva-petroleo-900)` | Barra lateral |
-| `--color-primario` | `var(--primitiva-petroleo-600)` | Primario |
-| `--color-texto-principal` | `var(--primitiva-gris-950)` | Texto principal |
-| `--color-texto-secundario` | `var(--primitiva-gris-600)` | Texto secundario |
-| `--color-texto-sobre-barra` | `var(--primitiva-petroleo-200)` | Texto sobre barra |
-| `--color-texto-sobre-barra-activo` | `var(--primitiva-blanco)` | Texto sobre barra activo |
-| `--color-fondo-item-activo` | `rgba(255,255,255,0.094)` | Fondo item activo |
-| `--color-fondo-item-hover` | `rgba(255,255,255,0.05)` | Fondo item hover |
-| `--color-peligro` | `var(--primitiva-rojo-600)` | Peligro |
-| `--color-peligro-suave` | `#fbecec` | |
-| `--color-borde` | `#d7e2e4` | |
-| `--color-exito` | `#25704f` | Éxito |
-| `--color-exito-suave` | `#e8eeea` | |
-| `--color-alerta` | `#94600c` | Alerta |
-| `--color-alerta-suave` | `#fffef7` | |
+- `--color-fondo-pagina`: `#DFF3E4` (Verde pastel — fondo principal)
+- `--color-superficie`: `#FFFFFF` o `#F6FAF5` (superficie limpia sobre verde pastel)
+- `--color-barra-lateral`: `#063D2E` (Verde bosque oscuro — barra, símbolo, texto principal)
+- `--color-primario`: `#087D46` (Verde naturaleza — acciones, detalles, hojas)
+- `--color-texto-principal`: `#063D2E` (Verde bosque oscuro — textos principales)
+- `--color-texto-secundario`: `#4A6A4E` (derivado oscuro para contraste sobre pastel)
+- `--color-texto-sobre-barra`: `#DFF3E4` (Verde pastel sobre barra oscura)
+- `--color-texto-sobre-barra-activo`: `#FFFFFF`
+- `--color-superficie-informativa`: `#E8F6EC` (verde menta muy suave)
+- `--color-borde`: `#C6E0CE`
+- `--color-fondo-item-activo`: `rgba(255,255,255,0.12)` sobre barra oscura
+- `--color-fondo-item-hover`: `rgba(255,255,255,0.08)` sobre barra oscura
+- `--color-exito`: `#087D46` (Verde naturaleza)
+- `--color-exito-suave`: `#DFF3E4`
+- `--color-alerta`: `#F9AA28` (Amarillo dorado — acento/alerta visual)
+- `--color-alerta-suave`: `#FFF5DB`
+- `--color-peligro`: `#9B2C2C` (mantenido de seguridad, no cambia con paleta verde)
+- `--color-primario-suave`: `#E8F6EC`
+- `--color-acentos`: `#F9AA28` (Amarillo dorado — sol/acentos)
+- `--color-menta`: `#70D6A5` (Verde menta — circuitos, detalles tecnológicos)
 
-## Espaciado (px)
+## Tipografía (se mantiene, no cambia con esta paleta)
 
-| Token | Valor |
-| --- | --- |
-| `--espacio-4` | 4px |
-| `--espacio-6` | 6px |
-| `--espacio-7` | 7px |
-| `--espacio-8` | 8px |
-| `--espacio-10` | 10px |
-| `--espacio-12` | 12px |
-| `--espacio-14` | 14px |
-| `--espacio-16` | 16px |
-| `--espacio-18` | 18px |
-| `--espacio-24` | 24px |
-| `--espacio-28` | 28px |
-| `--espacio-32` | 32px |
+- Fuente base: `Inter Variable` / `system-ui` / `Segoe UI`
+- Escala: `--tipografia-11` a `--tipografia-32`
+- Pesos: `400`, `600`, `700`
+- Interlineado: `1.4`
 
-## Tipografía
+## Espaciado, radios, medidas (se mantienen los tokens actuales)
 
-| Token | Valor |
-| --- | --- |
-| `--fuente-base` | `"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif` |
-| `--tipografia-11` | 11px |
-| `--tipografia-12` | 12px |
-| `--tipografia-13` | 13px |
-| `--tipografia-14` | 14px |
-| `--tipografia-18` | 18px |
-| `--tipografia-20` | 20px |
-| `--tipografia-24` | 24px |
-| `--tipografia-32` | 32px |
-| `--peso-regular` | 400 |
-| `--peso-semibold` | 600 |
-| `--peso-bold` | 700 |
-| `--interlineado-base` | 1.4 |
+- `--espacio-4` a `--espacio-32` (px)
+- `--radio-pill`: `6px`; `--radio-item`: `8px`; `--radio-simbolo`: `10px`
+- Layout: `--ancho-barra-lateral`: `232px`; `--alto-cabecera`: `68px`; `--ancho-panel-lateral`: `420px`
+- Transición: `--transicion-rapida`: `120ms ease`
 
-## Radios
+## Componentes con paleta propuesta
 
-| Token | Valor |
-| --- | --- |
-| `--radio-pill` | 6px |
-| `--radio-item` | 8px |
-| `--radio-simbolo` | 10px |
-
-## Medidas de layout
-
-| Token | Valor |
-| --- | --- |
-| `--ancho-barra-lateral` | 232px |
-| `--alto-cabecera` | 68px |
-| `--alto-barra-demostracion` | 35px |
-| `--alto-item-menu` | 47px |
-| `--alto-pill-estado` | 28px |
-| `--tamano-simbolo` | 36px |
-| `--alto-cabecera-cuadrilla` | 81px |
-| `--alto-barra-cuadrilla` | 37px |
-| `--alto-item-menu-cuadrilla` | 44px |
-| `--ancho-panel-lateral` | 420px |
-
-## Movimiento
-
-| Token | Valor |
-| --- | --- |
-| `--transicion-rapida` | 120ms ease |
+- Barra lateral: fondo `#063D2E`, texto `#DFF3E4`, símbolo `#FFFFFF` sobre `#063D2E`
+- Cabecera: fondo `#FFFFFF` o `#F6FAF5`, texto `#063D2E`
+- Botones primarios: fondo `#087D46`, texto `#FFFFFF`, hover `#065A32`
+- Botones secundarios: borde `#063D2E`, texto `#063D2E`, hover `#DFF3E4`
+- Acentos/sol: `#F9AA28` en iconos, estados activos, chips de éxito
+- Circuitos/tecnología: `#70D6A5` en detalles, líneas decorativas, elementos de mapa
+- Fondo página: `#DFF3E4` (verde pastel — base del diseño)
+- Borde: `#C6E0CE` (derivado de la paleta verde)

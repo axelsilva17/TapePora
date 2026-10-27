@@ -1,7 +1,7 @@
 .contenedor {
   display: flex;
   min-height: 100vh;
-  background-color: var(--color-fondo-pagina);
+  background-color: #DFF3E4;
 }
 
 .areaPrincipal {
@@ -21,7 +21,7 @@
   min-height: 0;
   padding: var(--espacio-24) var(--espacio-32);
   overflow: auto;
-  background-color: var(--color-superficie);
+  background-color: #F6FAF5;
 }
 
 @media (max-width: 899px) {

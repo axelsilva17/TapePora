@@ -5,7 +5,7 @@
   flex: 0 0 var(--alto-cabecera);
   height: var(--alto-cabecera);
   padding: 0 var(--espacio-32);
-  background-color: var(--color-superficie);
+  background-color: #F6FAF5;
 }
 
 /* ---------- Miga ---------- */
@@ -13,7 +13,7 @@
   min-width: 0;
   font-size: var(--tipografia-13);
   font-weight: var(--peso-regular);
-  color: var(--color-texto-secundario);
+  color: #4A6A4E;
 }
 
 .migaLista {

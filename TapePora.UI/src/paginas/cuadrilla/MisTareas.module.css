@@ -62,11 +62,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-12);
+  transition: box-shadow var(--transicion-rapida);
 }
 
 .identificador {
   font-size: var(--tipografia-12);
   color: var(--color-texto-secundario);
+  letter-spacing: 0.02em;
 }
 
 .tituloTarea {
