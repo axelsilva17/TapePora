@@ -12,9 +12,9 @@
 
 .usuarios-input {
   font: inherit;
-  color: #063D2E;
-  background-color: #F6FAF5;
-  border: 1px solid #C6E0CE;
+  color: var(--color-texto-principal);
+  background-color: var(--primitiva-verde-50);
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio-item);
   border-radius: var(--radio-item);
   padding: var(--espacio-8) var(--espacio-12);
@@ -39,8 +39,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-6);
-  background-color: #087D46;
-  color: #FFFFFF;
+  background-color: var(--color-primario);
+  color: var(--color-texto-sobre-barra-activo);
   padding: var(--espacio-8) var(--espacio-16);
   border-radius: var(--radio-item);
   border: 1px solid transparent;
@@ -53,25 +53,25 @@
 }
 
 .usuarios-boton--primario {
-  background-color: #087D46;
-  color: #FFFFFF;
+  background-color: var(--color-primario);
+  color: var(--color-texto-sobre-barra-activo);
 }
 
 .usuarios-boton--secundario {
-  background-color: #F6FAF5;
-  border-color: #C6E0CE;
-  color: #063D2E;
+  background-color: var(--primitiva-verde-50);
+  border-color: var(--color-borde);
+  color: var(--color-texto-principal);
 }
 
 .usuarios-boton--peligro {
   background-color: var(--color-peligro);
-  color: var(--primitiva-blanco);
+  color: var(--color-texto-sobre-barra-activo);
 }
 
 /* Tabla */
 .usuarios-tarjeta {
   background-color: var(--color-superficie);
-  border: 1px solid var(--primitiva-petroleo-200);
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio-item);
   overflow: hidden;
 }
@@ -79,15 +79,15 @@
 .usuarios-tabla {
   width: 100%;
   border-collapse: collapse;
-  background-color: #FFFFFF;
-  border: 2px solid #70D6A5;
+  background-color: var(--color-superficie);
+  border: 2px solid var(--color-menta);
   border-radius: var(--radio-item);
   text-align: left;
 }
 
 .usuarios-tabla th {
-  background-color: #E8F6EC;
-  color: #063D2E;
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-texto-principal);
   font-size: var(--tipografia-12);
   font-weight: var(--peso-semibold);
   text-transform: uppercase;
@@ -134,12 +134,12 @@
 }
 
 .usuarios-pill--activo {
-  background-color: rgba(22, 163, 74, 0.14);
-  color: #166534;
+  background-color: var(--color-exito-suave);
+  color: var(--color-exito);
 }
 
 .usuarios-pill--inactivo {
-  background-color: rgba(175, 61, 61, 0.14);
+  background-color: var(--color-peligro-suave);
   color: var(--color-peligro);
 }
 
@@ -169,7 +169,7 @@
 .usuarios-modal-fondo {
   position: fixed;
   inset: 0;
-  background-color: rgba(16, 61, 70, 0.55);
+  background-color: rgba(6, 61, 46, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;

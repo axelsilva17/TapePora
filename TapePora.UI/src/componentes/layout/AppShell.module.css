@@ -1,8 +1,8 @@
 .contenedor {
   display: flex;
   min-height: 100vh;
-  background-color: #DFF3E4;
-  border-left: 4px solid #70D6A5;
+  background-color: var(--color-fondo-pagina);
+  border-left: 4px solid var(--color-menta);
 }
 
 .areaPrincipal {
@@ -22,7 +22,7 @@
   min-height: 0;
   padding: var(--espacio-24) var(--espacio-32);
   overflow: auto;
-  background-color: #F6FAF5;
+  background-color: var(--primitiva-verde-50);
 }
 
 @media (max-width: 899px) {

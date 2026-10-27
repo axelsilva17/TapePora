@@ -11,36 +11,43 @@
   --color-cortada: #dc2626;
 
   /* ---------- Primitivas de color ---------- */
-  --primitiva-petroleo-900: #103d46;
-  --primitiva-petroleo-600: #086575;
-  --primitiva-petroleo-100: #e5f1f3;
-  --primitiva-petroleo-200: #b9d6db;
-  --primitiva-gris-950: #183439;
-  --primitiva-gris-600: #5d7176;
-  --primitiva-gris-50: #f3f6f6;
+  --primitiva-verde-950: #063d2e;
+  --primitiva-verde-800: #065a32;
+  --primitiva-verde-700: #087d46;
+  --primitiva-verde-500: #70d6a5;
+  --primitiva-verde-200: #c6e0ce;
+  --primitiva-verde-100: #dff3e4;
+  --primitiva-verde-50: #f6faf5;
+  --primitiva-verde-texto: #4a6a4e;
+  --primitiva-dorado-500: #f9aa28;
+  --primitiva-dorado-700: #8a5a00;
+  --primitiva-dorado-50: #fff5db;
+  --primitiva-rojo-700: #9b2c2c;
+  --primitiva-rojo-50: #fbecec;
   --primitiva-blanco: #ffffff;
-  --primitiva-rojo-600: #af3d3d;
 
   /* ---------- Semánticas de color ---------- */
-  --color-fondo-pagina: var(--primitiva-gris-50);
+  --color-fondo-pagina: var(--primitiva-verde-100);
   --color-superficie: var(--primitiva-blanco);
-  --color-superficie-informativa: var(--primitiva-petroleo-100);
-  --color-barra-lateral: var(--primitiva-petroleo-900);
-  --color-primario: var(--primitiva-petroleo-600);
-  --color-texto-principal: var(--primitiva-gris-950);
-  --color-texto-secundario: var(--primitiva-gris-600);
-  --color-texto-sobre-barra: var(--primitiva-petroleo-200);
+  --color-superficie-informativa: #e8f6ec;
+  --color-barra-lateral: var(--primitiva-verde-950);
+  --color-primario: var(--primitiva-verde-700);
+  --color-primario-suave: #e8f6ec;
+  --color-texto-principal: var(--primitiva-verde-950);
+  --color-texto-secundario: var(--primitiva-verde-texto);
+  --color-texto-sobre-barra: var(--primitiva-verde-100);
   --color-texto-sobre-barra-activo: var(--primitiva-blanco);
-  --color-fondo-item-activo: rgba(255, 255, 255, 0.094);
-  /* Hover derivado del blanco; el Figma no define estado hover. */
-  --color-fondo-item-hover: rgba(255, 255, 255, 0.05);
-  --color-peligro: var(--primitiva-rojo-600);
-  --color-peligro-suave: #fbecec;
-  --color-borde: #d7e2e4;
-  --color-exito: #25704f;
-  --color-exito-suave: #e8eeea;
-  --color-alerta: #94600c;
-  --color-alerta-suave: #fffef7;
+  --color-fondo-item-activo: rgba(255, 255, 255, 0.12);
+  --color-fondo-item-hover: rgba(255, 255, 255, 0.08);
+  --color-borde: var(--primitiva-verde-200);
+  --color-exito: var(--primitiva-verde-700);
+  --color-exito-suave: var(--primitiva-verde-100);
+  --color-alerta: var(--primitiva-dorado-700);
+  --color-alerta-suave: var(--primitiva-dorado-50);
+  --color-acentos: var(--primitiva-dorado-500);
+  --color-menta: var(--primitiva-verde-500);
+  --color-peligro: var(--primitiva-rojo-700);
+  --color-peligro-suave: var(--primitiva-rojo-50);
 
   /* ---------- Escala de espaciado ----------
      Nombrada por valor en px para evitar jerarquías ambiguas. */

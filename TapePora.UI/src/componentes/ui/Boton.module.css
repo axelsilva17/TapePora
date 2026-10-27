@@ -19,23 +19,23 @@
 }
 
 .primario {
-  background-color: #087D46;
-  color: #FFFFFF;
+  background-color: var(--color-primario);
+  color: var(--color-texto-sobre-barra-activo);
 }
 
 .secundario {
-  background-color: #F6FAF5;
-  border-color: #C6E0CE;
-  color: #063D2E;
+  background-color: var(--primitiva-verde-50);
+  border-color: var(--color-borde);
+  color: var(--color-texto-principal);
 }
 
 @media (hover: hover) {
   .primario:hover {
-    background-color: #0a5563;
+    background-color: var(--primitiva-verde-800);
   }
 
   .secundario:hover {
-    border-color: var(--primitiva-petroleo-200);
+    border-color: var(--color-borde);
   }
 }
 

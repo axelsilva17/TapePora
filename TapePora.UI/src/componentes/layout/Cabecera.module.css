@@ -5,7 +5,7 @@
   flex: 0 0 var(--alto-cabecera);
   height: var(--alto-cabecera);
   padding: 0 var(--espacio-32);
-  background-color: #F6FAF5;
+  background-color: var(--primitiva-verde-50);
 }
 
 /* ---------- Miga ---------- */
@@ -13,7 +13,7 @@
   min-width: 0;
   font-size: var(--tipografia-13);
   font-weight: var(--peso-regular);
-  color: #4A6A4E;
+  color: var(--color-texto-secundario);
 }
 
 .migaLista {
@@ -43,9 +43,9 @@
   height: var(--alto-pill-estado);
   padding: 0 var(--espacio-10);
   border-radius: var(--radio-pill);
-  background-color: #E8F6EC;
-  color: #087D46;
-  border: 1px solid #70D6A5;
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+  border: 1px solid var(--color-menta);
 }
 
 .punto {

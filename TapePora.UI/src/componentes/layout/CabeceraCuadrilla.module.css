@@ -43,9 +43,9 @@
   height: 24px;
   padding: 0 var(--espacio-10);
   border-radius: 4px;
-  background-color: #E8F6EC;
-  color: #087D46;
-  border: 1px solid #70D6A5;
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+  border: 1px solid var(--color-menta);
   font-size: var(--tipografia-11);
   line-height: 1;
   white-space: nowrap;

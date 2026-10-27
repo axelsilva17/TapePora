@@ -73,15 +73,15 @@
 
 .controlError:hover,
 .controlError:focus {
-  border-color: #087D46;
-  outline: 2px solid #DFF3E4;
+  border-color: var(--color-primario);
+  outline: 2px solid var(--color-exito-suave);
   outline-offset: 2px;
 }
 
 .error {
   font-size: var(--tipografia-11);
   font-weight: 500;
-  color: #087D46;
+  color: var(--color-primario);
   line-height: 1.4;
 }
 

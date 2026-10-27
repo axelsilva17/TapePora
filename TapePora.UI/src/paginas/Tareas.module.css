@@ -123,9 +123,9 @@
 .fila td {
   height: 40px;
   padding: 0 var(--espacio-8);
-  border-bottom: 1px solid #C6E0CE;
+  border-bottom: 1px solid var(--color-borde);
   font-size: var(--tipografia-13);
-  color: #063D2E;
+  color: var(--color-texto-principal);
   transition: background-color var(--transicion-rapida);
 }
 
@@ -146,7 +146,7 @@
 
 @media (hover: hover) {
   .fila:hover td {
-    background-color: #f6fafa;
+    background-color: var(--primitiva-verde-50);
   }
 
   .fila.filaSeleccionada:hover td {

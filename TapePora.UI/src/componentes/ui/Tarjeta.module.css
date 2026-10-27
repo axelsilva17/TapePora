@@ -1,7 +1,7 @@
 .tarjeta {
   padding: var(--espacio-16);
-  border: 2px solid #70D6A5;
+  border: 2px solid var(--color-menta);
   border-radius: var(--radio-item);
-  background-color: #FFFFFF;
+  background-color: var(--color-superficie);
   box-shadow: 0 4px 16px rgba(6,61,46,0.08);
 }

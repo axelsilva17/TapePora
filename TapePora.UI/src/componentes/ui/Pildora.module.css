@@ -76,7 +76,7 @@
 
 @media (hover: hover) {
   .chip:hover {
-    border-color: var(--primitiva-petroleo-200);
+    border-color: var(--color-borde);
     color: var(--color-primario);
   }
 
