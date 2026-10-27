@@ -33,7 +33,6 @@ export function App() {
           <Route element={<RutaProtegida roles={["OperadorCoe"]} />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<EnConstruccion />} />
-              <Route path="/simulador" element={<Simulador />} />
               <Route path="/reportes" element={<Reportes />} />
               <Route path="/reportes/:id/revisar" element={<RevisarReporte />} />
               <Route path="/zonas-cortadas" element={<EnConstruccion />} />
