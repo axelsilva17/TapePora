@@ -1,7 +1,6 @@
 ﻿import { CloudRain } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { PaginaSimple } from "../componentes/layout/PaginaSimple";
 import {
   BannerInfo,
   Boton,
@@ -55,7 +54,7 @@ export function Simulador() {
   if (cargandoPagina) return <EsqueletoPagina variante="lista" />;
 
   return (
-    <PaginaSimple className={estilos.columna}>
+    <div className={estilos.columna}>
       <header className={estilos.encabezado}>
         <p className={estilos.sesion}>
           Sesión de {usuario?.nombre ?? "vecino"} ·{" "}
@@ -111,6 +110,6 @@ export function Simulador() {
         inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza
         a Defensa Civil ni a los servicios de emergencia.
       </BannerInfo>
-    </PaginaSimple>
+    </div>
   );
 }

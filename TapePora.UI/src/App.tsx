@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "./componentes/layout/AppShell";
 import { AppShellCuadrilla } from "./componentes/layout/AppShellCuadrilla";
+import { MarcoSimulador } from "./componentes/layout/MarcoSimulador";
 import { ProveedorAutenticacion } from "./contexto/ContextoAutenticacion";
 import { CrearTarea } from "./paginas/CrearTarea";
 import { DetalleTarea } from "./paginas/cuadrilla/DetalleTarea";
@@ -26,8 +27,10 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/mapa" element={<MapaInvitado />} />
 
-          <Route element={<RutaProtegida />}>
-            <Route path="/simulador" element={<Simulador />} />
+          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe"]} />}>
+            <Route element={<MarcoSimulador />}>
+              <Route path="/simulador" element={<Simulador />} />
+            </Route>
           </Route>
 
           <Route element={<RutaProtegida roles={["OperadorCoe"]} />}>
