@@ -104,4 +104,12 @@
 
   /* ---------- Movimiento ---------- */
   --transicion-rapida: 120ms ease;
+  --transicion-media: 180ms ease;
+  --transicion-lenta: 260ms ease;
+
+  /* Nombres de keyframes. Se referencian por variable para que los módulos CSS
+     no los renombren al compilar y apunten a una animación inexistente. */
+  --animacion-aparecer: aparecer;
+  --animacion-fundido: fundido;
+  --animacion-escalar: escalar;
 }

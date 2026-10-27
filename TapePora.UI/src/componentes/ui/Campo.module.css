@@ -21,6 +21,9 @@
   color: var(--color-texto-principal);
   font: inherit;
   font-size: var(--tipografia-13);
+  transition:
+    border-color var(--transicion-rapida),
+    box-shadow var(--transicion-rapida);
 }
 
 .control {

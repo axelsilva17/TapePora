@@ -24,6 +24,23 @@
   background-color: var(--color-superficie);
 }
 
+/* Entrada escalonada del contenido: el primer bloque apenas se adelanta. */
+.contenido > * {
+  animation: var(--animacion-aparecer) var(--transicion-media) both;
+}
+
+.contenido > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.contenido > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.contenido > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
 @media (max-width: 899px) {
   .contenedor {
     flex-direction: column;

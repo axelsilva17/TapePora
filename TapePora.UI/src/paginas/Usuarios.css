@@ -175,6 +175,7 @@
   justify-content: center;
   padding: var(--espacio-16);
   z-index: 1000;
+  animation: fundido var(--transicion-rapida) both;
 }
 
 .usuarios-modal {
@@ -184,6 +185,7 @@
   width: 100%;
   max-width: 440px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  animation: escalar var(--transicion-media) both;
 }
 
 .usuarios-modal--chico {

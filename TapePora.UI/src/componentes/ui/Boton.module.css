@@ -15,7 +15,9 @@
   transition:
     background-color var(--transicion-rapida),
     border-color var(--transicion-rapida),
-    color var(--transicion-rapida);
+    color var(--transicion-rapida),
+    transform var(--transicion-rapida),
+    opacity var(--transicion-rapida);
 }
 
 .primario {
@@ -35,8 +37,16 @@
   }
 
   .secundario:hover {
-    border-color: var(--color-borde);
+    border-color: var(--color-primario);
   }
+
+  .boton:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.boton:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .anchoCompleto {
@@ -51,6 +61,7 @@
 .boton:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
 }
 
 .icono {
