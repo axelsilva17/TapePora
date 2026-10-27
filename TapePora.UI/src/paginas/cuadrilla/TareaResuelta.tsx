@@ -5,15 +5,18 @@ import {
   BannerInfo,
   Boton,
   ChipCorte,
+  EsqueletoPagina,
   EstadoTarea,
   Tarjeta,
   UltimaActualizacion,
 } from "../../componentes/ui";
+import { useCargaSimulada } from "../../hooks/useCargaSimulada";
 import { tareasDemo } from "../../datos/demostracion";
 import estilos from "./TareaResuelta.module.css";
 
 export function TareaResuelta() {
   const { id } = useParams<{ id: string }>();
+  const cargando = useCargaSimulada();
   const tarea = tareasDemo.find((item) => item.id === id) ?? tareasDemo[0];
 
   const cierre = tarea.corte
@@ -23,6 +26,8 @@ export function TareaResuelta() {
   const origen = tarea.origen.startsWith("R-")
     ? `Reporte de origen ${tarea.origen} · 08 oct 2026`
     : `Origen: ${tarea.origen} · 08 oct 2026`;
+
+  if (cargando) return <EsqueletoPagina variante="detalle" />;
 
   return (
     <>

@@ -7,6 +7,7 @@ import {
   Boton,
   ChipCorte,
   Clasificacion,
+  EsqueletoPagina,
   EstadoTarea,
   FotoReporte,
   MapaIlustrativo,
@@ -14,6 +15,7 @@ import {
   Tarjeta,
   UltimaActualizacion,
 } from "../../componentes/ui";
+import { useCargaSimulada } from "../../hooks/useCargaSimulada";
 import type { EstadoTareaDemo } from "../../datos/demostracion";
 import { tareasDemo } from "../../datos/demostracion";
 import estilos from "./DetalleTarea.module.css";
@@ -33,12 +35,15 @@ export function DetalleTarea() {
 
   const tarea = tareasDemo.find((item) => item.id === id) ?? tareasDemo[0];
   const [avance, setAvance] = useState<EstadoTareaDemo>(tarea.estado);
+  const cargando = useCargaSimulada();
 
   function guardar() {
     if (avance === "Resuelto") {
       navigate(`/cuadrilla/tareas/${tarea.id}/resuelta`);
     }
   }
+
+  if (cargando) return <EsqueletoPagina variante="detalle" />;
 
   return (
     <>

@@ -9,6 +9,7 @@ import {
   Boton,
   Campo,
   Clasificacion,
+  EsqueletoPagina,
   FotoReporte,
   MapaIlustrativo,
   OpcionRadio,
@@ -16,6 +17,7 @@ import {
   UltimaActualizacion,
   type ClasificacionValor,
 } from "../componentes/ui";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./RevisarReporte.module.css";
 
 type OpcionPropuesta = {
@@ -43,6 +45,7 @@ export function RevisarReporte() {
     useState<ClasificacionValor>("No se puede pasar");
   const [propuesta, setPropuesta] = useState<ClasificacionValor>("Precaución");
   const [guardada, setGuardada] = useState(false);
+  const cargando = useCargaSimulada();
 
   const hayCambios = !guardada || propuesta !== publicada;
 
@@ -55,6 +58,8 @@ export function RevisarReporte() {
     setPropuesta(publicada);
     setGuardada(false);
   }
+
+  if (cargando) return <EsqueletoPagina variante="detalle" />;
 
   return (
     <>

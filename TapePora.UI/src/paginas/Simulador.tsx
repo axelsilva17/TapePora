@@ -6,10 +6,12 @@ import {
   BannerInfo,
   Boton,
   Clasificacion,
+  EsqueletoPagina,
   FotoReporte,
   Tarjeta,
 } from "../componentes/ui";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import {
   reportesSimulacionDemo,
   type ReporteSimulacionDemo,
@@ -24,6 +26,7 @@ export function Simulador() {
   const [cargando, setCargando] = useState(false);
   const [reportes, setReportes] = useState<ReporteSimulacionDemo[] | null>(null);
   const temporizador = useRef<number | null>(null);
+  const cargandoPagina = useCargaSimulada();
 
   useEffect(
     () => () => {
@@ -48,6 +51,8 @@ export function Simulador() {
     : reportes
       ? "Volver a cargar reportes de prueba"
       : "Cargar reportes de prueba";
+
+  if (cargandoPagina) return <EsqueletoPagina variante="lista" />;
 
   return (
     <PaginaSimple className={estilos.columna}>

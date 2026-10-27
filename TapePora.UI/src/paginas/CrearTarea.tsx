@@ -12,6 +12,7 @@ import {
   ChipCorte,
   Clasificacion,
   Entrada,
+  EsqueletoPagina,
   EstadoTarea,
   FotoReporte,
   MapaIlustrativo,
@@ -19,6 +20,7 @@ import {
   Tarjeta,
   UltimaActualizacion,
 } from "../componentes/ui";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import { reporteDemo } from "../datos/demostracion";
 import estilos from "./CrearTarea.module.css";
 
@@ -43,6 +45,9 @@ const INSTRUCCIONES =
 export function CrearTarea() {
   const navigate = useNavigate();
   const [cuadrillaElegida, setCuadrillaElegida] = useState("Cuadrilla 2");
+  const cargando = useCargaSimulada();
+
+  if (cargando) return <EsqueletoPagina variante="formulario" />;
 
   return (
     <>

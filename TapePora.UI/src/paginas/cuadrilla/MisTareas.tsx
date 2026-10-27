@@ -3,14 +3,20 @@ import {
   BannerInfo,
   Boton,
   ChipCorte,
+  EsqueletoPagina,
   EstadoTarea,
   FotoReporte,
   Tarjeta,
   UltimaActualizacion,
 } from "../../componentes/ui";
+import { useCargaSimulada } from "../../hooks/useCargaSimulada";
 import estilos from "./MisTareas.module.css";
 
 export function MisTareas() {
+  const cargando = useCargaSimulada();
+
+  if (cargando) return <EsqueletoPagina variante="tarjetas" />;
+
   return (
     <>
       <EncabezadoPagina titulo="Mis tareas" />

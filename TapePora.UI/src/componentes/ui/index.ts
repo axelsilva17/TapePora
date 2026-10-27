@@ -10,3 +10,9 @@ export { Tarjeta } from "./Tarjeta";
 export { BannerInfo, BannerExito, UltimaActualizacion } from "./Aviso";
 export { FotoReporte, MapaIlustrativo } from "./Medios";
 export { Campo, Entrada, AreaTexto, OpcionRadio } from "./Campo";
+export {
+  Esqueleto,
+  EsqueletoTexto,
+  EsqueletoPagina,
+} from "./Esqueleto";
+export type { VarianteEsqueleto } from "./Esqueleto";

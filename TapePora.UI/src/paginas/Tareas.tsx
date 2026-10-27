@@ -8,12 +8,14 @@ import {
   ChipCorte,
   ChipFiltro,
   Entrada,
+  EsqueletoPagina,
   EstadoTarea,
   FotoReporte,
   MapaIlustrativo,
   Tarjeta,
   UltimaActualizacion,
 } from "../componentes/ui";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import {
   cuadrillasDemo,
   tareasDemo,
@@ -45,6 +47,7 @@ export function Tareas() {
     useState<FiltroCuadrilla>("Todas");
   const [busqueda, setBusqueda] = useState("");
   const [idSeleccionada, setIdSeleccionada] = useState("T-012");
+  const cargando = useCargaSimulada();
 
   const tareasVisibles = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
@@ -79,6 +82,8 @@ export function Tareas() {
     tarea.asignadaA === "Sin asignar"
       ? `Origen ${tarea.origen} · Sin asignación manual`
       : `Origen ${tarea.origen} · Asignación manual a las ${tarea.asignadaA}`;
+
+  if (cargando) return <EsqueletoPagina variante="tabla" panel />;
 
   return (
     <>

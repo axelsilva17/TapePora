@@ -3,6 +3,8 @@ import type { ChangeEvent, FormEvent } from "react";
 import { Pencil, Plus, UserCheck, UserX } from "lucide-react";
 
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
+import { EsqueletoPagina } from "../componentes/ui";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
 
 import "./Usuarios.css";
 
@@ -54,6 +56,7 @@ export function Usuarios() {
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null);
   const [errores, setErrores] = useState<Errores>({});
   const [usuarioADesactivar, setUsuarioADesactivar] = useState<Usuario | null>(null);
+  const cargando = useCargaSimulada();
 
   const esEdicion = formulario !== null && formulario.id !== null;
 
@@ -161,6 +164,8 @@ export function Usuarios() {
   if (rolActual !== "administrador") {
     return <p>No tenés permiso para ver esta pantalla.</p>;
   }
+
+  if (cargando) return <EsqueletoPagina variante="tabla" />;
 
   return (
     <>
