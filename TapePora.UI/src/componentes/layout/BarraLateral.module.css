@@ -8,8 +8,8 @@
   top: 0;
   height: 100vh;
   padding: var(--espacio-28) var(--espacio-18);
-  background-color: var(--color-barra-lateral);
-  color: var(--color-texto-sobre-barra);
+  background-color: #063D2E;
+  color: #DFF3E4;
   transition: background var(--transicion-rapida),
     color var(--transicion-rapida);
 }
