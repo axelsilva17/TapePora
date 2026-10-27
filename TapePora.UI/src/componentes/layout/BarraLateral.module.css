@@ -10,6 +10,8 @@
   padding: var(--espacio-28) var(--espacio-18);
   background-color: var(--color-barra-lateral);
   color: var(--color-texto-sobre-barra);
+  transition: background var(--transicion-rapida),
+    color var(--transicion-rapida);
 }
 
 /* ---------- Identidad ---------- */
@@ -29,31 +31,25 @@
   border-radius: var(--radio-simbolo);
   background-color: var(--color-superficie);
   color: var(--color-barra-lateral);
-}
-
-.marca {
-  font-size: var(--tipografia-20);
-  font-weight: var(--peso-regular);
-  color: var(--color-texto-sobre-barra-activo);
+  outline: none;
+  transition: background var(--transicion-rapida), color var(--transicion-rapida);
 }
 
 /* ---------- Perfil de demostración ---------- */
 .perfil {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-7);
+  gap: var(--espacio-4);
 }
 
 .perfilRol {
   font-size: var(--tipografia-11);
-  font-weight: var(--peso-regular);
   line-height: 1.2;
   color: var(--color-texto-sobre-barra);
 }
 
 .perfilDetalle {
   font-size: var(--tipografia-13);
-  font-weight: var(--peso-regular);
   color: var(--color-texto-sobre-barra-activo);
 }
 
@@ -76,8 +72,7 @@
   color: var(--color-texto-sobre-barra);
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color var(--transicion-rapida),
+  transition: background-color var(--transicion-rapida),
     color var(--transicion-rapida);
 }
 
@@ -92,9 +87,9 @@
   color: var(--color-texto-sobre-barra-activo);
 }
 
-.item:focus-visible {
-  outline: 2px solid var(--color-texto-sobre-barra-activo);
-  outline-offset: 2px;
+.item:focus-visible,
+.item.archivo-externo {
+  outline: none;
 }
 
 .icono {
@@ -139,14 +134,15 @@
   transition: color var(--transicion-rapida);
 }
 
-.cerrarSesion:hover {
+.cerrarSesion:hover,
+.cerrarSesion:focus-visible {
   color: var(--color-texto-sobre-barra-activo);
+  outline: none;
 }
 
 .cerrarSesion:focus-visible {
-  outline: 2px solid var(--color-texto-sobre-barra-activo);
+  outline: 2px solid var(--color-primario);
   outline-offset: 2px;
-  border-radius: var(--espacio-4);
 }
 
 /* ---------- Franja superior en anchos menores ---------- */
@@ -178,6 +174,7 @@
   .item {
     min-height: 0;
     padding: var(--espacio-8) var(--espacio-12);
+    outline: none;
   }
 
   .sesion {
@@ -201,5 +198,6 @@
 
   .item {
     padding: var(--espacio-4) var(--espacio-8);
+    outline: none;
   }
 }

@@ -1,0 +1,11 @@
+{
+  "title": "Mejora de diseño general - TapePoraApp",
+  "brief": "Mejora del diseño general de TapePoraApp basada en el sistema de tokens de TapePora.UI/src/estilos/tokens.css",
+  "feature": "odd/tasks/mejora-diseno.md",
+  "artboards": [
+    { "file": "01-app-shell-completo.html", "title": "Shell completo", "tradeoff": "Complejo, muestra integración total de componentes", "width": 1440, "height": 900 },
+    { "file": "02-pagina-tareas.html", "title": "Página tareas", "tradeoff": "Enfocado en funcionalidad de cuadrilla", "width": 1000, "height": 700 },
+    { "file": "03-estado-exito.html", "title": "Estado éxito", "tradeoff": "Enfocado en feedback visual claro", "width": 600, "height": 400 },
+    { "file": "04-estado-error.html", "title": "Estado error", "tradeoff": "Enfocado en visibilidad clara del error", "width": 600, "height": 400 }
+  ]
+}

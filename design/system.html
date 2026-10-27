@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Demo del sistema de diseño TapePoraApp</title>
+<style>
+/* ------------------------------------------------------------
+   Sistema de diseño TapePoraApp
+   Semánticas de diseño base extraídas del CSS (
+   TapePora.UI/src/estilos/tokens.css)
+   ------------------------------------------------------------ */
+
+/* Fuente base */
+@font-face {
+  font-family: InterVariable;
+  src: url('https://fonts.googleapis.com/css?family=Inter:400,600,700') /* no externos; el navegador usa Inter Variable del CDN */
+}
+
+:root {
+  /* ----- Colores primitivos -----
+     Nombres exactos como en el CSS */
+  --color-primitiva-petroleo-900: #103d46;
+  --color-primitiva-petroleo-600: #086575;
+  --color-primitiva-petroleo-100: #e5f1f3;
+  --color-primitiva-petroleo-200: #b9d6db;
+  --color-primitiva-gris-950: #183439;
+  --color-primitiva-gris-600: #5d7176;
+  --color-primitiva-gris-50: #f3f6f6;
+  --color-primitiva-blanco: #ffffff;
+  --color-primitiva-rojo-600: #af3d3d;
+
+  /* ----- Colores semánticas -----
+     Derivadas de las primitivas */
+  --color-fondo-pagina: var(--color-primitiva-gris-50);
+  --color-superficie: var(--color-primitiva-blanco);
+  --color-superficie-informativa: var(--color-primitiva-petroleo-100);
+  --color-barra-lateral: var(--color-primitiva-petroleo-900);
+  --color-primario: var(--color-primitiva-petroleo-600);
+  --color-texto-principal: var(--color-primitiva-gris-950);
+  --color-texto-secundario: var(--color-primitiva-gris-600);
+  --color-texto-sobre-barra: var(--color-primitiva-petroleo-200);
+  --color-texto-sobre-barra-activo: var(--color-primitiva-blanco);
+  --color-fondo-item-activo: rgba(255, 255, 255, 0.094);
+  --color-fondo-item-hover: rgba(255, 255, 255, 0.05);
+  --color-peligro: var(--color-primitiva-rojo-600);
+  --color-peligro-suave: #fbecec;
+  --color-borde: #d7e2e4;
+  --color-exito: #25704f;
+  --color-exito-suave: #e8eeea;
+  --color-alerta: #94600c;
+  --color-alerta-suave: #fffef7;
+
+  /* ----- Escala de espaciado -----
+     En px, como en el CSS original */
+  --espacio-4: 4px;
+  --espacio-6: 6px;
+  --espacio-7: 7px;
+  --espacio-8: 8px;
+  --espacio-10: 10px;
+  --espacio-12: 12px;
+  --espacio-14: 14px;
+  --espacio-16: 16px;
+  --espacio-18: 18px;
+  --espacio-24: 24px;
+  --espacio-28: 28px;
+  --espacio-32: 32px;
+
+  /* ----- Tipografía -----
+     Inter Variable como fuente base */
+  --fuente-base: InterVariable, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tipografia-11: 11px;
+  --tipografia-12: 12px;
+  --tipografia-13: 13px;
+  --tipografia-14: 14px;
+  --tipografia-18: 18px;
+  --tipografia-20: 20px;
+  --tipografia-24: 24px;
+  --tipografia-32: 32px;
+  --peso-regular: 400;
+  --peso-semibold: 600;
+  --peso-bold: 700;
+  --interlineado-base: 1.4;
+
+  /* ----- Radios -----
+     Estilos derivados de --radio-item etc. */
+  --radio-pill: 6px;
+  --radio-item: 8px;
+  --radio-simbolo: 10px;
+
+  /* ----- Medidas de layout -----
+     Importantes para el shell UI */
+  --ancho-barra-lateral: 232px;
+  --alto-cabecera: 68px;
+  --alto-barra-demostracion: 35px;
+  --alto-item-menu: 47px;
+  --alto-pill-estado: 28px;
+  --tamano-simbolo: 36px;
+  --alto-cabecera-cuadrilla: 81px;
+  --alto-barra-cuadrilla: 37px;
+  --alto-item-menu-cuadrilla: 44px;
+  --ancho-panel-lateral: 420px;
+
+  /* ----- Movimiento -----
+     Transición rápida */
+  --transicion-rapida: 120ms ease;
+}
+
+/* ------ Reset básico ------ */
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--fuente-base);}
+body{background:var(--color-fondo-pagina);color:var(--color-texto-principal);line-height:var(--interlineado-base);}
+
+/* ----- Layout del contenedor -----
+     Simula la cuadrilla del shell */
+.shell{
+  width:1440px;
+  min-height:100vh;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:var(--ancho-barra-lateral) 1fr;
+  grid-template-rows:var(--alto-cabecera) 1fr;
+  gap:0;
+}
+
+/* ----- Barra superior -----
+     Simula el alto-cabecera */
+.header{
+  grid-column:2;
+  grid-row:1;
+  background:var(--color-superficie);
+  border-bottom:1px solid var(--color-borde);
+  display:flex;
+  align-items:center;
+  padding:0 var(--espacio-24);
+  height:var(--alto-cabecera);
+}
+
+/* ----- Sidebar -----
+     Simula el ancho-barra-lateral y fondo */
+.sidebar{
+  grid-column:1;
+  grid-row:1 / span 2;
+  background:var(--color-barra-lateral);
+  color:var(--color-texto-sobre-barra);
+  padding:var(--espacio-24);
+  height:100vh;
+  position:sticky;
+  top:0;
+}
+
+/* ----- Main content -----
+     Ocupación restante del grid */
+.main{
+  grid-column:2;
+  grid-row:2;
+  padding:var(--espacio-32);
+  display:flex;
+  flex-direction:column;
+  gap:var(--espacio-32);
+}
+
+/* ----- Componentes demo -----
+     Muestra variaciones de componentes usando tokens */
+
+/* Swatches de color */
+.color-swatch-row{
+  display:flex;
+  gap:var(--espacio-12);
+  flex-wrap:wrap;
+}
+.color-swatch{
+  width:120px;
+  height:80px;
+  border-radius:var(--radio-item);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding:var(--espacio-4);
+  color:white;
+  font-size:var(--tipografia-12);
+  font-weight:var(--peso-semibold);
+  text-shadow:0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* Tipografía demo */
+.typography-scale{
+  display:flex;
+  flex-direction:column;
+  gap:var(--espacio-6);
+}
+.typography-item{
+  font-size:var(--tipografia-32);
+  font-weight:var(--peso-bold);
+  color:var(--color-texto-principal);
+}
+.typography-item:nth-child(2){font-size:var(--tipografia-24);font-weight:var(--peso-semibold);}
+.typography-item:nth-child(3){font-size:var(--tipografia-20);}
+.typography-item:nth-child(4){font-size:var(--tipografia-18);}
+.typography-item:nth-child(5){font-size:var(--tipografia-14);}
+.typography-item:nth-child(6){font-size:var(--tipografia-12);}
+
+/* Espaciado demo */
+.spacing-demo{
+  background:var(--color-superficie-informativa);
+  padding:var(--espacio-16);
+  border-radius:var(--radio-item);
+}
+.spacing-box{
+  background:var(--color-primario);
+  color:var(--color-superficie);
+  font-weight:var(--peso-semibold);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Radio demo */
+.radios-demo{
+  display:flex;
+  gap:var(--espacio-16);
+  align-items:center;
+}
+.radio-example{
+  width:var(--radio-simbolo);
+  height:var(--radio-simbolo);
+  background:var(--color-primario);
+  border-radius:var(--radio-simbolo);
+}
+.radio-pill{
+  width:80px;
+  height:var(--alto-pill-estado);
+  background:var(--color-primario);
+  color:var(--color-superficie);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--radio-pill);
+  font-size:var(--tipografia-12);
+  font-weight:var(--peso-semibold);
+}
+
+/* Componentes UI -----
+     Simula componentes típicos: buttons, inputs, cards */
+
+.btn{
+  padding:var(--espacio-8) var(--espacio-16);
+  border-radius:var(--radio-item);
+  border:none;
+  background:var(--color-primario);
+  color:var(--color-superficie);
+  font-weight:var(--peso-semibold);
+  cursor:pointer;
+  transition:background var(--transicion-rapida);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:var(--alto-item-menu);
+}
+.btn:hover{background:var(--color-primario);
+  opacity:0.9;}
+
+.card{
+  background:var(--color-superficie);
+  border:1px solid var(--color-borde);
+  border-radius:var(--radio-item);
+  padding:var(--espacio-16);
+}
+
+/* Estados UI */
+.item-active{
+  background:var(--color-fondo-item-activo);
+  color:var(--color-texto-sobre-barra-activo);
+}
+
+/* Fin del HTML del sistema */
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-18);">Navegación</h2>
+    <nav style="display:flex; flex-direction:column; gap:var(--espacio-8);">
+      <a href="#" class="item-active">Dashboard</a>
+      <a href="#">Reportes</a>
+      <a href="#">Usuarios</a>
+      <a href="#">Configuración</a>
+    </nav>
+  </aside>
+
+  <header class="header">
+    <h1 style="font-size:var(--tipografia-24); font-weight:var(--peso-bold);">TapePoraApp</h1>
+    <div style="margin-left:auto; display:flex; gap:var(--espacio-12);">
+      <button class="btn">Nuevo</button>
+      <button class="btn" style="background:var(--color-borde); color:var(--color-texto-principal);">Cancelar</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Demostración de tokens de color -->
+    <section class="card">
+      <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-20);">Swatches de color</h2>
+      <div class="color-swatch-row">
+        <div class="color-swatch" style="background:var(--color-primario);"><!-- primario -->Primary</div>
+        <div class="color-swatch" style="background:var(--color-peligro);"><!-- peligro -->Danger</div>
+        <div class="color-swatch" style="background:var(--color-exito);"><!-- éxito -->Success</div>
+        <div class="color-swatch" style="background:var(--color-alerta);"><!-- alerta -->Alert</div>
+        <div class="color-swatch" style="background:var(--color-superficie-informativa); color:var(--color-texto-principal);"><!-- informativo -->Surface</div>
+        <div class="color-swatch" style="background:var(--color-borde); color:var(--color-texto-principal);"><!-- borde -->Border</div>
+      </div>
+    </section>
+
+    <!-- Escala tipográfica -->
+    <section class="card">
+      <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-20);">Escala tipográfica</h2>
+      <div class="typography-scale">
+        <div class="typography-item">Heading XL (--tipografia-32)</div>
+        <div class="typography-item">Heading L (--tipografia-24)</div>
+        <div class="typography-item">Heading M (--tipografia-20)</div>
+        <div class="typography-item">Body (--tipografia-18)</div>
+        <div class="typography-item">Caption (--tipografia-14)</div>
+        <div class="typography-item">Caption pequeño (--tipografia-12)</div>
+      </div>
+    </section>
+
+    <!-- Ejemplo de espaciado -->
+    <section class="card">
+      <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-20);">Galería de espaciado</h2>
+      <div class="spacing-demo">
+        <div style="display:flex; flex-direction:column; gap:var(--espacio-16);">
+          <div class="spacing-box" style="height:var(--espacio-4);"><span>--espacio-4 (4px)</span></div>
+          <div class="spacing-box" style="height:var(--espacio-8);"><span>--espacio-8 (8px)</span></div>
+          <div class="spacing-box" style="height:var(--espacio-12);"><span>--espacio-12 (12px)</span></div>
+          <div class="spacing-box" style="height:var(--espacio-16);"><span>--espacio-16 (16px)</span></div>
+          <div class="spacing-box" style="height:var(--espacio-24);"><span>--espacio-24 (24px)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Radio / bordes redondeados -->
+    <section class="card">
+      <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-20);">Radios</h2>
+      <div class="radios-demo">
+        <div class="radio-example" title="radio-simbolo (10px)"></div>
+        <div class="radio-example" style="border-radius:var(--radio-item);" title="radio-item (8px)"></div>
+        <div class="radio-example" style="border-radius:var(--radio-pill);" title="radio-pill (6px)"></div>
+        <div class="radio-pill">Pill</div>
+      </div>
+    </section>
+
+    <!-- Contenedor de componentes -->
+    <section class="card">
+      <h2 style="margin-bottom:var(--espacio-16); font-size:var(--tipografia-20);">Componentes UI</h2>
+      <div style="display:flex; gap:var(--espacio-16); flex-wrap:wrap;">
+        <button class="btn">Primario</button>
+        <button class="btn" style="background:var(--color-borde); color:var(--color-texto-principal);">Secundario</button>
+        <button class="btn" style="background:var(--color-peligro);">Peligro</button>
+        <button class="btn" style="background:var(--color-exito);">Éxito</button>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
