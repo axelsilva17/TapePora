@@ -13,9 +13,11 @@
 }
 
 .punto {
-  font-size: var(--tipografia-12);
-  font-weight: var(--peso-semibold);
-  line-height: 1;
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
 }
 
 .icono {
@@ -23,10 +25,33 @@
 }
 
 /* ---------- Estado de tarea ---------- */
+/* Cinco tratamientos distintos con los tokens existentes:
+   contorno vacío -> disponible -> asignada -> en movimiento -> resuelta. */
 
-.estado {
+.estadoSinAsignar {
+  border: 1px solid var(--color-borde);
+  color: var(--color-texto-secundario);
+}
+
+.estadoLibre {
+  border: 1px solid var(--color-menta);
   background-color: var(--color-superficie-informativa);
-  color: var(--color-primario);
+  color: var(--color-texto-principal);
+}
+
+.estadoAsignada {
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
+}
+
+.estadoEnCamino {
+  background-color: var(--color-menta);
+  color: var(--color-texto-principal);
+}
+
+.estadoResuelto {
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
 }
 
 /* ---------- Clasificación ---------- */

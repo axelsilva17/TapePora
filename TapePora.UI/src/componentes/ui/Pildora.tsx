@@ -16,12 +16,18 @@ type PropsEstadoTarea = {
   estado: EstadoTareaValor;
 };
 
+const variantesEstado = {
+  "Sin asignar": estilos.estadoSinAsignar,
+  Libre: estilos.estadoLibre,
+  Asignada: estilos.estadoAsignada,
+  "En camino": estilos.estadoEnCamino,
+  Resuelto: estilos.estadoResuelto,
+} satisfies Record<EstadoTareaValor, string>;
+
 export function EstadoTarea({ estado }: PropsEstadoTarea) {
   return (
-    <span className={`${estilos.pildora} ${estilos.estado}`}>
-      <span className={estilos.punto} aria-hidden="true">
-        •
-      </span>
+    <span className={`${estilos.pildora} ${variantesEstado[estado]}`}>
+      <span className={estilos.punto} aria-hidden="true" />
       {estado}
     </span>
   );
