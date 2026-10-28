@@ -35,14 +35,14 @@ export function AppShellCuadrilla({ contexto }: Props) {
 
   return (
     <div className={estilos.contenedor}>
-      <BarraLateralCuadrilla visible={navegacionVisible} />
+      <BarraLateralCuadrilla
+        visible={navegacionVisible}
+        alAlternarNavegacion={() =>
+          setNavegacionVisible((visible) => !visible)
+        }
+      />
       <div className={estilos.areaPrincipal}>
-        <CabeceraCuadrilla
-          navegacionVisible={navegacionVisible}
-          alAlternarNavegacion={() =>
-            setNavegacionVisible((visible) => !visible)
-          }
-        />
+        <CabeceraCuadrilla />
         <BarraContexto texto={texto} />
         <main className={estilos.contenido}>
           <Outlet />

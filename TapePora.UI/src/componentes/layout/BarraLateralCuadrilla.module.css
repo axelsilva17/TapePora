@@ -18,6 +18,7 @@
   display: flex;
   align-items: center;
   gap: var(--espacio-10);
+  min-width: 0;
 }
 
 .simbolo {
@@ -33,9 +34,53 @@
 }
 
 .marca {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--tipografia-20);
   font-weight: var(--peso-regular);
   color: var(--color-texto-sobre-barra-activo);
+}
+
+/* ---------- Encabezado con el control de la navegación ---------- */
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-8);
+  min-width: 0;
+}
+
+.botonNavegacion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radio-item);
+  background-color: transparent;
+  color: var(--color-texto-sobre-barra);
+  cursor: pointer;
+  transition:
+    background-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.botonNavegacion:focus-visible {
+  outline: 2px solid var(--color-texto-sobre-barra-activo);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .botonNavegacion:hover {
+    background-color: var(--color-fondo-item-hover);
+    color: var(--color-texto-sobre-barra-activo);
+  }
 }
 
 /* ---------- Perfil ---------- */
@@ -146,13 +191,12 @@
   .barra {
     position: static;
     flex: 0 0 auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espacio-12) var(--espacio-16);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espacio-12);
     width: 100%;
     height: auto;
-    padding: var(--espacio-12) var(--espacio-24);
+    padding: var(--espacio-12) var(--espacio-16);
   }
 
   .perfil {
@@ -160,22 +204,19 @@
   }
 
   .menu {
-    flex: 1 1 auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--espacio-4);
   }
 
   .item {
     height: auto;
-    padding: var(--espacio-8) var(--espacio-12);
+    padding: var(--espacio-10) var(--espacio-12);
   }
 
   .sesion {
     flex-direction: row;
     align-items: center;
     margin-top: 0;
-    margin-inline-start: auto;
   }
 
   .sesionNombre,
@@ -186,16 +227,43 @@
 
 @media (max-width: 639px) {
   .barra {
-    gap: var(--espacio-8) var(--espacio-8);
     padding: var(--espacio-8) var(--espacio-16);
-  }
-
-  .item {
-    padding: var(--espacio-4) var(--espacio-8);
   }
 }
 
-/* La navegación oculta no debe seguir ocupando lugar en el layout. */
+/* ---------- Navegación contraída ---------- */
+/* El control vive dentro de la barra, así que la barra no puede desaparecer:
+   se convierte en un riel que mantiene el botón alcanzable. */
 .barra.oculta {
+  flex: 0 0 var(--ancho-barra-lateral-oculta);
+  width: var(--ancho-barra-lateral-oculta);
+  gap: 0;
+  padding: var(--espacio-28) var(--espacio-10);
+}
+
+.barra.oculta .encabezado {
+  flex-direction: column;
+  gap: var(--espacio-16);
+}
+
+.barra.oculta .marca,
+.barra.oculta .perfil,
+.barra.oculta .menu,
+.barra.oculta .sesion {
   display: none;
+}
+
+@media (max-width: 899px) {
+  .barra.oculta {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    padding: var(--espacio-8) var(--espacio-16);
+  }
+
+  .barra.oculta .encabezado {
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+  }
 }

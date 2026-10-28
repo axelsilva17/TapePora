@@ -1,4 +1,4 @@
-import { ArrowUpRight, Waves } from "lucide-react";
+import { ArrowUpRight, ChevronsLeft, Menu, Waves } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
@@ -6,11 +6,13 @@ import { secciones } from "../../navegacion/secciones";
 import estilos from "./BarraLateral.module.css";
 
 type Props = {
-  /** Oculta la barra sin desmontarla, para no perder su estado. */
+  /** Estado de la navegación: expandida o contraída en riel. */
   visible: boolean;
+  /** Alterna entre expandida y contraída. */
+  alAlternarNavegacion: () => void;
 };
 
-export function BarraLateral({ visible }: Props) {
+export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
@@ -23,13 +25,35 @@ export function BarraLateral({ visible }: Props) {
     .filter(Boolean)
     .join(" ");
 
+  const etiquetaNavegacion = visible
+    ? "Ocultar navegación"
+    : "Mostrar navegación";
+
   return (
     <aside id="navegacion-principal" className={clases}>
-      <div className={estilos.identidad}>
-        <span className={estilos.simbolo} aria-hidden="true">
-          <Waves size={24} strokeWidth={2} />
-        </span>
-        <span className={estilos.marca}>TapePorãApp</span>
+      <div className={estilos.encabezado}>
+        <div className={estilos.identidad}>
+          <span className={estilos.simbolo} aria-hidden="true">
+            <Waves size={24} strokeWidth={2} />
+          </span>
+          <span className={estilos.marca}>TapePorãApp</span>
+        </div>
+
+        <button
+          type="button"
+          className={estilos.botonNavegacion}
+          onClick={alAlternarNavegacion}
+          aria-expanded={visible}
+          aria-controls="navegacion-principal"
+          aria-label={etiquetaNavegacion}
+          title={etiquetaNavegacion}
+        >
+          {visible ? (
+            <ChevronsLeft size={18} aria-hidden="true" />
+          ) : (
+            <Menu size={18} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       <div className={estilos.perfil}>

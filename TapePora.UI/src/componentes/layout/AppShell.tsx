@@ -13,14 +13,14 @@ export function AppShell() {
 
   return (
     <div className={estilos.contenedor}>
-      <BarraLateral visible={navegacionVisible} />
+      <BarraLateral
+        visible={navegacionVisible}
+        alAlternarNavegacion={() =>
+          setNavegacionVisible((visible) => !visible)
+        }
+      />
       <div className={estilos.areaPrincipal}>
-        <Cabecera
-          navegacionVisible={navegacionVisible}
-          alAlternarNavegacion={() =>
-            setNavegacionVisible((visible) => !visible)
-          }
-        />
+        <Cabecera />
         <BarraDemostracion texto={obtenerContextoPorRuta(pathname)} />
         <main className={estilos.contenido}>
           <Outlet />

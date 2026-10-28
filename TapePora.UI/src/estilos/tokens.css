@@ -90,6 +90,7 @@
 
   /* ---------- Medidas de layout ---------- */
   --ancho-barra-lateral: 232px;
+  --ancho-barra-lateral-oculta: 56px;
   --alto-cabecera: 68px;
   --alto-barra-demostracion: 35px;
   --alto-item-menu: 47px;
