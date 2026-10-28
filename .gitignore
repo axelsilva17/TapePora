@@ -27,3 +27,6 @@ dist/
 # ODD / ATL (documentacion interna de trabajo, no se publica)
 odd/
 .atl/
+
+# Herramientas de diseno locales (no se publican)
+design/
