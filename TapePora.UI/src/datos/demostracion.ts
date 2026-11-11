@@ -216,3 +216,29 @@ export const reportesSimulacionDemo: ReporteSimulacionDemo[] = [
     hora: "14:38",
   },
 ];
+
+export type EstadoReporteCoeDemo =
+  | "Pendiente de clasificar"
+  | "Clasificado"
+  | "Corregido por operador";
+
+export type ReporteCoeDemo = {
+  id: string;
+  direccion: string;
+  nivel: NivelCallesDemo;
+  fecha: string;
+  estado: EstadoReporteCoeDemo;
+};
+
+export const reportesCoeDemo: ReporteCoeDemo[] = [
+  { id: "R-01", direccion: "Av. San Martín 1500", nivel: "Se puede pasar", fecha: "08 oct 2026", estado: "Pendiente de clasificar" },
+  { id: "R-02", direccion: "Calle Jujuy 800", nivel: "Precaución", fecha: "07 oct 2026", estado: "Clasificado" },
+  { id: "R-03", direccion: "Av. Corrientes 2300", nivel: "No se puede pasar", fecha: "06 oct 2026", estado: "Corregido por operador" },
+  { id: "R-04", direccion: "Av. España 300", nivel: "Precaución", fecha: "05 oct 2026", estado: "Pendiente de clasificar" },
+  { id: "R-05", direccion: "Av. Paraguay 1200", nivel: "Se puede pasar", fecha: "04 oct 2026", estado: "Clasificado" },
+  { id: "R-06", direccion: "Av. Libertador 4500", nivel: "No se puede pasar", fecha: "03 oct 2026", estado: "Corregido por operador" },
+  { id: "R-07", direccion: "Calle México 600", nivel: "Precaución", fecha: "02 oct 2026", estado: "Pendiente de clasificar" },
+  { id: "R-08", direccion: "Av. Belgrano 200", nivel: "Se puede pasar", fecha: "01 oct 2026", estado: "Clasificado" },
+  { id: "R-09", direccion: "Av. Jujuy 1000", nivel: "No se puede pasar", fecha: "30 sep 2026", estado: "Corregido por operador" },
+  { id: "R-10", direccion: "Calle Río Negro 500", nivel: "Precaución", fecha: "29 sep 2026", estado: "Pendiente de clasificar" },
+];

@@ -1,0 +1,300 @@
+/* ---------- Encabezado ---------- */
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(280px, 32%);
+  gap: var(--espacio-24);
+  align-items: start;
+}
+
+.tablaCard {
+  min-width: 0;
+}
+
+/* ---------- Filtros ---------- */
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-16);
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-10);
+}
+
+.filtro label {
+  color: var(--color-texto-secundario);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.filtro select {
+  height: 36px;
+  min-width: 180px;
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie);
+  font: inherit;
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-principal);
+}
+
+.filtro select:focus-visible {
+  border-color: var(--color-primario);
+  outline: 2px solid var(--color-superficie-informativa);
+}
+
+/* ---------- Tabla ---------- */
+
+.contenedorTabla {
+  display: contents;
+}
+
+.tabla {
+  width: 100%;
+  margin-top: var(--espacio-16);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.tabla th {
+  height: 36px;
+  padding: 0 var(--espacio-8);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto-secundario);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.colFoto {
+  width: 72px;
+}
+
+.colClasificacion {
+  width: 170px;
+}
+
+.colFecha {
+  width: 118px;
+}
+
+.colEstado {
+  width: 178px;
+}
+
+.colAcciones {
+  width: 190px;
+}
+
+.fila {
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida);
+}
+
+.fila td {
+  padding: var(--espacio-8);
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-principal);
+  transition: background-color var(--transicion-rapida);
+}
+
+.filaSeleccionada td {
+  background-color: var(--color-superficie-informativa);
+}
+
+.foto {
+  width: 56px;
+  height: 48px;
+  border-radius: var(--radio-item);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-exito-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primario);
+}
+
+.iconoFoto {
+  width: 22px;
+  height: 22px;
+}
+
+.estado {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--radio-pill);
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  line-height: 1.4;
+}
+
+.acciones {
+  white-space: nowrap;
+  display: flex;
+  gap: var(--espacio-12);
+  align-items: center;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie);
+  color: var(--color-primario);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  text-decoration: none;
+  transition: background-color var(--transicion-rapida);
+}
+
+.accion:hover {
+  background-color: var(--color-primario-suave);
+}
+
+.accion:focus-visible {
+  outline: 2px solid var(--color-superficie-informativa);
+  outline-offset: 2px;
+}
+
+.accionCorregir {
+  color: var(--color-alerta);
+}
+
+.accionCorregir:hover {
+  background-color: var(--color-alerta-suave);
+}
+
+.filaVacia td {
+  height: 72px;
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.pieTabla {
+  margin-top: var(--espacio-12);
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Panel resumen ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+}
+
+.tituloPanel {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.resumenLista {
+  display: flex;
+  flex-direction: column;
+}
+
+.resumenItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--espacio-8);
+  padding: var(--espacio-8) 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.resumenItem:last-child {
+  border-bottom: none;
+}
+
+.resumenLabel {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.resumenValor {
+  font-size: var(--tipografia-24);
+  font-weight: var(--peso-bold);
+  color: var(--color-texto-principal);
+}
+
+.seleccion {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.seleccion strong {
+  color: var(--color-texto-principal);
+}
+
+/* ---------- Utilidad ---------- */
+
+.ocultoVisualmente {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 1099px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contenedorTabla {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .tabla {
+    min-width: 880px;
+  }
+}
+
+@media (max-width: 699px) {
+  .filtros {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espacio-8);
+  }
+
+  .filtro {
+    justify-content: space-between;
+  }
+
+  .filtro select {
+    min-width: 0;
+    flex: 1;
+  }
+}
