@@ -15,6 +15,7 @@ import { MapaInvitado } from "./paginas/MapaInvitado";
 import { Reportes } from "./paginas/Reportes";
 import { RevisarReporte } from "./paginas/RevisarReporte";
 import { Simulador } from "./paginas/Simulador";
+import { NuevoReporte } from "./paginas/NuevoReporte";
 import { Tareas } from "./paginas/Tareas";
 import { Usuarios } from "./paginas/Usuarios";
 import { RutaProtegida } from "./rutas/RutaProtegida";
@@ -30,6 +31,7 @@ export function App() {
           <Route element={<RutaProtegida roles={["Persona", "OperadorCoe"]} />}>
             <Route element={<MarcoSimulador />}>
               <Route path="/simulador" element={<Simulador />} />
+              <Route path="/nuevo-reporte" element={<NuevoReporte />} />
             </Route>
           </Route>
 

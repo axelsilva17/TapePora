@@ -1,0 +1,219 @@
+import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Send, MapPin, Camera, X } from 'lucide-react';
+
+import { EncabezadoPagina } from '../componentes/layout/EncabezadoPagina';
+import { UltimaActualizacion, Boton, BannerInfo } from '../componentes/ui';
+import { useAutenticacion } from '../contexto/ContextoAutenticacion';
+import { useCargaSimulada } from '../hooks/useCargaSimulada';
+import estilos from './NuevoReporte.module.css';
+
+const TIEMPO_CARGA = 400;
+
+export function NuevoReporte() {
+  const { usuario } = useAutenticacion();
+  const navigate = useNavigate();
+  const [cargando, setCargando] = useState(false);
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+  const [ubicacion, setUbicacion] = useState('');
+  const [comentario, setComentario] = useState('');
+  const [enviado, setEnviado] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const cargandoPagina = useCargaSimulada(TIEMPO_CARGA);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setPhotoSrc(url);
+    }
+  };
+
+  const handleUsarGps = () => {
+    setUbicacion('Av. Independencia 1200, Corrientes');
+  };
+
+  const handleEnviar = () => {
+    setCargando(true);
+    setTimeout(() => {
+      setCargando(false);
+      setEnviado(true);
+    }, 1500);
+  };
+
+  const handleNuevoReporte = () => {
+    setEnviado(false);
+    setPhotoSrc(null);
+    setUbicacion('');
+    setComentario('');
+  };
+
+  if (cargando) {
+    return (
+      <div className={estilos.columna}>
+        <EncabezadoPagina
+          titulo="Nuevo reporte"
+          descripcion="Crea un reporte nuevo con foto, ubicación y comentario"
+        />
+        <p style={{ color: 'var(--color-texto-secundario)' }}>Cargando...</p>
+      </div>
+    );
+  }
+
+  if (enviado) {
+    return (
+      <div className={estilos.columna}>
+        <div className={estilos.successState}>
+          <div className={estilos.successIcon}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="32" height="32">
+              <polyline points="20 6 9 17 4 10"></polyline>
+            </svg>
+          </div>
+          <h1 className={estilos.successTitle}>Reporte enviado</h1>
+          <p className={estilos.successText}>
+            Estamos clasificándolo con IA. Recibirás la clasificación en unos minutos.
+          </p>
+          <div className={estilos.btnGroup}>
+            <Boton
+              icono={<Send size={14} />}
+              onClick={handleNuevoReporte}
+            >
+              Nuevo reporte
+            </Boton>
+            <Boton
+              variante="secundario"
+              to="/simulador"
+            >
+              Ver mis reportes
+            </Boton>
+          </div>
+        </div>
+        <BannerInfo titulo="Información orientativa, no de emergencia">
+          La información es reportada por vecinos y clasificada por una inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
+        </BannerInfo>
+      </div>
+    );
+  }
+
+  return (
+    <div className={estilos.columna}>
+      <EncabezadoPagina
+        titulo="Nuevo reporte"
+        descripcion="Crea un reporte nuevo con foto, ubicación y comentario"
+      />
+      <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
+
+      <div className={estilos.card}>
+        {/* Alert */}
+        <div className={estilos.alert}>
+          <svg className={estilos.alertIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <p className={estilos.alertText}>
+            <strong>No te pongas en riesgo para sacar la foto.</strong> Tu seguridad es lo primero.
+          </p>
+        </div>
+
+        {/* Photo Area */}
+        <div className={estilos.photoArea}>
+          <label htmlFor="foto" className={estilos.fieldLabel}>Foto del reporte</label>
+          <div
+            className={`${estilos.photoPreview} ${photoSrc ? estilos.photoPreviewHasImage : ''}`}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+          >
+            {photoSrc ? (
+              <img src={photoSrc} alt="Vista previa de la foto" className={estilos.previewImg} />
+            ) : (
+              <>
+                <Camera className={estilos.photoIcon} size={32} />
+                <span className={estilos.placeholder}>Haz clic o toca para sacar / elegir foto</span>
+              </>
+            )}
+          </div>
+          <input
+            type="file"
+            ref={fileInputRef}
+            id="foto"
+            accept="image/*"
+            capture="environment"
+            onChange={handlePhotoChange}
+            style={{ display: 'none' }}
+          />
+          <small className={estilos.smallText}>Se comprime automáticamente para enviarse rápido</small>
+        </div>
+
+        {/* GPS Location */}
+        <div className={estilos.gpsRow}>
+          <div className={estilos.field} style={{ flex: '0 0 auto' }}>
+            <Boton
+              variante="secundario"
+              icono={<MapPin size={14} />}
+              onClick={handleUsarGps}
+            >
+              Usar GPS
+            </Boton>
+          </div>
+          <div className={estilos.field} style={{ flex: 1 }}>
+            <input
+              type="text"
+              id="ubicacion"
+              value={ubicacion}
+              readOnly
+              placeholder="Av. Independencia 1200, Corrientes"
+              className={estilos.inputReadOnly}
+            />
+          </div>
+        </div>
+
+        {/* Map preview placeholder */}
+        <div className={estilos.mapThumb}>
+          <MapPin size={24} />
+          <span>Mapa ilustrativo · ajustar pin</span>
+        </div>
+
+        {/* Comment */}
+        <div className={estilos.field}>
+          <label htmlFor="comentario" className={estilos.fieldLabel}>Comentario (opcional)</label>
+          <textarea
+            id="comentario"
+            rows={3}
+            value={comentario}
+            onChange={(e) => setComentario(e.target.value)}
+            placeholder="Ej: agua hasta la vereda, no se ve el cordón"
+            className={estilos.textarea}
+            maxLength={200}
+          />
+          <small className={estilos.smallText}>Máximo 200 caracteres</small>
+        </div>
+
+        {/* Actions */}
+        <div className={estilos.actions}>
+          <Boton
+            icono={<Send size={14} />}
+            onClick={handleEnviar}
+            disabled={cargando}
+          >
+            Enviar reporte
+          </Boton>
+          <Boton
+            variante="secundario"
+            icono={<X size={14} />}
+            onClick={() => navigate('/simulador')}
+          >
+            Cancelar
+          </Boton>
+        </div>
+      </div>
+
+      <BannerInfo titulo="Información orientativa, no de emergencia">
+        La información es reportada por vecinos y clasificada por una inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
+      </BannerInfo>
+    </div>
+  );
+}
