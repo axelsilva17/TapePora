@@ -16,6 +16,12 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
+  /** Con el rol vecino solo se listan los reportes; el resto son del COE. */
+  const seccionesVisibles =
+    usuario?.rol === "Persona"
+      ? secciones.filter((seccion) => seccion.ruta === "/reportes")
+      : secciones;
+
   const salir = () => {
     cerrarSesion();
     navegar("/login");
@@ -62,7 +68,7 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
       </div>
 
       <nav className={estilos.menu} aria-label="Secciones del centro de operaciones">
-        {secciones.map(({ etiqueta, ruta, icono: Icono }) => (
+        {seccionesVisibles.map(({ etiqueta, ruta, icono: Icono }) => (
           <NavLink
             key={ruta}
             to={ruta}
