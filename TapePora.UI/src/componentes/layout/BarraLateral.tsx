@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronsLeft, Menu, Waves } from "lucide-react";
+import { ArrowUpRight, ChevronsLeft, Menu, User, Waves } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
@@ -15,6 +15,12 @@ type Props = {
 export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
+
+  /** Con el rol vecino solo se listan los reportes; el resto son del COE. */
+  const seccionesVisibles =
+    usuario?.rol === "Persona"
+      ? secciones.filter((seccion) => seccion.ruta === "/reportes")
+      : secciones;
 
   const salir = () => {
     cerrarSesion();
@@ -62,7 +68,7 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
       </div>
 
       <nav className={estilos.menu} aria-label="Secciones del centro de operaciones">
-        {secciones.map(({ etiqueta, ruta, icono: Icono }) => (
+        {seccionesVisibles.map(({ etiqueta, ruta, icono: Icono }) => (
           <NavLink
             key={ruta}
             to={ruta}
@@ -75,6 +81,16 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
             <span className={estilos.etiqueta}>{etiqueta}</span>
           </NavLink>
         ))}
+
+        <NavLink
+          to="/mi-perfil"
+          className={({ isActive }) =>
+            isActive ? `${estilos.item} ${estilos.itemActivo}` : estilos.item
+          }
+        >
+          <User className={estilos.icono} size={18} aria-hidden="true" />
+          <span className={estilos.etiqueta}>Mi perfil</span>
+        </NavLink>
       </nav>
 
       <div className={estilos.sesion}>

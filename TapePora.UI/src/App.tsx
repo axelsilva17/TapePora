@@ -35,6 +35,12 @@ export function App() {
             </Route>
           </Route>
 
+          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe"]} />}>
+            <Route element={<AppShell />}>
+              <Route path="/mi-perfil" element={<MiPerfil />} />
+            </Route>
+          </Route>
+
           <Route element={<RutaProtegida roles={["OperadorCoe"]} />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<EnConstruccion />} />
