@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronsLeft, Menu, Waves } from "lucide-react";
+import { ArrowUpRight, ChevronsLeft, Menu, User, Waves } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
@@ -75,6 +75,16 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
             <span className={estilos.etiqueta}>{etiqueta}</span>
           </NavLink>
         ))}
+
+        <NavLink
+          to="/mi-perfil"
+          className={({ isActive }) =>
+            isActive ? `${estilos.item} ${estilos.itemActivo}` : estilos.item
+          }
+        >
+          <User className={estilos.icono} size={18} aria-hidden="true" />
+          <span className={estilos.etiqueta}>Mi perfil</span>
+        </NavLink>
       </nav>
 
       <div className={estilos.sesion}>
