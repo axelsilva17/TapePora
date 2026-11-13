@@ -6,11 +6,6 @@
   gap: var(--espacio-12);
 }
 
-.acciones {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .grilla {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(280px, 32%);

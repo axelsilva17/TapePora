@@ -1,4 +1,4 @@
-import { Camera, Plus } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -77,11 +77,6 @@ export function Reportes() {
           titulo="Reportes"
           descripcion="Foto, ubicación y clasificación por reporte. Filtrá por clasificación y estado para priorizar la carga del equipo."
         />
-        <div className={estilos.acciones}>
-          <Boton icono={<Plus size={14} />} to="/nuevo-reporte">
-            Nuevo reporte
-          </Boton>
-        </div>
         <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
       </div>
 
