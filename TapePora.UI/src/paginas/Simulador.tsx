@@ -77,6 +77,12 @@ export function Simulador() {
             Volver al centro de operaciones
           </Boton>
         ) : null}
+
+        {usuario?.rol === "Persona" ? (
+          <Boton variante="secundario" to="/nuevo-reporte">
+            Nuevo reporte
+          </Boton>
+        ) : null}
       </div>
 
       {reportes ? (
