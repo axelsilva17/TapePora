@@ -230,6 +230,76 @@ export type ReporteCoeDemo = {
   estado: EstadoReporteCoeDemo;
 };
 
+/** Estado visible del reporte para el COE (Mis reportes). */
+export type EstadoReporteVecinoDemo =
+  | "Pendiente"
+  | "Clasificado";
+
+export type MisReporteDemo = {
+  id: string;
+  foto: string;
+  direccion: string;
+  fecha: string;
+  estado: EstadoReporteVecinoDemo;
+  comentario: string;
+  clasificacion: NivelCallesDemo;
+  /** true = todavía no fue clasificado por el operador. */
+  pendiente: boolean;
+};
+
+export const misReportesDemo: MisReporteDemo[] = [
+  {
+    id: "R-001",
+    foto: "/recursos/figma/foto-reporte.png",
+    direccion: "Av. San Martín 1500",
+    fecha: "08 oct 2026 14:30",
+    estado: "Pendiente",
+    comentario: "Agua en esquina",
+    clasificacion: "Precaución",
+    pendiente: true,
+  },
+  {
+    id: "R-002",
+    foto: "/recursos/figma/foto-reporte.png",
+    direccion: "Calle Jujuy 800",
+    fecha: "07 oct 2026 20:15",
+    estado: "Clasificado",
+    comentario: "Caída de árboles",
+    clasificacion: "No se puede pasar",
+    pendiente: false,
+  },
+  {
+    id: "R-003",
+    foto: "/recursos/figma/foto-reporte.png",
+    direccion: "Av. Corrientes 2300",
+    fecha: "06 oct 2026 09:45",
+    estado: "Clasificado",
+    comentario: "Botella en vereda",
+    clasificacion: "Se puede pasar",
+    pendiente: false,
+  },
+  {
+    id: "R-004",
+    foto: "/recursos/figma/foto-reporte.png",
+    direccion: "Av. Belgrano 200",
+    fecha: "05 oct 2026 16:20",
+    estado: "Pendiente",
+    comentario: "Sumidero tapado",
+    clasificacion: "Precaución",
+    pendiente: true,
+  },
+  {
+    id: "R-005",
+    foto: "/recursos/figma/foto-reporte.png",
+    direccion: "Calle Río Negro 500",
+    fecha: "04 oct 2026 11:05",
+    estado: "Clasificado",
+    comentario: "Rama en la calzada",
+    clasificacion: "Se puede pasar",
+    pendiente: false,
+  },
+];
+
 export const reportesCoeDemo: ReporteCoeDemo[] = [
   { id: "R-01", direccion: "Av. San Martín 1500", nivel: "Se puede pasar", fecha: "08 oct 2026", estado: "Pendiente de clasificar" },
   { id: "R-02", direccion: "Calle Jujuy 800", nivel: "Precaución", fecha: "07 oct 2026", estado: "Clasificado" },

@@ -12,6 +12,7 @@ import { TareaResuelta } from "./paginas/cuadrilla/TareaResuelta";
 import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
 import { MapaInvitado } from "./paginas/MapaInvitado";
+import { MisReportes } from "./paginas/MisReportes";
 import { Reportes } from "./paginas/Reportes";
 import { RevisarReporte } from "./paginas/RevisarReporte";
 import { Simulador } from "./paginas/Simulador";
@@ -45,6 +46,7 @@ export function App() {
             <Route element={<AppShell />}>
               <Route path="/" element={<EnConstruccion />} />
               <Route path="/reportes" element={<Reportes />} />
+              <Route path="/reportes/mis" element={<MisReportes />} />
               <Route path="/reportes/:id/revisar" element={<RevisarReporte />} />
               <Route path="/zonas-cortadas" element={<EnConstruccion />} />
               <Route path="/tareas" element={<Tareas />} />

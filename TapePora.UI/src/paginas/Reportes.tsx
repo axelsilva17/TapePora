@@ -78,6 +78,11 @@ export function Reportes() {
           descripcion="Foto, ubicación y clasificación por reporte. Filtrá por clasificación y estado para priorizar la carga del equipo."
         />
         <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
+        <div className={estilos.acciones}>
+          <Boton variante="secundario" to="/reportes/mis">
+            Mis reportes
+          </Boton>
+        </div>
       </div>
 
       <div className={estilos.grilla}>
