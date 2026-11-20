@@ -1,8 +1,18 @@
 ﻿// MapContainer = el mapa en sí. Equivale a L.map('mapa') del resumen de Axel.
 // TileLayer = la capa de "teselas" (las imágenes que forman el mapa). Equivale a L.tileLayer(...).
-// NUEVO: CircleMarker = un círculo de color en una coordenada (lo uso como "punto del semáforo").
-// NUEVO: Popup = la ventanita de texto que aparece al hacer clic. Equivale a .bindPopup('texto').
-import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+// CircleMarker = un círculo de color en una coordenada (lo uso como "punto del semáforo").
+// Popup = la ventanita de texto que aparece al hacer clic. Equivale a .bindPopup('texto').
+import {
+  CircleMarker,
+  MapContainer,
+  Popup,
+  TileLayer,
+  useMapEvents,
+} from "react-leaflet";
+
+// NUEVO: useState = sirve para que un componente "recuerde" un dato (como un campo de una clase en C#)
+import { useState } from "react";
+
 // Tipo de TypeScript que representa una coordenada: [latitud, longitud]
 import type { LatLngExpression } from "leaflet";
 
@@ -37,6 +47,55 @@ const NIVELES: NivelCallesDemo[] = [
   "No se puede pasar",
 ];
 
+// componente que escucha los clics del mapa y dibuja un punto donde hice clic.
+// Lo hago aparte porque useMapEvents solo funciona ADENTRO del <MapContainer>.
+function EscucharClics() {
+  // NUEVO: creo un "estado" para recordar el punto donde hice clic.
+  // puntoElegido = el valor guardado (arranca en null porque todavía no hice clic)
+  // setPuntoElegido = la función que uso para cambiarlo (como un set de una propiedad en C#)
+  // <[number, number] | null> = puede ser un par [latitud, longitud] o null (como un tipo nullable en C#)
+  const [puntoElegido, setPuntoElegido] = useState<[number, number] | null>(
+    null,
+  );
+
+  // Le paso a useMapEvents los eventos que quiero escuchar.
+  useMapEvents({
+    // evento trae la info del clic: evento.latlng tiene la latitud y longitud del punto que toqué
+    click(evento) {
+      // NUEVO: en vez de mostrarlo en la consola, guardo el punto en el estado.
+      // Al cambiar el estado, React vuelve a dibujar el componente solo.
+      setPuntoElegido([evento.latlng.lat, evento.latlng.lng]);
+    },
+  });
+
+  // Si todavía no hice ningún clic, no dibujo nada (return null = "no muestro nada")
+  if (puntoElegido === null) {
+    return null;
+  }
+
+  // Si ya hice clic, dibujo un círculo azul en ese punto
+  return (
+    <CircleMarker
+      center={puntoElegido} // dónde va el círculo: el punto que guardé
+      radius={8} // tamaño en píxeles
+      pathOptions={{
+        color: "#FFFFFF",
+        weight: 2,
+        fillColor: "#1A73E8",
+        fillOpacity: 1,
+      }} // borde blanco y relleno azul
+    >
+      {/* Al tocar el círculo muestro las coordenadas.
+          toFixed(5) = redondeo a 5 decimales para que se lea mejor */}
+      <Popup>
+        Elegiste este punto:
+        <br />
+        {puntoElegido[0].toFixed(5)}, {puntoElegido[1].toFixed(5)}
+      </Popup>
+    </CircleMarker>
+  );
+}
+
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
 export function Mapa() {
   return (
@@ -56,6 +115,9 @@ export function Mapa() {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+
+          {/* Pongo el que escucha los clics ADENTRO del mapa, así useMapEvents puede encontrarlo */}
+          <EscucharClics />
 
           {/*recorro la lista de reportes y por cada uno dibujo un círculo.
               .map() es como un foreach que además "devuelve" algo por cada elemento
