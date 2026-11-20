@@ -29,69 +29,99 @@ const COLOR_POR_NIVEL: Record<NivelCallesDemo, string> = {
   "No se puede pasar": "#D93025", // rojo: calle intransitable
 };
 
+// Los 3 niveles en el orden en que quiero mostrarlos en la leyenda (de mejor a peor).
+// Lo hago como lista porque un objeto no garantiza el orden de sus claves al recorrerlo.
+const NIVELES: NivelCallesDemo[] = [
+  "Se puede pasar",
+  "Precaución",
+  "No se puede pasar",
+];
+
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
 export function Mapa() {
   return (
     // <section> es el contenedor de la página; le aplico la clase .pagina
     <section className={estilos.pagina}>
-      {/* Creo el mapa: dónde arranca (center), con cuánto zoom (zoom) y con qué altura (className). */}
-      <MapContainer
-        center={CENTRO_CORRIENTES}
-        zoom={ZOOM_INICIAL}
-        scrollWheelZoom
-        className={estilos.mapa}
-      >
-        {/* Las teselas de OpenStreetMap, con su atribución obligatoria. */}
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+      {/* Envuelvo el mapa en un div con position: relative, así la leyenda (que es absolute) se ubica encima del mapa */}
+      <div className={estilos.contenedorMapa}>
+        {/* Creo el mapa: dónde arranca (center), con cuánto zoom (zoom) y con qué altura (className). */}
+        <MapContainer
+          center={CENTRO_CORRIENTES}
+          zoom={ZOOM_INICIAL}
+          scrollWheelZoom
+          className={estilos.mapa}
+        >
+          {/* Las teselas de OpenStreetMap, con su atribución obligatoria. */}
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
 
-        {/*recorro la lista de reportes y por cada uno dibujo un círculo.
-            .map() es como un foreach que además "devuelve" algo por cada elemento
-            (parecido a .Select() de LINQ en C#): acá devuelve un <CircleMarker> por reporte. */}
-        {reportesMapaDemo.map((reporte) => (
-          <CircleMarker
-            // key: identificador único que React necesita cuando dibuja listas.
-            // Uso el id del reporte porque nunca se repite.
-            key={reporte.id}
-            // center: dónde va el círculo. Acá junto lat y lng en el orden que pide Leaflet: [latitud, longitud]
-            center={[reporte.lat, reporte.lng]}
-            // radius: tamaño del círculo en píxeles (no cambia al hacer zoom)
-            radius={10}
-            // pathOptions: el estilo del círculo
-            pathOptions={{
-              color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
-              weight: 2, // grosor del borde en píxeles
-              fillColor: COLOR_POR_NIVEL[reporte.nivel], // relleno: busco el color según el nivel del reporte
-              fillOpacity: 0.9, // opacidad del relleno (1 = sólido, 0 = transparente)
-            }}
-          >
-            {/* El popup va ADENTRO del círculo: así Leaflet sabe que se abre al hacer clic en ESE círculo. */}
-            <Popup>
-              {/* Uso etiquetas HTML comunes para armar el contenido de la ventanita */}
-              <strong>
-                {reporte.id} · {reporte.direccion}
-              </strong>
-              <br />
-              {/* El nivel, pintado con su mismo color para que se lea rápido */}
-              <span
-                style={{
-                  color: COLOR_POR_NIVEL[reporte.nivel],
-                  fontWeight: 600,
-                }}
-              >
-                {reporte.nivel}
-              </span>
-              {" · "}
-              {reporte.hora}
-              <br />
-              {/* El comentario del vecino, en cursiva */}
-              <em>"{reporte.comentario}"</em>
-            </Popup>
-          </CircleMarker>
-        ))}
-      </MapContainer>
+          {/*recorro la lista de reportes y por cada uno dibujo un círculo.
+              .map() es como un foreach que además "devuelve" algo por cada elemento
+              (parecido a .Select() de LINQ en C#): acá devuelve un <CircleMarker> por reporte. */}
+          {reportesMapaDemo.map((reporte) => (
+            <CircleMarker
+              // key: identificador único que React necesita cuando dibuja listas.
+              // Uso el id del reporte porque nunca se repite.
+              key={reporte.id}
+              // center: dónde va el círculo. Acá junto lat y lng en el orden que pide Leaflet: [latitud, longitud]
+              center={[reporte.lat, reporte.lng]}
+              // radius: tamaño del círculo en píxeles (no cambia al hacer zoom)
+              radius={10}
+              // pathOptions: el estilo del círculo
+              pathOptions={{
+                color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
+                weight: 2, // grosor del borde en píxeles
+                fillColor: COLOR_POR_NIVEL[reporte.nivel], // relleno: busco el color según el nivel del reporte
+                fillOpacity: 0.9, // opacidad del relleno (1 = sólido, 0 = transparente)
+              }}
+            >
+              {/* El popup va ADENTRO del círculo: así Leaflet sabe que se abre al hacer clic en ESE círculo. */}
+              <Popup>
+                {/* Uso etiquetas HTML comunes para armar el contenido de la ventanita */}
+                <strong>
+                  {reporte.id} · {reporte.direccion}
+                </strong>
+                <br />
+                {/* El nivel, pintado con su mismo color para que se lea rápido */}
+                <span
+                  style={{
+                    color: COLOR_POR_NIVEL[reporte.nivel],
+                    fontWeight: 600,
+                  }}
+                >
+                  {reporte.nivel}
+                </span>
+                {" · "}
+                {reporte.hora}
+                <br />
+                {/* El comentario del vecino, en cursiva */}
+                <em>"{reporte.comentario}"</em>
+              </Popup>
+            </CircleMarker>
+          ))}
+        </MapContainer>
+
+        {/* La leyenda la pongo FUERA del MapContainer (pero dentro del div) para que
+            Leaflet no la tome como parte del mapa y no se mueva cuando lo arrastro. */}
+        <div className={estilos.leyenda}>
+          <p className={estilos.leyendaTitulo}>Estado de las calles</p>
+          <ul className={estilos.leyendaLista}>
+            {/* Recorro NIVELES (en orden de mejor a peor) y por cada uno dibujo una fila */}
+            {NIVELES.map((nivel) => (
+              <li key={nivel} className={estilos.leyendaItem}>
+                {/* Al puntito le pongo el mismo color que a los círculos del mapa */}
+                <span
+                  className={estilos.punto}
+                  style={{ backgroundColor: COLOR_POR_NIVEL[nivel] }}
+                />
+                {nivel}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }

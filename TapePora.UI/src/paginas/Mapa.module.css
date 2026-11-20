@@ -12,3 +12,56 @@
   border-radius: 12px; /* esquinas redondeadas para que combine con las tarjetas del sistema */
   overflow: hidden; /* recorta las teselas que se salgan de las esquinas redondeadas */
 }
+
+/* Envoltorio del mapa: "position: relative" hace que la leyenda se ubique
+   tomando como referencia ESTE recuadro (y no toda la página) */
+.contenedorMapa {
+  position: relative; /* punto de referencia para lo que tenga position: absolute adentro */
+}
+
+/* Cuadrito de la leyenda, flotando encima del mapa */
+.leyenda {
+  position: absolute; /* lo saco del flujo normal y lo ubico con left/bottom */
+  left: 12px; /* a 12px del borde izquierdo del mapa */
+  bottom: 24px; /* a 24px del borde de abajo */
+  z-index: 1000; /* lo pongo ARRIBA del mapa (las capas de Leaflet usan valores hasta ~800) */
+  background: #ffffff; /* fondo blanco para que se lea sobre el mapa */
+  padding: 10px 14px; /* espacio interno: 10px arriba/abajo, 14px a los costados */
+  border-radius: 10px; /* esquinas redondeadas */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); /* sombra suave para que "flote" */
+  font-size: 13px; /* letra un poco más chica que el resto */
+}
+
+/* Título de la leyenda ("Estado de las calles") */
+.leyendaTitulo {
+  margin: 0 0 6px; /* sin margen arriba, 6px de separación abajo */
+  font-size: 13px;
+  font-weight: 600; /* semi-negrita */
+}
+
+/* Lista de niveles: saco los puntitos de lista y los apilo con un espacio */
+.leyendaLista {
+  list-style: none; /* saco las viñetas (los puntitos negros de <ul>) */
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column; /* un nivel debajo del otro */
+  gap: 4px; /* espacio entre niveles */
+}
+
+/* Cada fila: el puntito de color + el texto, alineados en la misma línea */
+.leyendaItem {
+  display: flex;
+  align-items: center; /* centra verticalmente el puntito con el texto */
+  gap: 8px; /* espacio entre el puntito y el texto */
+}
+
+/* El puntito de color: imita a los círculos del mapa (relleno de color + borde blanco) */
+.punto {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%; /* 50% convierte el cuadrado en círculo */
+  border: 2px solid #ffffff; /* borde blanco como en el mapa */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); /* contorno gris finito para que el borde blanco se note */
+  flex-shrink: 0; /* que no se achique si el texto es largo */
+}
