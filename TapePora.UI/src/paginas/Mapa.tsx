@@ -1,42 +1,96 @@
-﻿// mapContainer = el mapa en sí
-// tileLayer = la capa de "teselas" (las imágenes cuadradas que forman el mapa)
-import { MapContainer, TileLayer } from "react-leaflet";
-// tipo de typeScript que representa una coordenada: [latitud, longitud]
+﻿// MapContainer = el mapa en sí. Equivale a L.map('mapa') del resumen de Axel.
+// TileLayer = la capa de "teselas" (las imágenes que forman el mapa). Equivale a L.tileLayer(...).
+// NUEVO: CircleMarker = un círculo de color en una coordenada (lo uso como "punto del semáforo").
+// NUEVO: Popup = la ventanita de texto que aparece al hacer clic. Equivale a .bindPopup('texto').
+import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+// Tipo de TypeScript que representa una coordenada: [latitud, longitud]
 import type { LatLngExpression } from "leaflet";
 
-// traigo las clases CSS que hice en Mapa.module.css (estilos.pagina y estilos.mapa)
+//  traigo la lista de reportes de prueba que armé en datos/reportesMapa.ts
+import { reportesMapaDemo } from "../datos/reportesMapa";
+// traigo el tipo con los 3 niveles posibles, para armar el diccionario de colores
+import type { NivelCallesDemo } from "../datos/demostracion";
+
+// Traigo las clases CSS que hice en Mapa.module.css (estilos.pagina y estilos.mapa)
 import estilos from "./Mapa.module.css";
 
-// centro aproximado de la ciudad de Corrientes: [latitud, longitud]
-// las dos son negativas porque Argentina está al sur del ecuador y al oeste de Greenwich.
+// Centro aproximado de la ciudad de Corrientes: [latitud, longitud]
 const CENTRO_CORRIENTES: LatLngExpression = [-27.4692, -58.8306];
 
-// Nivel de zoom inicial: 1 es el mundo entero, 18 es nivel calle. Con 14 se ve bien la ciudad.
+// Nivel de zoom inicial: 1 es el mundo entero, 18 es nivel calle.
 const ZOOM_INICIAL = 14;
+
+// NUEVO: "diccionario" que le asigna un color a cada nivel (como un Dictionary<string, string> en C#).
+// Record<NivelCallesDemo, string> obliga a que estén LOS 3 niveles: si falta uno, TypeScript marca error.
+// Los colores verde y amarillo son los de la paleta del proyecto (tokens.css).
+const COLOR_POR_NIVEL: Record<NivelCallesDemo, string> = {
+  "Se puede pasar": "#087D46", // verde: la calle está bien
+  Precaución: "#F9AA28", // amarillo: se puede pasar con cuidado
+  "No se puede pasar": "#D93025", // rojo: calle intransitable
+};
 
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
 export function Mapa() {
   return (
     // <section> es el contenedor de la página; le aplico la clase .pagina
     <section className={estilos.pagina}>
-      {/* Creo el mapa: dónde arranca (center) y con cuánto zoom (zoom).
-          Es lo mismo que .setView([lat, lng], zoom) del resumen.
-          scrollWheelZoom permite acercar y alejar con la ruedita del mouse.
-          className={estilos.mapa} le da la altura; sin eso no se ve. */}
+      {/* Creo el mapa: dónde arranca (center), con cuánto zoom (zoom) y con qué altura (className). */}
       <MapContainer
         center={CENTRO_CORRIENTES}
         zoom={ZOOM_INICIAL}
         scrollWheelZoom
         className={estilos.mapa}
       >
-        {/* Las teselas de OpenStreetMap: el "dibujo" de calles que se ve.
-            {z} = zoom, {x} e {y} = qué cuadradito pedir. Leaflet completa esos valores solo.
-            attribution: el crédito a OpenStreetMap, que es OBLIGATORIO por su licencia.
-            Aparece abajo a la derecha del mapa. */}
+        {/* Las teselas de OpenStreetMap, con su atribución obligatoria. */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+
+        {/*recorro la lista de reportes y por cada uno dibujo un círculo.
+            .map() es como un foreach que además "devuelve" algo por cada elemento
+            (parecido a .Select() de LINQ en C#): acá devuelve un <CircleMarker> por reporte. */}
+        {reportesMapaDemo.map((reporte) => (
+          <CircleMarker
+            // key: identificador único que React necesita cuando dibuja listas.
+            // Uso el id del reporte porque nunca se repite.
+            key={reporte.id}
+            // center: dónde va el círculo. Acá junto lat y lng en el orden que pide Leaflet: [latitud, longitud]
+            center={[reporte.lat, reporte.lng]}
+            // radius: tamaño del círculo en píxeles (no cambia al hacer zoom)
+            radius={10}
+            // pathOptions: el estilo del círculo
+            pathOptions={{
+              color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
+              weight: 2, // grosor del borde en píxeles
+              fillColor: COLOR_POR_NIVEL[reporte.nivel], // relleno: busco el color según el nivel del reporte
+              fillOpacity: 0.9, // opacidad del relleno (1 = sólido, 0 = transparente)
+            }}
+          >
+            {/* El popup va ADENTRO del círculo: así Leaflet sabe que se abre al hacer clic en ESE círculo. */}
+            <Popup>
+              {/* Uso etiquetas HTML comunes para armar el contenido de la ventanita */}
+              <strong>
+                {reporte.id} · {reporte.direccion}
+              </strong>
+              <br />
+              {/* El nivel, pintado con su mismo color para que se lea rápido */}
+              <span
+                style={{
+                  color: COLOR_POR_NIVEL[reporte.nivel],
+                  fontWeight: 600,
+                }}
+              >
+                {reporte.nivel}
+              </span>
+              {" · "}
+              {reporte.hora}
+              <br />
+              {/* El comentario del vecino, en cursiva */}
+              <em>"{reporte.comentario}"</em>
+            </Popup>
+          </CircleMarker>
+        ))}
       </MapContainer>
     </section>
   );
