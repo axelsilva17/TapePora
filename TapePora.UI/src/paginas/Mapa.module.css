@@ -1,0 +1,14 @@
+/* contenedor de toda la pagina del mapa: apila los elementos uno abajo del otro */
+.pagina {
+  display: flex; /* uso flexbox para ordenar lo que haya adentro */
+  flex-direction: column; /* los hijos van en columna (uno debajo del otro) */
+  gap: 16px; /* espacio entre un elemento y el siguiente */
+}
+
+/* El mapa en sí. IMPORTANTE: sin una altura definida, Leaflet no se ve */
+.mapa {
+  width: 100%; /* ocupa todo el ancho disponible */
+  height: 520px; /* altura fija: esto es lo que hace que el mapa aparezca */
+  border-radius: 12px; /* esquinas redondeadas para que combine con las tarjetas del sistema */
+  overflow: hidden; /* recorta las teselas que se salgan de las esquinas redondeadas */
+}

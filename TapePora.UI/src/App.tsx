@@ -11,6 +11,7 @@ import { MisTareas } from "./paginas/cuadrilla/MisTareas";
 import { TareaResuelta } from "./paginas/cuadrilla/TareaResuelta";
 import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
+import { Mapa } from "./paginas/Mapa";
 import { MapaInvitado } from "./paginas/MapaInvitado";
 import { MisReportes } from "./paginas/MisReportes";
 import { Reportes } from "./paginas/Reportes";
@@ -44,10 +45,14 @@ export function App() {
 
           <Route element={<RutaProtegida roles={["OperadorCoe"]} />}>
             <Route element={<AppShell />}>
-              <Route path="/" element={<EnConstruccion />} />
+              {/* centro de operaciones del COE: ahora muestra el mapa en vez de "En construcción" */}
+              <Route path="/" element={<Mapa />} />
               <Route path="/reportes" element={<Reportes />} />
               <Route path="/reportes/mis" element={<MisReportes />} />
-              <Route path="/reportes/:id/revisar" element={<RevisarReporte />} />
+              <Route
+                path="/reportes/:id/revisar"
+                element={<RevisarReporte />}
+              />
               <Route path="/zonas-cortadas" element={<EnConstruccion />} />
               <Route path="/tareas" element={<Tareas />} />
               <Route path="/tareas/nueva" element={<CrearTarea />} />
