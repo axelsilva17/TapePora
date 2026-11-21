@@ -1,7 +1,8 @@
 import { Camera } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { obtenerCantidadVecinos } from "../api/usuarios";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
   Boton,
@@ -40,7 +41,24 @@ export function Reportes() {
     useState<FiltroClasificacion>("Todos");
   const [estadoActivo, setEstadoActivo] = useState<FiltroEstado>("Todos");
   const [idSeleccionado, setIdSeleccionado] = useState("R-01");
+  const [cantidadVecinos, setCantidadVecinos] = useState<number | null>(null);
   const cargando = useCargaSimulada();
+
+  useEffect(() => {
+    let activo = true;
+
+    obtenerCantidadVecinos()
+      .then((cantidad) => {
+        if (activo) setCantidadVecinos(cantidad);
+      })
+      .catch(() => {
+        // Sin datos: se muestra el marcador de posición.
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   const reportesVisibles = useMemo(
     () =>
@@ -245,6 +263,10 @@ export function Reportes() {
             <div className={estilos.resumenItem}>
               <dt className={estilos.resumenLabel}>Precaución</dt>
               <dd className={estilos.resumenValor}>{resumen.precaucion}</dd>
+            </div>
+            <div className={estilos.resumenItem}>
+              <dt className={estilos.resumenLabel}>Vecinos registrados</dt>
+              <dd className={estilos.resumenValor}>{cantidadVecinos ?? "—"}</dd>
             </div>
           </dl>
 

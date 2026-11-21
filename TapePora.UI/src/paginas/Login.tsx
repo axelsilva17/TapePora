@@ -1,7 +1,12 @@
 ﻿import { ArrowLeft, LogIn, MapPin, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
+import {
+  aUsuarioPublico,
+  iniciarSesionApi,
+  registrarVecinoApi,
+} from "../api/autenticacion";
 import { PaginaSimple } from "../componentes/layout/PaginaSimple";
 import {
   BannerInfo,
@@ -12,13 +17,10 @@ import {
   Tarjeta,
 } from "../componentes/ui";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
-import {
-  autenticar,
-  comoUsuario,
-  registrarVecino,
-  type CampoRegistro,
-  type DatosRegistroVecino,
-  type ErroresRegistro,
+import type {
+  CampoRegistro,
+  DatosRegistroVecino,
+  ErroresRegistro,
 } from "../datos/cuentas";
 import { descripcionPorRol } from "../datos/usuariosDemo";
 import { rutaInicioPorRol } from "../navegacion/rutas";
@@ -32,12 +34,6 @@ interface ErroresAcceso {
   contrasena?: string;
   general?: string;
 }
-
-const opcionesRol: { rol: Rol; nombre: string }[] = [
-  { rol: "OperadorCoe", nombre: "COE" },
-  { rol: "Cuadrilla", nombre: "Cuadrilla" },
-  { rol: "Persona", nombre: "Vecino" },
-];
 
 const REGISTRO_INICIAL: DatosRegistroVecino = {
   nombre: "",
@@ -61,6 +57,10 @@ export function Login() {
   const { usuario, iniciarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
+  const [administradorVisible, setAdministradorVisible] = useState(false);
+  const clicsTitulo = useRef<number[]>([]);
+  const temporizadorClics = useRef<number | undefined>(undefined);
+
   const [rolSeleccionado, setRolSeleccionado] = useState<Rol | null>(null);
   const [rolElegido, setRolElegido] = useState<Rol | null>(null);
   const [modoVecino, setModoVecino] = useState<ModoVecino>("ingresar");
@@ -71,17 +71,51 @@ export function Login() {
 
   const [registro, setRegistro] = useState<DatosRegistroVecino>(REGISTRO_INICIAL);
   const [erroresRegistro, setErroresRegistro] = useState<ErroresRegistro>({});
+  const [errorRegistroGeneral, setErrorRegistroGeneral] = useState("");
+
+  useEffect(() => () => window.clearTimeout(temporizadorClics.current), []);
+
+  const opcionesRol: { rol: Rol; nombre: string }[] = [
+    { rol: "OperadorCoe", nombre: "COE" },
+    { rol: "Cuadrilla", nombre: "Cuadrilla" },
+    { rol: "Persona", nombre: "Vecino" },
+    ...(administradorVisible
+      ? [{ rol: "Administrador" as Rol, nombre: "Administrador" }]
+      : []),
+  ];
 
   const avisoDemo = (
     <BannerInfo titulo="Cuentas de demostración">
-      Usá la contraseña <strong>demo123</strong> con lucia.fernandez (COE),
-      marcos.sosa (Cuadrilla) y ramiro.ojeda (Vecino). Las cuentas nuevas y la
-      sesión se guardan solo en este navegador: no hay autenticación real.
+      Las cuentas son reales y se validan en el servidor: lucia.fernandez (COE),
+      marcos.sosa (Cuadrilla) y ramiro.ojeda (Vecino) usan la contraseña{" "}
+      <strong>demo123</strong>. Las contraseñas se guardan hasheadas; no hay
+      contraseñas en texto plano en el navegador.
     </BannerInfo>
   );
 
   if (usuario) {
     return <Navigate to={rutaInicioPorRol[usuario.rol]} replace />;
+  }
+
+  function registrarClicTitulo() {
+    window.clearTimeout(temporizadorClics.current);
+
+    const ahora = Date.now();
+    const recientes = clicsTitulo.current.filter(
+      (momento) => ahora - momento <= 3000,
+    );
+    recientes.push(ahora);
+
+    if (recientes.length >= 5 && !administradorVisible) {
+      setAdministradorVisible(true);
+      clicsTitulo.current = [];
+      return;
+    }
+
+    clicsTitulo.current = recientes;
+    temporizadorClics.current = window.setTimeout(() => {
+      clicsTitulo.current = [];
+    }, 3000);
   }
 
   function confirmarRol() {
@@ -98,6 +132,7 @@ export function Login() {
     setErroresAcceso({});
     setRegistro(REGISTRO_INICIAL);
     setErroresRegistro({});
+    setErrorRegistroGeneral("");
   }
 
   function actualizarAcceso(campo: "nombreUsuario" | "contrasena", valor: string) {
@@ -119,7 +154,7 @@ export function Login() {
     setErroresRegistro((previos) => ({ ...previos, [campo]: undefined }));
   }
 
-  function ingresar() {
+  async function ingresar() {
     if (!rolElegido) return;
 
     const errores: ErroresAcceso = {};
@@ -137,37 +172,73 @@ export function Login() {
       return;
     }
 
-    const cuenta = autenticar(nombreUsuario, contrasena);
+    setErroresAcceso({});
 
-    if (!cuenta) {
+    try {
+      const respuesta = await iniciarSesionApi(
+        nombreUsuario.trim(),
+        contrasena,
+        rolElegido,
+      );
+      const usuarioSesion = aUsuarioPublico(respuesta);
+      iniciarSesion(usuarioSesion);
+      navegar(rutaInicioPorRol[usuarioSesion.rol]);
+    } catch {
       setErroresAcceso({ general: "Usuario o contraseña incorrectos." });
-      return;
     }
-
-    if (cuenta.rol !== rolElegido) {
-      setErroresAcceso({
-        general: "La cuenta no corresponde al rol seleccionado.",
-      });
-      return;
-    }
-
-    const usuarioSesion = comoUsuario(cuenta);
-    iniciarSesion(usuarioSesion);
-    navegar(rutaInicioPorRol[usuarioSesion.rol]);
   }
 
-  function crearCuenta() {
-    const resultado = registrarVecino(registro);
+  async function crearCuenta() {
+    const nombre = registro.nombre.trim();
+    const apellido = registro.apellido.trim();
+    const nombreUsuarioNuevo = registro.nombreUsuario.trim();
+    const errores: ErroresRegistro = {};
 
-    if (!resultado.ok) {
-      setErroresRegistro(resultado.errores);
+    if (!nombre) errores.nombre = "Ingresá tu nombre.";
+    if (!apellido) errores.apellido = "Ingresá tu apellido.";
+
+    if (!nombreUsuarioNuevo) {
+      errores.nombreUsuario = "Ingresá un nombre de usuario.";
+    }
+
+    if (!registro.contrasena) {
+      errores.contrasena = "Ingresá una contraseña.";
+    }
+
+    if (!registro.confirmarContrasena) {
+      errores.confirmarContrasena = "Repetí la contraseña.";
+    } else if (
+      registro.contrasena &&
+      registro.confirmarContrasena !== registro.contrasena
+    ) {
+      errores.confirmarContrasena = "Las contraseñas no coinciden.";
+    }
+
+    if (Object.keys(errores).length > 0) {
+      setErroresRegistro(errores);
       return;
     }
 
     setErroresRegistro({});
-    const usuarioSesion = comoUsuario(resultado.usuario);
-    iniciarSesion(usuarioSesion);
-    navegar(rutaInicioPorRol[usuarioSesion.rol]);
+    setErrorRegistroGeneral("");
+
+    try {
+      const respuesta = await registrarVecinoApi({
+        nombre,
+        apellido,
+        nombreUsuario: nombreUsuarioNuevo,
+        clave: registro.contrasena,
+      });
+      const usuarioSesion = aUsuarioPublico(respuesta);
+      iniciarSesion(usuarioSesion);
+      navegar(rutaInicioPorRol[usuarioSesion.rol]);
+    } catch (error) {
+      setErrorRegistroGeneral(
+        error instanceof Error && error.message.includes("409")
+          ? "Ese nombre de usuario ya está en uso."
+          : "No se pudo crear la cuenta. Intente de nuevo.",
+      );
+    }
   }
 
   if (!rolElegido) {
@@ -175,7 +246,15 @@ export function Login() {
       <PaginaSimple className={estilos.columna}>
         <Tarjeta className={estilos.tarjeta}>
           <div className={estilos.encabezado}>
-            <h1 className={estilos.titulo}>Entrar a TapePorãApp</h1>
+            <h1 className={estilos.titulo}>
+              <button
+                type="button"
+                className={estilos.tituloBoton}
+                onClick={registrarClicTitulo}
+              >
+                Entrar a TapePorãApp
+              </button>
+            </h1>
             <p className={estilos.bajada}>
               Elegí tu rol para ingresar. Solo los vecinos pueden crear una
               cuenta nueva.
@@ -233,7 +312,7 @@ export function Login() {
       : `Acceso ${nombreRol}`;
 
   const bajadaAcceso = registrando
-    ? "Solo los vecinos pueden registrarse. La cuenta queda guardada en este navegador."
+    ? "Solo los vecinos pueden registrarse. La cuenta se crea en el servidor."
     : esVecino
       ? "Ingresá con tu cuenta para informar el estado de las calles."
       : `Ingresá con tu cuenta de ${nombreRol}.`;
@@ -274,6 +353,12 @@ export function Login() {
 
         {registrando ? (
           <>
+            {errorRegistroGeneral ? (
+              <p className={estilos.errorGeneral} role="alert">
+                {errorRegistroGeneral}
+              </p>
+            ) : null}
+
             <div className={estilos.campos}>
               <Campo etiqueta="Nombre" htmlFor="registro-nombre">
                 <Entrada

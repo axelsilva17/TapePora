@@ -57,7 +57,7 @@ export function Simulador() {
     <div className={estilos.columna}>
       <header className={estilos.encabezado}>
         <p className={estilos.sesion}>
-          Sesión de {usuario?.nombre ?? "vecino"} ·{" "}
+          Sesión de {usuario?.nombre ?? "administrador"} ·{" "}
           {usuario?.detalle ?? "Estado real"}
         </p>
         <h1 className={estilos.titulo}>Simulador de tormenta</h1>
@@ -72,17 +72,9 @@ export function Simulador() {
           {etiquetaBoton}
         </Boton>
 
-        {usuario?.rol === "OperadorCoe" ? (
-          <Boton variante="secundario" to="/">
-            Volver al centro de operaciones
-          </Boton>
-        ) : null}
-
-        {usuario?.rol === "Persona" ? (
-          <Boton variante="secundario" to="/nuevo-reporte">
-            Nuevo reporte
-          </Boton>
-        ) : null}
+        <Boton variante="secundario" to="/">
+          Volver al centro de operaciones
+        </Boton>
       </div>
 
       {reportes ? (

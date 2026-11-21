@@ -83,9 +83,9 @@ export function NuevoReporte() {
             </Boton>
             <Boton
               variante="secundario"
-              to="/simulador"
+              to="/mi-perfil"
             >
-              Ver mis reportes
+              Ver mi perfil
             </Boton>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function NuevoReporte() {
           <Boton
             variante="secundario"
             icono={<X size={14} />}
-            onClick={() => navigate('/simulador')}
+            onClick={() => navigate('/mi-perfil')}
           >
             Cancelar
           </Boton>

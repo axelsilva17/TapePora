@@ -29,20 +29,31 @@ export function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/mapa" element={<MapaInvitado />} />
 
-          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe"]} />}>
+          <Route element={<RutaProtegida roles={["Administrador"]} />}>
             <Route element={<MarcoSimulador />}>
               <Route path="/simulador" element={<Simulador />} />
+            </Route>
+          </Route>
+
+          <Route element={<RutaProtegida roles={["Administrador"]} />}>
+            <Route element={<AppShell />}>
+              <Route path="/usuarios" element={<Usuarios />} />
+            </Route>
+          </Route>
+
+          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe", "Administrador"]} />}>
+            <Route element={<MarcoSimulador />}>
               <Route path="/nuevo-reporte" element={<NuevoReporte />} />
             </Route>
           </Route>
 
-          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe"]} />}>
+          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe", "Administrador"]} />}>
             <Route element={<AppShell />}>
               <Route path="/mi-perfil" element={<MiPerfil />} />
             </Route>
           </Route>
 
-          <Route element={<RutaProtegida roles={["OperadorCoe"]} />}>
+          <Route element={<RutaProtegida roles={["OperadorCoe", "Administrador"]} />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<EnConstruccion />} />
               <Route path="/reportes" element={<Reportes />} />
@@ -51,7 +62,6 @@ export function App() {
               <Route path="/zonas-cortadas" element={<EnConstruccion />} />
               <Route path="/tareas" element={<Tareas />} />
               <Route path="/tareas/nueva" element={<CrearTarea />} />
-              <Route path="/usuarios" element={<Usuarios />} />
             </Route>
           </Route>
 

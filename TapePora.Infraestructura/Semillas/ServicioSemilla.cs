@@ -1,0 +1,51 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using TapePora.Aplicacion.Interfaces;
+using TapePora.Dominio.Modulos.Usuarios.Entities;
+using TapePora.Dominio.Modulos.Usuarios.Enums;
+using TapePora.Infraestructura.Persistence;
+
+namespace TapePora.Infraestructura.Semillas;
+
+/// <summary>Crea los usuarios iniciales solo cuando la tabla de usuarios está vacía.</summary>
+public class ServicioSemilla : IServicioSemilla
+{
+    private static readonly (string NombreUsuario, RolUsuario Rol)[] UsuariosIniciales =
+    {
+        ("lucia.fernandez", RolUsuario.OperadorCoe),
+        ("marcos.sosa", RolUsuario.Cuadrilla),
+        ("ramiro.ojeda", RolUsuario.Persona),
+        ("admin.tapepora", RolUsuario.Administrador),
+    };
+
+    private readonly AppDbContext _context;
+    private readonly IServicioClaves _claves;
+    private readonly IConfiguration _configuracion;
+
+    public ServicioSemilla(AppDbContext context, IServicioClaves claves, IConfiguration configuracion)
+    {
+        _context = context;
+        _claves = claves;
+        _configuracion = configuracion;
+    }
+
+    public async Task SembrarAsync(CancellationToken ct = default)
+    {
+        if (await _context.Usuarios.AnyAsync(ct))
+            return;
+
+        var claveHash = _claves.Hash(_configuracion["Semilla:Clave"] ?? "demo123");
+
+        var usuarios = UsuariosIniciales
+            .Select(usuario => new Usuario
+            {
+                NombreUsuario = usuario.NombreUsuario,
+                ClaveHash = claveHash,
+                Rol = usuario.Rol,
+            })
+            .ToList();
+
+        await _context.Usuarios.AddRangeAsync(usuarios, ct);
+        await _context.SaveChangesAsync(ct);
+    }
+}

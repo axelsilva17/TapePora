@@ -8,6 +8,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { Rol } from "../tipos/usuario";
+
 export type Seccion = {
   /** Texto visible en el menú, en la miga y en el título de página. */
   etiqueta: string;
@@ -19,6 +21,8 @@ export type Seccion = {
   descripcion: string;
   /** Texto de la barra de contexto de demostración para esta sección. */
   contextoDemostracion: string;
+  /** Roles autorizados a ver el item; si se omite, está disponible para todos. */
+  roles?: Rol[];
 };
 
 export const secciones: Seccion[] = [
@@ -30,6 +34,7 @@ export const secciones: Seccion[] = [
       "Central de coordinación de la respuesta ante temporales. Ve todo en un mapa y decide qué hacer.",
     contextoDemostracion:
       "Estado real · Etapa 14:37 · 3 cortes vigentes · 08 oct 2026",
+    roles: ["OperadorCoe", "Administrador"],
   },
   {
     etiqueta: "Reportes",
@@ -38,6 +43,7 @@ export const secciones: Seccion[] = [
     descripcion:
       "Reportes de calles con foto, clasificados por IA. El operador puede corregir la clasificación.",
     contextoDemostracion: "Estado real",
+    roles: ["OperadorCoe", "Administrador"],
   },
   {
     etiqueta: "Zonas cortadas",
@@ -46,6 +52,7 @@ export const secciones: Seccion[] = [
     descripcion:
       "Cortes definidos manualmente por el COE. Un corte permanece vigente hasta que el COE lo actualice o lo levante.",
     contextoDemostracion: "Estado real",
+    roles: ["OperadorCoe", "Administrador"],
   },
   {
     etiqueta: "Tareas y cuadrillas",
@@ -55,6 +62,7 @@ export const secciones: Seccion[] = [
       "El operador convierte un reporte en una tarea y se la asigna a una cuadrilla, que marca su avance.",
     contextoDemostracion:
       "Estado real · Etapa 14:42 · T-012 pasa a En camino · 08 oct 2026",
+    roles: ["OperadorCoe", "Administrador"],
   },
   {
     etiqueta: "Gestión de Usuarios",
@@ -63,6 +71,7 @@ export const secciones: Seccion[] = [
     descripcion:
       "Administración de operadores internos, roles y control de acceso al sistema del COE.",
     contextoDemostracion: "Estado real",
+    roles: ["Administrador"],
   },
   {
     etiqueta: "Simulador de tormenta",
@@ -70,7 +79,16 @@ export const secciones: Seccion[] = [
     icono: CloudRain,
     descripcion:
       "Carga reportes de prueba para mostrar el sistema funcionando aunque no esté lloviendo.",
-    contextoDemostracion: "Estado real",
+    contextoDemostracion: "Simulación · datos de prueba",
+    roles: ["Administrador"],
+  },
+  {
+    etiqueta: "Nuevo reporte",
+    ruta: "/nuevo-reporte",
+    icono: MapPin,
+    descripcion: "Carga de prueba de un reporte enviado por un vecino.",
+    contextoDemostracion: "Simulación · datos de prueba",
+    roles: ["Persona", "OperadorCoe", "Administrador"],
   },
 ];
 

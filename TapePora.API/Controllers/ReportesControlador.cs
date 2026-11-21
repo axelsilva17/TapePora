@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 
@@ -6,6 +7,7 @@ namespace TapePora.API.Controllers;
 
 [ApiController]
 [Route("api/reportes")]
+[Authorize]
 public class ReportesControlador : ControllerBase
 {
     private readonly IReportesServicio _reportesServicio;

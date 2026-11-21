@@ -1,5 +1,6 @@
 ﻿using TapePora.Aplicacion.Interfaces;
 using TapePora.Dominio.Modulos.Usuarios.Entities;
+using TapePora.Dominio.Modulos.Usuarios.Enums;
 
 namespace TapePora.Infraestructura.Repositorio.Usuarios;
 
@@ -11,8 +12,18 @@ public class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
     public Task<Usuario?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
         => Task.FromResult(_usuarios.FirstOrDefault(usuario => usuario.Id == id));
 
+    public Task<Usuario?> ObtenerPorNombreUsuarioAsync(string nombreUsuario, CancellationToken ct = default)
+    {
+        var buscado = nombreUsuario.Trim().ToLowerInvariant();
+        return Task.FromResult(_usuarios.FirstOrDefault(usuario =>
+            usuario.NombreUsuario.Trim().ToLowerInvariant() == buscado));
+    }
+
     public Task<IReadOnlyList<Usuario>> ObtenerTodosAsync(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<Usuario>>(_usuarios);
+
+    public Task<int> ContarPorRolAsync(RolUsuario rol, CancellationToken ct = default)
+        => Task.FromResult(_usuarios.Count(usuario => usuario.Rol == rol));
 
     public Task AgregarAsync(Usuario entidad, CancellationToken ct = default)
     {

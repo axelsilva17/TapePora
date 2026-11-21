@@ -1,4 +1,5 @@
 ﻿using TapePora.API.Extensions;
+using TapePora.Aplicacion.Interfaces;
 using TapePora.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,10 +19,17 @@ builder.Services.AddCors(opciones =>
     opciones.AddPolicy("OrigenUI", politica =>
         politica.WithOrigins(origenPermitidoUi)
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .AllowAnyMethod()
+            .AllowCredentials());
 });
 
 var app = builder.Build();
+
+using (var ambito = app.Services.CreateScope())
+{
+    var semilla = ambito.ServiceProvider.GetRequiredService<IServicioSemilla>();
+    await semilla.SembrarAsync();
+}
 
 app.UseSwagger();
 app.UseSwaggerUI();

@@ -1,8 +1,8 @@
 import type { Rol, Usuario } from "../tipos/usuario";
 
 /**
- * Catálogo de perfiles de la demostración.
- * No hay backend ni credenciales: cada perfil abre las pantallas de su rol.
+ * Catálogo de perfiles usado como texto de apoyo en la pantalla de ingreso.
+ * Las credenciales y los roles reales se validan en el servidor.
  */
 
 export const usuariosDemo: Usuario[] = [
@@ -35,4 +35,5 @@ export const descripcionPorRol: Record<Rol, string> = {
     "Vecino: avisa cómo está su calle y consulta el estado de las calles.",
   OperadorCoe: "Operadora del COE: ve todo en un mapa y decide qué hacer.",
   Cuadrilla: "Responsable de cuadrilla: ve su tarea y marca el avance.",
+  Administrador: "Administrador: gestiona usuarios y supervisa el sistema.",
 };

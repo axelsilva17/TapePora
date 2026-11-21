@@ -1,6 +1,10 @@
-﻿namespace TapePora.Aplicacion.Interfaces;
+﻿using TapePora.Aplicacion.Servicios.Usuarios.DTOs;
+using TapePora.Dominio.Modulos.Usuarios.Enums;
+
+namespace TapePora.Aplicacion.Interfaces;
 
 public interface IServicioAutenticacion
 {
-    // Pendiente de implementación (login con tres roles).
+    Task<UsuarioDto?> IniciarSesionAsync(LoginDto dto, RolUsuario rol, CancellationToken ct = default);
+    Task<UsuarioDto?> RegistrarPersonaAsync(RegistrarDto dto, CancellationToken ct = default);
 }

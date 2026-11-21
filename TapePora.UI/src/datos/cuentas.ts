@@ -37,7 +37,12 @@ export type ResultadoRegistro =
 /* ---------- Lectura y persistencia ---------- */
 
 function esRol(valor: unknown): valor is Usuario["rol"] {
-  return valor === "Persona" || valor === "OperadorCoe" || valor === "Cuadrilla";
+  return (
+    valor === "Persona" ||
+    valor === "OperadorCoe" ||
+    valor === "Cuadrilla" ||
+    valor === "Administrador"
+  );
 }
 
 /** Comprueba que un valor guardado tenga la forma de una cuenta completa. */

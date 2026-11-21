@@ -1,8 +1,10 @@
 ﻿using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using TapePora.API.Servicios;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Reportes;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas;
@@ -26,15 +28,17 @@ public static class ExtensionesServicios
         return servicios;
     }
 
-    /// <summary>
-    /// Configura autenticación y autorización con JWT (esquema Bearer). Solo validación:
-    /// la emisión de tokens todavía no está implementada.
-    /// </summary>
+    /// <summary>Configura la emisión y validación de JWT, leído desde la cookie de sesión.</summary>
     public static IServiceCollection AgregarAutenticacionJwt(this IServiceCollection servicios, IConfiguration configuracion)
     {
         var clave = configuracion["Jwt:Key"];
-        var emisor = configuracion["Jwt:Issuer"];
-        var audiencia = configuracion["Jwt:Audience"];
+
+        if (string.IsNullOrWhiteSpace(clave))
+            throw new InvalidOperationException("Falta la clave de firma JWT (Jwt:Key).");
+
+        var claveSimetrica = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave));
+
+        servicios.AddScoped<IServicioTokenJwt, ServicioTokenJwt>();
 
         servicios
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -43,21 +47,40 @@ public static class ExtensionesServicios
                 opciones.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = emisor,
+                    ValidIssuer = configuracion["Jwt:Issuer"],
                     ValidateAudience = true,
-                    ValidAudience = audiencia,
+                    ValidAudience = configuracion["Jwt:Audience"],
                     ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = claveSimetrica,
+                    RoleClaimType = System.Security.Claims.ClaimTypes.Role,
                     ClockSkew = TimeSpan.FromMinutes(1),
+                };
 
-                    // Sin clave configurada no se arma la clave simétrica: su constructor exige al menos un byte.
-                    ValidateIssuerSigningKey = !string.IsNullOrWhiteSpace(clave),
-                    IssuerSigningKey = string.IsNullOrWhiteSpace(clave)
-                        ? null
-                        : new SymmetricSecurityKey(Encoding.UTF8.GetBytes(clave))
+                opciones.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = contexto =>
+                    {
+                        if (string.IsNullOrEmpty(contexto.Token))
+                            contexto.Token = contexto.Request.Cookies["tapepora.token"];
+
+                        return Task.CompletedTask;
+                    },
                 };
             });
 
-        servicios.AddAuthorization();
+        servicios.AddAuthorization(opciones =>
+        {
+            opciones.AddPolicy("SoloAdministrador", politica =>
+                politica.RequireAuthenticatedUser().RequireRole("Administrador"));
+
+            opciones.AddPolicy("CoeOAdministrador", politica =>
+                politica.RequireAuthenticatedUser().RequireRole("OperadorCoe", "Administrador"));
+
+            opciones.FallbackPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+        });
 
         return servicios;
     }

@@ -1,11 +1,24 @@
 import { useLocation } from "react-router-dom";
 
+import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { obtenerSeccionPorRuta } from "../../navegacion/secciones";
 import estilos from "./Cabecera.module.css";
 
 export function Cabecera() {
   const { pathname } = useLocation();
+  const { usuario } = useAutenticacion();
   const seccionActual = obtenerSeccionPorRuta(pathname);
+
+  const etiquetaRol =
+    usuario?.rol === "Persona"
+      ? "Vecino"
+      : usuario?.rol === "Administrador"
+        ? "Administración"
+        : "COE";
+
+  const datosDePrueba =
+    seccionActual.ruta === "/simulador" ||
+    seccionActual.ruta === "/nuevo-reporte";
 
   return (
     <header className={estilos.cabecera}>
@@ -15,7 +28,7 @@ export function Cabecera() {
           <li className={estilos.separador} aria-hidden="true">
             /
           </li>
-          <li>COE</li>
+          <li>{etiquetaRol}</li>
           <li className={estilos.separador} aria-hidden="true">
             /
           </li>
@@ -27,7 +40,9 @@ export function Cabecera() {
         <span className={estilos.punto} aria-hidden="true">
           •
         </span>
-        <span className={estilos.pillTexto}>Estado real</span>
+        <span className={estilos.pillTexto}>
+          {datosDePrueba ? "Datos de prueba" : "Estado real"}
+        </span>
       </div>
     </header>
   );

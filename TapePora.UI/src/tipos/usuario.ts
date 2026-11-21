@@ -1,4 +1,4 @@
-﻿export type Rol = "Persona" | "OperadorCoe" | "Cuadrilla";
+﻿export type Rol = "Persona" | "OperadorCoe" | "Cuadrilla" | "Administrador";
 
 export interface Usuario {
   id: string;
@@ -12,8 +12,8 @@ export interface Usuario {
   /** Apellido del usuario. Solo lo usan las cuentas registradas por vecinos. */
   apellido?: string;
   /**
-   * Contraseña de la demostración.
-   * No forma parte de la sesión pública: solo vive en el catálogo de cuentas.
+   * Campo heredado del catálogo local.
+   * Nunca forma parte de la sesión pública ni llega al servidor.
    */
   contrasena?: string;
 }

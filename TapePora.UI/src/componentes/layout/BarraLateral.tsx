@@ -16,11 +16,12 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
   const { usuario, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
-  /** Con el rol vecino solo se listan los reportes; el resto son del COE. */
-  const seccionesVisibles =
-    usuario?.rol === "Persona"
-      ? secciones.filter((seccion) => seccion.ruta === "/reportes")
-      : secciones;
+  /** Las secciones con roles restringidos solo se muestran a esos roles. */
+  const seccionesVisibles = secciones.filter(
+    (seccion) =>
+      !seccion.roles ||
+      (usuario !== undefined && seccion.roles.includes(usuario.rol)),
+  );
 
   const salir = () => {
     cerrarSesion();

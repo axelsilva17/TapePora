@@ -1,4 +1,16 @@
-﻿import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+﻿import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  aUsuarioPublico,
+  cerrarSesionApi,
+  obtenerSesionApi,
+} from "../api/autenticacion";
 import type { Usuario } from "../tipos/usuario";
 
 interface ValorContexto {
@@ -9,7 +21,7 @@ interface ValorContexto {
 
 const Contexto = createContext<ValorContexto | null>(null);
 
-/** Clave de la sesión dentro de `sessionStorage`. */
+/** Clave de la sesión dentro de `sessionStorage`. Nunca guarda tokens. */
 const CLAVE_SESION = "tapepora.sesion";
 
 /** Comprueba que el valor guardado tenga la forma de un `Usuario`. */
@@ -25,7 +37,8 @@ function esUsuario(valor: unknown): valor is Usuario {
     typeof candidato.detalle === "string" &&
     (candidato.rol === "Persona" ||
       candidato.rol === "OperadorCoe" ||
-      candidato.rol === "Cuadrilla")
+      candidato.rol === "Cuadrilla" ||
+      candidato.rol === "Administrador")
   );
 }
 
@@ -47,7 +60,7 @@ function guardarSesion(usuario: Usuario): void {
   try {
     window.sessionStorage.setItem(CLAVE_SESION, JSON.stringify(usuario));
   } catch {
-    // La demostración sigue activa en memoria aunque no se pueda persistir.
+    // La sesión sigue activa en memoria aunque no se pueda persistir.
   }
 }
 
@@ -63,6 +76,28 @@ function borrarSesion(): void {
 export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(leerSesion);
 
+  // La cookie httpOnly es la fuente de verdad: al cargar se refresca el usuario público.
+  useEffect(() => {
+    let activo = true;
+
+    obtenerSesionApi()
+      .then((respuesta) => {
+        if (!activo) return;
+        const actualizado = aUsuarioPublico(respuesta);
+        guardarSesion(actualizado);
+        setUsuario(actualizado);
+      })
+      .catch(() => {
+        if (!activo) return;
+        borrarSesion();
+        setUsuario(null);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   const valor = useMemo<ValorContexto>(
     () => ({
       usuario,
@@ -71,6 +106,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
         setUsuario(nuevoUsuario);
       },
       cerrarSesion: () => {
+        void cerrarSesionApi().catch(() => undefined);
         borrarSesion();
         setUsuario(null);
       },

@@ -3,9 +3,8 @@ import { Outlet } from "react-router-dom";
 import { AppShell } from "./AppShell";
 
 /**
- * El simulador es la pantalla de inicio del vecino y una sección del COE.
- * El COE lo ve dentro del shell con su menú; el vecino, dentro del mismo shell
- * con su menú de navegación (Reportes para realizar reportes, Mi perfil, ...).
+ * Layout de las pantallas de demostración: el simulador de tormenta,
+ * disponible solo para la administración, y el formulario de nuevo reporte.
  */
 export function MarcoSimulador() {
   return <AppShell />;

@@ -8,6 +8,8 @@ using TapePora.Infraestructura.Repositorio.Reportes;
 using TapePora.Infraestructura.Repositorio.TareasCuadrillas;
 using TapePora.Infraestructura.Repositorio.Usuarios;
 using TapePora.Infraestructura.Repositorio.ZonasCortadas;
+using TapePora.Infraestructura.Seguridad;
+using TapePora.Infraestructura.Semillas;
 
 namespace TapePora.Infraestructura;
 
@@ -44,15 +46,16 @@ public static class InyeccionDependencias
         return servicios;
     }
 
-    /// <summary>Registra el repositorio falso de cada módulo (singleton, para conservar los datos en memoria).</summary>
+    /// <summary>Registra los repositorios de EF Core y los repositorios en memoria que aún no tienen persistencia.</summary>
     private static IServiceCollection AgregarRepositoriosEnMemoria(this IServiceCollection servicios)
     {
-        // tu repo local conectado a SQL Server
         servicios.AddScoped<IRepositorioReportes, RepositorioReportes>();
+        servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
         servicios.AddSingleton<IRepositorioZonasCortadas, RepositorioZonasCortadasEnMemoria>();
         servicios.AddSingleton<IRepositorioTareas, RepositorioTareasEnMemoria>();
         servicios.AddSingleton<IRepositorioCuadrillas, RepositorioCuadrillasEnMemoria>();
-        servicios.AddSingleton<IRepositorioUsuarios, RepositorioUsuariosEnMemoria>();
+        servicios.AddScoped<IServicioClaves, ServicioClaves>();
+        servicios.AddScoped<IServicioSemilla, ServicioSemilla>();
 
         return servicios;
     }
