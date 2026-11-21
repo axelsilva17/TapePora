@@ -103,7 +103,7 @@ export function MisReportes() {
               <Link to="/nuevo-reporte" className={estilos.accion}>
                 Crear tarea
               </Link>
-              <Link to={`/reportes/mis#${reporte.id}`} className={estilos.accion}>
+              <Link to={`/reportes/${reporte.id}`} className={estilos.accion}>
                 Ver detalle
               </Link>
             </div>

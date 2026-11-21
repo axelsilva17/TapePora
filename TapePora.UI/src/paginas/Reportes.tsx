@@ -205,8 +205,8 @@ export function Reportes() {
                       <td className={estilos.acciones}>
                         <Link
                           className={estilos.accion}
-                          to={`/reportes/${reporte.id}/revisar`}
-                          aria-label={`Ver reporte ${reporte.id}`}
+                          to={`/reportes/${reporte.id}`}
+                          aria-label={`Ver detalle del reporte ${reporte.id}`}
                         >
                           Ver
                         </Link>

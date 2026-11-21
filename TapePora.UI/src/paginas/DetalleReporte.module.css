@@ -1,0 +1,87 @@
+/* ---------- Layout ---------- */
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+/* ---------- Fichas ---------- */
+
+.fichaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-24);
+  align-items: flex-start;
+}
+
+.fichaItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  min-width: 140px;
+  flex: 1;
+}
+
+.fichaLabel {
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.fichaValor {
+  font-size: var(--tipografia-14);
+  font-weight: var(--peso-semibold);
+  color: var(--color-texto-principal);
+}
+
+.valor {
+  margin: 0;
+  font-size: var(--tipografia-14);
+  font-weight: var(--peso-semibold);
+  color: var(--color-texto-principal);
+}
+
+/* ---------- Ubicación y comentario ---------- */
+
+.ubicacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.comentario {
+  margin: var(--espacio-12) 0 0;
+  font-size: var(--tipografia-14);
+  color: var(--color-texto-principal);
+  line-height: 1.5;
+}
+
+/* ---------- Acciones ---------- */
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-10);
+  flex-wrap: wrap;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 520px) {
+  .fichaRow {
+    flex-direction: column;
+    gap: var(--espacio-12);
+  }
+
+  .acciones {
+    flex-direction: column;
+  }
+}

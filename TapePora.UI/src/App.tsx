@@ -13,6 +13,7 @@ import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
 import { Mapa } from "./paginas/Mapa";
 import { MapaInvitado } from "./paginas/MapaInvitado";
+import { DetalleReporte } from "./paginas/DetalleReporte";
 import { MisReportes } from "./paginas/MisReportes";
 import { Reportes } from "./paginas/Reportes";
 import { RevisarReporte } from "./paginas/RevisarReporte";
@@ -45,6 +46,12 @@ export function App() {
           <Route element={<RutaProtegida roles={["Persona", "OperadorCoe", "Administrador"]} />}>
             <Route element={<MarcoSimulador />}>
               <Route path="/nuevo-reporte" element={<NuevoReporte />} />
+            </Route>
+          </Route>
+
+          <Route element={<RutaProtegida roles={["Persona", "OperadorCoe", "Administrador"]} />}>
+            <Route element={<AppShell />}>
+              <Route path="/reportes/:id" element={<DetalleReporte />} />
             </Route>
           </Route>
 
