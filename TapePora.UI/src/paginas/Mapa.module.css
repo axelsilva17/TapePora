@@ -65,3 +65,57 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); /* contorno gris finito para que el borde blanco se note */
   flex-shrink: 0; /* que no se achique si el texto es largo */
 }
+/* Buscador de direcciones: la caja de texto y el botón, uno al lado del otro */
+.buscador {
+  display: flex; /* pongo los hijos (caja y botón) en fila */
+  gap: 8px; /* espacio entre la caja y el botón */
+}
+
+/* La caja donde escribo la dirección */
+.cajaBusqueda {
+  flex: 1; /* que ocupe todo el espacio que sobra (el botón queda de su tamaño) */
+  padding: 10px 14px; /* espacio interno: 10px arriba/abajo, 14px a los costados */
+  border: 1px solid var(--color-borde); /* borde finito con el color de bordes del proyecto */
+  border-radius: var(
+    --radio-item
+  ); /* esquinas redondeadas como el resto del sistema */
+  font-size: 14px;
+  background: var(--color-superficie); /* fondo blanco */
+  color: var(--color-texto-principal);
+}
+
+/* Cuando hago clic en la caja (está "enfocada"), le cambio el borde para que se note */
+.cajaBusqueda:focus {
+  outline: none; /* saco el contorno azul que pone el navegador por defecto */
+  border-color: var(
+    --color-primario
+  ); /* y en su lugar pinto el borde con el verde del proyecto */
+}
+
+/* El botón "Buscar" */
+.botonBuscar {
+  padding: 10px 18px;
+  border: none; /* sin borde */
+  border-radius: var(--radio-item);
+  background: var(--color-primario); /* fondo verde del proyecto */
+  color: var(--primitiva-blanco); /* letra blanca */
+  font-size: 14px;
+  font-weight: var(--peso-semibold); /* semi-negrita */
+  cursor: pointer; /* al pasar el mouse aparece la "manito" */
+}
+
+/* Cuando paso el mouse por encima del botón, lo oscurezco un poco */
+.botonBuscar:hover {
+  filter: brightness(
+    0.9
+  ); /* 0.9 = 90% del brillo, o sea un poquito más oscuro */
+}
+
+/* El mensaje de aviso ("Buscando...", "No encontré esa dirección", etc.) */
+.mensajeBusqueda {
+  margin: 0; /* saco el margen que el <p> trae por defecto */
+  font-size: 13px;
+  color: var(
+    --color-texto-secundario
+  ); /* gris verdoso, para que no compita con el mapa */
+}
