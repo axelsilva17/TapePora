@@ -20,7 +20,7 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
   const seccionesVisibles = secciones.filter(
     (seccion) =>
       !seccion.roles ||
-      (usuario !== undefined && seccion.roles.includes(usuario.rol)),
+      (usuario != null && seccion.roles.includes(usuario.rol)),
   );
 
   const salir = () => {
