@@ -22,17 +22,9 @@
   color: var(--color-texto-principal);
 }
 
+/* Contenedor del mapa. Antes centraba una imagen fija (con display: flex y justify-content: center).
+   Ahora adentro va el mapa real, que necesita TODO el ancho: si lo centro con flex, queda angosto */
 .contenedorMapa {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  flex: 1;
-}
-
-.imagenMapa {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radio-item);
-  border: 1px solid var(--color-borde);
-  background-color: var(--color-superficie);
+  width: 100%; /* que ocupe todo el ancho de la página */
+  flex: 1; /* esto ya estaba: que ocupe el alto que sobra debajo del encabezado */
 }

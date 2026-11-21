@@ -2,6 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Boton } from "../componentes/ui";
+// traigo el mapa de verdad (el mismo que ve el COE) para mostrárselo también al invitado
+import { Mapa } from "./Mapa";
 import estilos from "./MapaInvitado.module.css";
 
 export function MapaInvitado() {
@@ -21,11 +23,8 @@ export function MapaInvitado() {
       </header>
 
       <div className={estilos.contenedorMapa}>
-        <img
-          src="/recursos/figma/mapa-gestion.png"
-          alt="Mapa de gestión"
-          className={estilos.imagenMapa}
-        />
+        {/* Antes acá había una imagen fija del diseño. Ahora muestro el mapa real */}
+        <Mapa />
       </div>
     </div>
   );
