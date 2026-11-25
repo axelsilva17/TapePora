@@ -8,6 +8,9 @@ import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./NuevoReporte.module.css";
 
+// traigo la función que guarda el reporte en NUESTRO backend (api/reportes.ts)
+import { crearReporte } from "../api/reportes";
+
 // traigo lo de react-leaflet para poner un mapa chico donde el vecino marca el lugar del reporte.
 // Es lo mismo que usé en Mapa.tsx: MapContainer (el mapa), TileLayer (las imágenes de OpenStreetMap),
 // CircleMarker (el punto) y useMapEvents (para escuchar el clic)
@@ -75,6 +78,8 @@ export function NuevoReporte() {
   const [ubicacion, setUbicacion] = useState("");
   const [comentario, setComentario] = useState("");
   const [enviado, setEnviado] = useState(false);
+  // mensaje de error al enviar ("" = sin error)
+  const [errorEnvio, setErrorEnvio] = useState("");
   // el punto que eligió el vecino en el mapa: [latitud, longitud], o null si todavía no tocó nada.
   // Lo necesito acá (en la página) porque después lo mando al backend junto con la foto y el comentario
   const [punto, setPunto] = useState<[number, number] | null>(null);
@@ -126,12 +131,39 @@ export function NuevoReporte() {
     );
   };
 
-  const handleEnviar = () => {
+  // "Enviar reporte": ahora manda el reporte de verdad al backend (antes era un setTimeout de mentira).
+  // async porque espero (await) la respuesta del servidor, como un async Task en C#
+  const handleEnviar = async () => {
+    // sin punto no puedo guardar: el backend necesita la latitud y longitud
+    if (punto === null) {
+      setErrorEnvio("Marcá el lugar en el mapa o usá el GPS antes de enviar.");
+      return;
+    }
+
+    // limpio el error anterior (si había) y muestro "Cargando..."
+    setErrorEnvio("");
     setCargando(true);
-    setTimeout(() => {
-      setCargando(false);
+
+    // try/catch igual que en C#: si el servidor falla, no se rompe la página
+    try {
+      // llamo a mi función de api/reportes.ts (hace POST /api/reportes)
+      await crearReporte({
+        descripcion: comentario, // el comentario del vecino (puede ir vacío)
+        fotoUrl: null, // la foto la subimos más adelante
+        lat: punto[0], // punto[0] = latitud
+        lng: punto[1], // punto[1] = longitud
+      });
+
+      // si llegué acá, se guardó bien: muestro la pantalla de "Reporte enviado"
       setEnviado(true);
-    }, 1500);
+    } catch {
+      // el servidor respondió con error o no hay conexión
+      setErrorEnvio("No se pudo enviar el reporte. Probá de nuevo en un rato.");
+    } finally {
+      // finally = se ejecuta SIEMPRE, haya salido bien o mal (igual que en C#).
+      // Saco el "Cargando..." en los dos casos
+      setCargando(false);
+    }
   };
 
   const handleNuevoReporte = () => {
@@ -343,6 +375,9 @@ export function NuevoReporte() {
           />
           <small className={estilos.smallText}>Máximo 200 caracteres</small>
         </div>
+
+        {/* si hubo un error al enviar (o falta el punto), lo muestro arriba de los botones en rojo */}
+        {errorEnvio && <p className={estilos.errorEnvio}>{errorEnvio}</p>}
 
         {/* Actions */}
         <div className={estilos.actions}>

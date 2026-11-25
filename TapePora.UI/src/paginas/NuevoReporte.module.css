@@ -264,3 +264,9 @@
   border: 1px solid var(--color-borde); /* borde finito para que se note dónde termina */
   cursor: crosshair; /* el cursor se vuelve una "cruz" para que se entienda que hay que tocar */
 }
+/* Mensaje de error al enviar el reporte (ej: "Marcá el lugar en el mapa...") */
+.errorEnvio {
+  margin: 0; /* saco el margen que trae el <p> por defecto */
+  font-size: 13px; /* letra un poco más chica */
+  color: var(--color-peligro); /* rojo del proyecto (está en tokens.css) */
+}
