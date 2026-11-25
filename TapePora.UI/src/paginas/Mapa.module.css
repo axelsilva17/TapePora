@@ -119,3 +119,12 @@
     --color-texto-secundario
   ); /* gris verdoso, para que no compita con el mapa */
 }
+/* Foto del reporte dentro del popup del mapa */
+.fotoPopup {
+  display: block; /* que ocupe su propia línea, arriba de la dirección */
+  width: 200px; /* ancho fijo para que el popup no quede gigante */
+  height: 130px; /* alto fijo */
+  object-fit: cover; /* recorta la foto para que llene el cuadro sin deformarse */
+  border-radius: 6px; /* esquinas redondeadas */
+  margin-bottom: 6px; /* espacio entre la foto y la dirección */
+}

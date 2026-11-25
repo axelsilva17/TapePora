@@ -10,12 +10,15 @@ namespace TapePora.API.Controllers;
 [Authorize]
 public class ReportesControlador : ControllerBase
 {
-    private readonly IReportesServicio _reportesServicio;
+       private readonly IReportesServicio _reportesServicio;
+    // el "entorno" del servidor: lo uso para saber dónde está la carpeta wwwroot (para guardar fotos)
+    private readonly IWebHostEnvironment _entorno;
 
-    // 1. Inyectamos servicio de reportes
-    public ReportesControlador(IReportesServicio reportesServicio)
+    // 1. Inyectamos servicio de reportes y el entorno (inyección de dependencias, como en el Bloque 2)
+    public ReportesControlador(IReportesServicio reportesServicio, IWebHostEnvironment entorno)
     {
         _reportesServicio = reportesServicio;
+        _entorno = entorno;
     }
 
     /// <summary>Obtiene todos los reportes cargados en el sistema.</summary>
@@ -34,5 +37,47 @@ public class ReportesControlador : ControllerBase
     {
         var creado = await _reportesServicio.CrearAsync(dto, ct);
         return CreatedAtAction(nameof(ObtenerTodos), new { id = creado.Id }, creado);
+    }
+
+        /// <summary>Sube la foto de un reporte y devuelve la dirección donde quedó guardada.</summary>
+    // POST /api/reportes/foto: el front manda el archivo y yo le devuelvo { url: "/fotos/abc.jpg" }
+    [HttpPost("foto")]
+    public async Task<ActionResult> SubirFoto(IFormFile foto, CancellationToken ct)
+    {
+        // IFormFile = el archivo que llega desde el formulario (como un "File" que subió el usuario)
+
+        // 1) validaciones, como hacía con Data Annotations en el Bloque 2: si algo está mal → BadRequest (400)
+        if (foto == null || foto.Length == 0)
+            return BadRequest("No llegó ninguna foto.");
+
+        // máximo 5 MB (5 * 1024 * 1024 bytes): una foto de celular comprimida pesa mucho menos
+        if (foto.Length > 5 * 1024 * 1024)
+            return BadRequest("La foto es muy pesada (máximo 5 MB).");
+
+        // solo acepto imágenes: miro la extensión del archivo (.jpg, .png...) en minúscula
+        var extensionesPermitidas = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+        var extension = Path.GetExtension(foto.FileName).ToLowerInvariant();
+        if (!extensionesPermitidas.Contains(extension))
+            return BadRequest("Solo se aceptan fotos .jpg, .png o .webp.");
+
+        // 2) le pongo un nombre ÚNICO con un Guid, así dos fotos con el mismo nombre no se pisan
+        var nombreArchivo = $"{Guid.NewGuid()}{extension}";
+
+        // 3) armo la ruta: .../TapePora.API/wwwroot/fotos/<nombre>
+        // WebRootPath = la ruta de la carpeta wwwroot en la compu
+        var carpeta = Path.Combine(_entorno.WebRootPath, "fotos");
+        Directory.CreateDirectory(carpeta); // por si la carpeta no existe (si ya existe, no hace nada)
+        var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
+
+        // 4) creo el archivo y copio la foto adentro.
+        // "await using" = cuando termino, cierra el archivo solo (como un using con IDisposable en C#).
+        // Escribo System.IO.File porque "File" solo choca con un método del controller que se llama igual
+        await using (var archivo = System.IO.File.Create(rutaCompleta))
+        {
+            await foto.CopyToAsync(archivo, ct);
+        }
+
+        // 5) devuelvo la dirección para verla: wwwroot/fotos/abc.jpg se ve en /fotos/abc.jpg
+        return Ok(new { url = $"/fotos/{nombreArchivo}" });
     }
 }

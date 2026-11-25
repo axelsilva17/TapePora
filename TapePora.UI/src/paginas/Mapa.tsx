@@ -306,6 +306,15 @@ export function Mapa() {
                 >
                   {/* la ventanita al hacer clic en el punto */}
                   <Popup>
+                    {/* la foto del reporte, solo si tiene (fotoUrl ej: "/fotos/abc.jpg").
+                        alt = texto que se lee si la imagen no carga (y para lectores de pantalla) */}
+                    {reporte.fotoUrl && (
+                      <img
+                        src={reporte.fotoUrl}
+                        alt="Foto del reporte"
+                        className={estilos.fotoPopup}
+                      />
+                    )}
                     {/* la dirección, o "Sin dirección" si el vecino solo marcó el punto */}
                     <strong>{reporte.direccion ?? "Sin dirección"}</strong>
                     <br />

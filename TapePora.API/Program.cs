@@ -34,6 +34,10 @@ using (var ambito = app.Services.CreateScope())
 app.UseSwagger();
 app.UseSwaggerUI();
 
+// deja ver desde el navegador los archivos de la carpeta wwwroot (ej: las fotos de los reportes).
+// Una foto guardada en wwwroot/fotos/abc.jpg se ve en http://localhost:5000/fotos/abc.jpg
+app.UseStaticFiles();
+
 app.UseCors("OrigenUI");
 
 app.UseAuthentication();

@@ -39,3 +39,29 @@ export function crearReporte(datos: CrearReporte): Promise<Reporte> {
 export function obtenerReportes(): Promise<Reporte[]> {
   return obtener<Reporte[]>("/reportes");
 }
+
+// Sube la foto del reporte al backend (POST /api/reportes/foto) y devuelve la dirección donde quedó.
+// File = el archivo que eligió el vecino en el <input type="file">
+export async function subirFoto(foto: File): Promise<string> {
+  // FormData = un "formulario" armado en código: así se mandan ARCHIVOS (no se puede como JSON)
+  const formulario = new FormData();
+  // "foto" tiene que llamarse igual que el parámetro del controller: SubirFoto(IFormFile foto, ...)
+  formulario.append("foto", foto);
+
+  // fetch directo (no "enviar") porque enviar manda JSON y acá mando un archivo.
+  // credentials: "include" = mando la sesión del usuario (el endpoint pide estar logueado)
+  const respuesta = await fetch("/api/reportes/foto", {
+    method: "POST",
+    body: formulario, // ojo: NO pongo "Content-Type", el navegador lo arma solo para FormData
+    credentials: "include",
+  });
+
+  // si el backend respondió BadRequest (foto muy pesada, formato raro...) corto con error
+  if (!respuesta.ok) {
+    throw new Error(`No se pudo subir la foto: ${respuesta.status}`);
+  }
+
+  // el backend devuelve { url: "/fotos/abc.jpg" }: me quedo solo con la url
+  const datos: { url: string } = await respuesta.json();
+  return datos.url;
+}

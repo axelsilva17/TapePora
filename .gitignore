@@ -30,3 +30,7 @@ odd/
 
 # Herramientas de diseno locales (no se publican)
 design/
+
+# Fotos que suben los vecinos al probar: no van al repositorio (solo la carpeta, con su .gitkeep)
+TapePora.API/wwwroot/fotos/*
+!TapePora.API/wwwroot/fotos/.gitkeep

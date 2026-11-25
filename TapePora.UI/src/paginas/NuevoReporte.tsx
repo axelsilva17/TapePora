@@ -9,7 +9,7 @@ import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./NuevoReporte.module.css";
 
 // traigo la función que guarda el reporte en NUESTRO backend (api/reportes.ts)
-import { crearReporte } from "../api/reportes";
+import { crearReporte, subirFoto } from "../api/reportes";
 
 // traigo lo de react-leaflet para poner un mapa chico donde el vecino marca el lugar del reporte.
 // Es lo mismo que usé en Mapa.tsx: MapContainer (el mapa), TileLayer (las imágenes de OpenStreetMap),
@@ -75,6 +75,9 @@ export function NuevoReporte() {
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(false);
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+  // el archivo de la foto que eligió el vecino (photoSrc es solo la vista previa para mostrarla).
+  // File = un archivo del navegador; null = todavía no eligió ninguna
+  const [archivoFoto, setArchivoFoto] = useState<File | null>(null);
   const [ubicacion, setUbicacion] = useState("");
   const [comentario, setComentario] = useState("");
   const [enviado, setEnviado] = useState(false);
@@ -100,6 +103,8 @@ export function NuevoReporte() {
     if (file) {
       const url = URL.createObjectURL(file);
       setPhotoSrc(url);
+      // además de la vista previa, guardo el ARCHIVO para poder subirlo al enviar
+      setArchivoFoto(file);
     }
   };
 
@@ -146,10 +151,17 @@ export function NuevoReporte() {
 
     // try/catch igual que en C#: si el servidor falla, no se rompe la página
     try {
-      // llamo a mi función de api/reportes.ts (hace POST /api/reportes)
+      // 1) si el vecino eligió una foto, primero la subo y me quedo con su dirección ("/fotos/abc.jpg").
+      //    Si no eligió ninguna, fotoUrl queda en null (la foto es opcional)
+      let fotoUrl: string | null = null;
+      if (archivoFoto !== null) {
+        fotoUrl = await subirFoto(archivoFoto);
+      }
+
+      // 2) después creo el reporte, ahora con la dirección de la foto (POST /api/reportes)
       await crearReporte({
         descripcion: comentario, // el comentario del vecino (puede ir vacío)
-        fotoUrl: null, // la foto la subimos más adelante
+        fotoUrl: fotoUrl, // la dirección de la foto que subí recién (o null si no hay foto)
         lat: punto[0], // punto[0] = latitud
         lng: punto[1], // punto[1] = longitud
       });
@@ -169,6 +181,7 @@ export function NuevoReporte() {
   const handleNuevoReporte = () => {
     setEnviado(false);
     setPhotoSrc(null);
+    setArchivoFoto(null); // también borro el archivo de la foto anterior
     setUbicacion("");
     setComentario("");
   };
