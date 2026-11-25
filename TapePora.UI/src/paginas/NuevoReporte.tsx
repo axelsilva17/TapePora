@@ -1,23 +1,67 @@
-import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Send, MapPin, Camera, X } from 'lucide-react';
+import { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { Send, MapPin, Camera, X } from "lucide-react";
 
-import { EncabezadoPagina } from '../componentes/layout/EncabezadoPagina';
-import { UltimaActualizacion, Boton, BannerInfo } from '../componentes/ui';
-import { useAutenticacion } from '../contexto/ContextoAutenticacion';
-import { useCargaSimulada } from '../hooks/useCargaSimulada';
-import estilos from './NuevoReporte.module.css';
+import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
+import { UltimaActualizacion, Boton, BannerInfo } from "../componentes/ui";
+import { useAutenticacion } from "../contexto/ContextoAutenticacion";
+import { useCargaSimulada } from "../hooks/useCargaSimulada";
+import estilos from "./NuevoReporte.module.css";
+
+// traigo lo de react-leaflet para poner un mapa chico donde el vecino marca el lugar del reporte.
+// Es lo mismo que usé en Mapa.tsx: MapContainer (el mapa), TileLayer (las imágenes de OpenStreetMap),
+// CircleMarker (el punto) y useMapEvents (para escuchar el clic)
+import {
+  CircleMarker,
+  MapContainer,
+  TileLayer,
+  useMapEvents,
+} from "react-leaflet";
 
 const TIEMPO_CARGA = 400;
+
+// Centro de Corrientes: es donde arranca el mapa chico si todavía no hay punto elegido
+const CENTRO_CORRIENTES: [number, number] = [-27.4692, -58.8306];
+
+// componente que escucha el clic en el mapa chico y le AVISA a la página dónde tocó el vecino.
+// alElegir = una función que me pasa la página (como un Action<double, double> en C#).
+// (lat: number, lng: number) => void = "función que recibe dos números y no devuelve nada"
+function ElegirPunto({
+  alElegir,
+}: {
+  alElegir: (lat: number, lng: number) => void;
+}) {
+  useMapEvents({
+    // cuando el vecino toca el mapa...
+    click(evento) {
+      // ...llamo a la función que me pasaron, con la latitud y longitud del toque
+      alElegir(evento.latlng.lat, evento.latlng.lng);
+    },
+  });
+
+  // no dibuja nada, solo escucha (el punto lo dibuja la página)
+  return null;
+}
 
 export function NuevoReporte() {
   const { usuario } = useAutenticacion();
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(false);
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
-  const [ubicacion, setUbicacion] = useState('');
-  const [comentario, setComentario] = useState('');
+  const [ubicacion, setUbicacion] = useState("");
+  const [comentario, setComentario] = useState("");
   const [enviado, setEnviado] = useState(false);
+  // el punto que eligió el vecino en el mapa: [latitud, longitud], o null si todavía no tocó nada.
+  // Lo necesito acá (en la página) porque después lo mando al backend junto con la foto y el comentario
+  const [punto, setPunto] = useState<[number, number] | null>(null);
+
+  // función que le paso a ElegirPunto: se ejecuta cuando el vecino toca el mapa
+  const elegirPunto = (lat: number, lng: number) => {
+    // guardo el punto (así se dibuja el pin y lo tengo para enviar)
+    setPunto([lat, lng]);
+    // y muestro las coordenadas en la caja de ubicación, redondeadas a 5 decimales
+    setUbicacion(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const cargandoPagina = useCargaSimulada(TIEMPO_CARGA);
@@ -31,7 +75,7 @@ export function NuevoReporte() {
   };
 
   const handleUsarGps = () => {
-    setUbicacion('Av. Independencia 1200, Corrientes');
+    setUbicacion("Av. Independencia 1200, Corrientes");
   };
 
   const handleEnviar = () => {
@@ -45,8 +89,8 @@ export function NuevoReporte() {
   const handleNuevoReporte = () => {
     setEnviado(false);
     setPhotoSrc(null);
-    setUbicacion('');
-    setComentario('');
+    setUbicacion("");
+    setComentario("");
   };
 
   if (cargando) {
@@ -56,7 +100,7 @@ export function NuevoReporte() {
           titulo="Nuevo reporte"
           descripcion="Crea un reporte nuevo con foto, ubicación y comentario"
         />
-        <p style={{ color: 'var(--color-texto-secundario)' }}>Cargando...</p>
+        <p style={{ color: "var(--color-texto-secundario)" }}>Cargando...</p>
       </div>
     );
   }
@@ -66,31 +110,35 @@ export function NuevoReporte() {
       <div className={estilos.columna}>
         <div className={estilos.successState}>
           <div className={estilos.successIcon}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="32" height="32">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              width="32"
+              height="32"
+            >
               <polyline points="20 6 9 17 4 10"></polyline>
             </svg>
           </div>
           <h1 className={estilos.successTitle}>Reporte enviado</h1>
           <p className={estilos.successText}>
-            Estamos clasificándolo con IA. Recibirás la clasificación en unos minutos.
+            Estamos clasificándolo con IA. Recibirás la clasificación en unos
+            minutos.
           </p>
           <div className={estilos.btnGroup}>
-            <Boton
-              icono={<Send size={14} />}
-              onClick={handleNuevoReporte}
-            >
+            <Boton icono={<Send size={14} />} onClick={handleNuevoReporte}>
               Nuevo reporte
             </Boton>
-            <Boton
-              variante="secundario"
-              to="/mi-perfil"
-            >
+            <Boton variante="secundario" to="/mi-perfil">
               Ver mi perfil
             </Boton>
           </div>
         </div>
         <BannerInfo titulo="Información orientativa, no de emergencia">
-          La información es reportada por vecinos y clasificada por una inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
+          La información es reportada por vecinos y clasificada por una
+          inteligencia artificial que puede equivocarse. TapePorãApp no
+          reemplaza a Defensa Civil ni a los servicios de emergencia.
         </BannerInfo>
       </div>
     );
@@ -107,32 +155,49 @@ export function NuevoReporte() {
       <div className={estilos.card}>
         {/* Alert */}
         <div className={estilos.alert}>
-          <svg className={estilos.alertIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/>
-            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          <svg
+            className={estilos.alertIcon}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
           <p className={estilos.alertText}>
-            <strong>No te pongas en riesgo para sacar la foto.</strong> Tu seguridad es lo primero.
+            <strong>No te pongas en riesgo para sacar la foto.</strong> Tu
+            seguridad es lo primero.
           </p>
         </div>
 
         {/* Photo Area */}
         <div className={estilos.photoArea}>
-          <label htmlFor="foto" className={estilos.fieldLabel}>Foto del reporte</label>
+          <label htmlFor="foto" className={estilos.fieldLabel}>
+            Foto del reporte
+          </label>
           <div
-            className={`${estilos.photoPreview} ${photoSrc ? estilos.photoPreviewHasImage : ''}`}
+            className={`${estilos.photoPreview} ${photoSrc ? estilos.photoPreviewHasImage : ""}`}
             onClick={() => fileInputRef.current?.click()}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+            onKeyDown={(e) =>
+              e.key === "Enter" && fileInputRef.current?.click()
+            }
           >
             {photoSrc ? (
-              <img src={photoSrc} alt="Vista previa de la foto" className={estilos.previewImg} />
+              <img
+                src={photoSrc}
+                alt="Vista previa de la foto"
+                className={estilos.previewImg}
+              />
             ) : (
               <>
                 <Camera className={estilos.photoIcon} size={32} />
-                <span className={estilos.placeholder}>Haz clic o toca para sacar / elegir foto</span>
+                <span className={estilos.placeholder}>
+                  Haz clic o toca para sacar / elegir foto
+                </span>
               </>
             )}
           </div>
@@ -143,14 +208,16 @@ export function NuevoReporte() {
             accept="image/*"
             capture="environment"
             onChange={handlePhotoChange}
-            style={{ display: 'none' }}
+            style={{ display: "none" }}
           />
-          <small className={estilos.smallText}>Se comprime automáticamente para enviarse rápido</small>
+          <small className={estilos.smallText}>
+            Se comprime automáticamente para enviarse rápido
+          </small>
         </div>
 
         {/* GPS Location */}
         <div className={estilos.gpsRow}>
-          <div className={estilos.field} style={{ flex: '0 0 auto' }}>
+          <div className={estilos.field} style={{ flex: "0 0 auto" }}>
             <Boton
               variante="secundario"
               icono={<MapPin size={14} />}
@@ -171,15 +238,49 @@ export function NuevoReporte() {
           </div>
         </div>
 
-        {/* Map preview placeholder */}
-        <div className={estilos.mapThumb}>
-          <MapPin size={24} />
-          <span>Mapa ilustrativo · ajustar pin</span>
+        {/* Mapa chico de verdad (antes acá había un cartel "Mapa ilustrativo").
+            El vecino toca el mapa para marcar dónde está la calle inundada */}
+        <div className={estilos.field}>
+          <span className={estilos.fieldLabel}>
+            Tocá el mapa para marcar el lugar
+          </span>
+          <MapContainer
+            // si ya hay punto, el mapa arranca ahí; si no, en el centro de Corrientes
+            center={punto ?? CENTRO_CORRIENTES}
+            zoom={14}
+            className={estilos.mapaChico}
+          >
+            {/* las imágenes de OpenStreetMap, con su atribución obligatoria */}
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+
+            {/* le paso MI función elegirPunto: así me avisa dónde tocó el vecino */}
+            <ElegirPunto alElegir={elegirPunto} />
+
+            {/* si ya hay punto elegido, dibujo el pin azul ahí.
+                punto && <algo> = "si punto no es null, dibujo <algo>" */}
+            {punto && (
+              <CircleMarker
+                center={punto}
+                radius={9}
+                pathOptions={{
+                  color: "#FFFFFF",
+                  weight: 2,
+                  fillColor: "#1A73E8",
+                  fillOpacity: 1,
+                }}
+              />
+            )}
+          </MapContainer>
         </div>
 
         {/* Comment */}
         <div className={estilos.field}>
-          <label htmlFor="comentario" className={estilos.fieldLabel}>Comentario (opcional)</label>
+          <label htmlFor="comentario" className={estilos.fieldLabel}>
+            Comentario (opcional)
+          </label>
           <textarea
             id="comentario"
             rows={3}
@@ -204,7 +305,7 @@ export function NuevoReporte() {
           <Boton
             variante="secundario"
             icono={<X size={14} />}
-            onClick={() => navigate('/mi-perfil')}
+            onClick={() => navigate("/mi-perfil")}
           >
             Cancelar
           </Boton>
@@ -212,7 +313,9 @@ export function NuevoReporte() {
       </div>
 
       <BannerInfo titulo="Información orientativa, no de emergencia">
-        La información es reportada por vecinos y clasificada por una inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
+        La información es reportada por vecinos y clasificada por una
+        inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza
+        a Defensa Civil ni a los servicios de emergencia.
       </BannerInfo>
     </div>
   );
