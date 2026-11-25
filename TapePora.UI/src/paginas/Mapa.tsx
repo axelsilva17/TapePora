@@ -17,8 +17,6 @@ import { useEffect, useState } from "react";
 // Tipo de TypeScript que representa una coordenada: [latitud, longitud]
 import type { LatLngExpression } from "leaflet";
 
-//  traigo la lista de reportes de prueba que armé en datos/reportesMapa.ts
-import { reportesMapaDemo } from "../datos/reportesMapa";
 // traigo el tipo con los 3 niveles posibles, para armar el diccionario de colores
 import type { NivelCallesDemo } from "../datos/demostracion";
 
@@ -27,6 +25,9 @@ import estilos from "./Mapa.module.css";
 
 // traigo la función que busca direcciones en la API georef-ar (y su tipo de resultado)
 import { buscarDireccion, type ResultadoDireccion } from "../api/georef";
+
+// traigo la función que pide los reportes REALES a nuestro backend (y el tipo Reporte)
+import { obtenerReportes, type Reporte } from "../api/reportes";
 
 // Centro aproximado de la ciudad de Corrientes: [latitud, longitud]
 const CENTRO_CORRIENTES: LatLngExpression = [-27.4692, -58.8306];
@@ -50,6 +51,23 @@ const NIVELES: NivelCallesDemo[] = [
   "Precaución",
   "No se puede pasar",
 ];
+
+// "diccionario" que traduce el nivel que manda el BACKEND (ej: "SePuedePasar")
+// al texto que muestro en pantalla y al color del punto.
+// Record<string, ...> = como un Dictionary<string, (string texto, string color)> en C#
+const NIVEL_DEL_BACKEND: Record<string, { texto: string; color: string }> = {
+  SePuedePasar: {
+    texto: "Se puede pasar",
+    color: COLOR_POR_NIVEL["Se puede pasar"],
+  },
+  Precaucion: { texto: "Precaución", color: COLOR_POR_NIVEL["Precaución"] },
+  NoSePuedePasar: {
+    texto: "No se puede pasar",
+    color: COLOR_POR_NIVEL["No se puede pasar"],
+  },
+  // nivel nuevo: el reporte todavía no lo clasificó la IA → lo pinto gris
+  SinClasificar: { texto: "Sin clasificar", color: "#9AA0A6" },
+};
 
 // componente que escucha los clics del mapa y dibuja un punto donde hice clic.
 // Lo hago aparte porque useMapEvents solo funciona ADENTRO del <MapContainer>.
@@ -158,6 +176,20 @@ export function Mapa() {
   //  mensaje para avisarle algo al usuario (ej: "No encontré esa dirección"). "" = sin mensaje
   const [mensaje, setMensaje] = useState("");
 
+  // los reportes REALES que vienen del backend (arranca vacía hasta que lleguen)
+  // Reporte[] = una lista de reportes, como List<ReporteDto> en C#
+  const [reportes, setReportes] = useState<Reporte[]>([]);
+
+  // useEffect con [] al final = "ejecutá esto UNA sola vez, cuando se abre el mapa" (como un Load)
+  useEffect(() => {
+    // pido los reportes al backend (GET /api/reportes)
+    obtenerReportes()
+      // .then = "cuando lleguen..." → los guardo en el estado y React dibuja los puntos
+      .then((lista) => setReportes(lista))
+      // .catch = "si falla..." (ej: el invitado no tiene sesión) → dejo la lista vacía, el mapa igual se ve
+      .catch(() => setReportes([]));
+  }, []);
+
   //  función que se ejecuta cuando aprieto "Buscar".
   // async porque adentro espero (await) la respuesta de la API, como un async Task en C#
   async function buscar() {
@@ -247,50 +279,57 @@ export function Mapa() {
           {/* Le paso el resultado de la búsqueda como prop, así mueve el mapa y pone el punto violeta */}
           <MoverAlResultado resultado={resultado} />
 
-          {/*recorro la lista de reportes y por cada uno dibujo un círculo.
-              .map() es como un foreach que además "devuelve" algo por cada elemento
-              (parecido a .Select() de LINQ en C#): acá devuelve un <CircleMarker> por reporte. */}
-          {reportesMapaDemo.map((reporte) => (
-            <CircleMarker
-              // key: identificador único que React necesita cuando dibuja listas.
-              // Uso el id del reporte porque nunca se repite.
-              key={reporte.id}
-              // center: dónde va el círculo. Acá junto lat y lng en el orden que pide Leaflet: [latitud, longitud]
-              center={[reporte.lat, reporte.lng]}
-              // radius: tamaño del círculo en píxeles (no cambia al hacer zoom)
-              radius={10}
-              // pathOptions: el estilo del círculo
-              pathOptions={{
-                color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
-                weight: 2, // grosor del borde en píxeles
-                fillColor: COLOR_POR_NIVEL[reporte.nivel], // relleno: busco el color según el nivel del reporte
-                fillOpacity: 0.9, // opacidad del relleno (1 = sólido, 0 = transparente)
-              }}
-            >
-              {/* El popup va ADENTRO del círculo: así Leaflet sabe que se abre al hacer clic en ESE círculo. */}
-              <Popup>
-                {/* Uso etiquetas HTML comunes para armar el contenido de la ventanita */}
-                <strong>
-                  {reporte.id} · {reporte.direccion}
-                </strong>
-                <br />
-                {/* El nivel, pintado con su mismo color para que se lea rápido */}
-                <span
-                  style={{
-                    color: COLOR_POR_NIVEL[reporte.nivel],
-                    fontWeight: 600,
+          {reportes
+            // .filter = me quedo solo con los que tienen coordenadas (como .Where() de LINQ).
+            // Con la base nueva siempre tienen, pero así no se rompe si alguno viene sin lat/lng
+            .filter((reporte) => reporte.lat !== null && reporte.lng !== null)
+            .map((reporte) => {
+              // busco el texto y el color de su nivel en mi diccionario.
+              // ?? = si el backend manda un nivel que no conozco, lo trato como "Sin clasificar"
+              const nivel =
+                NIVEL_DEL_BACKEND[reporte.nivel] ??
+                NIVEL_DEL_BACKEND.SinClasificar;
+
+              return (
+                <CircleMarker
+                  // key: identificador único que React necesita cuando dibuja listas (el Guid del reporte)
+                  key={reporte.id}
+                  // el "!" le dice a TypeScript "tranquilo, no es null" (ya lo filtré arriba)
+                  center={[reporte.lat!, reporte.lng!]}
+                  radius={10}
+                  pathOptions={{
+                    color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
+                    weight: 2,
+                    fillColor: nivel.color, // el color según el nivel del reporte
+                    fillOpacity: 0.9,
                   }}
                 >
-                  {reporte.nivel}
-                </span>
-                {" · "}
-                {reporte.hora}
-                <br />
-                {/* El comentario del vecino, en cursiva */}
-                <em>"{reporte.comentario}"</em>
-              </Popup>
-            </CircleMarker>
-          ))}
+                  {/* la ventanita al hacer clic en el punto */}
+                  <Popup>
+                    {/* la dirección, o "Sin dirección" si el vecino solo marcó el punto */}
+                    <strong>{reporte.direccion ?? "Sin dirección"}</strong>
+                    <br />
+                    {/* el nivel, pintado con su mismo color */}
+                    <span style={{ color: nivel.color, fontWeight: 600 }}>
+                      {nivel.texto}
+                    </span>
+                    {" · "}
+                    {/* la hora: convierto el texto de la fecha a Date y muestro solo hora:minutos */}
+                    {new Date(reporte.createdAt).toLocaleTimeString("es-AR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {/* el comentario solo si escribió algo (si está vacío no muestro nada) */}
+                    {reporte.descripcion && (
+                      <>
+                        <br />
+                        <em>"{reporte.descripcion}"</em>
+                      </>
+                    )}
+                  </Popup>
+                </CircleMarker>
+              );
+            })}
         </MapContainer>
 
         {/* La leyenda la pongo FUERA del MapContainer (pero dentro del div) para que

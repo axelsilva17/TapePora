@@ -29,26 +29,35 @@ public class ReportesServicio : IReportesServicio
 
         await _repositorio.AgregarAsync(nuevoReporte, ct);
 
-        return new ReporteDto
-        {
-            Id = nuevoReporte.Id,
-            Descripcion = nuevoReporte.Descripcion,
-            FotoUrl = nuevoReporte.FotoUrl,
-            Estado = nuevoReporte.Estado.ToString()
-        };
+                // devuelvo el reporte recién creado, convertido a DTO con mi método
+        return ADto(nuevoReporte);
     }
 
     public async Task<IReadOnlyList<ReporteDto>> ObtenerTodosAsync(CancellationToken ct = default)
     {
         var reportes = await _repositorio.ObtenerTodosAsync(ct);
 
-        // Proyectamos (con .Select de LINQ que vimos en el cuestionario!) cada reporte a DTO
-        return reportes.Select(r => new ReporteDto
+       
+        // convierto cada reporte a DTO con mi método ADto (es como .Select(r => ADto(r)), pero más corto)
+        return reportes.Select(ADto).ToList();
+    }
+
+        // convierte la entidad Reporte (lo que está en la base) en ReporteDto (lo que devuelve la API).
+    // Lo hago en UN solo lugar para no repetir el mismo código al crear y al listar.
+    // private static = solo se usa adentro de esta clase y no necesita nada de la instancia (como _repositorio)
+    private static ReporteDto ADto(Reporte reporte)
+    {
+        return new ReporteDto
         {
-            Id = r.Id,
-            Descripcion = r.Descripcion,
-            FotoUrl = r.FotoUrl,
-            Estado = r.Estado.ToString()
-        }).ToList();
+            Id = reporte.Id,
+            Descripcion = reporte.Descripcion,
+            FotoUrl = reporte.FotoUrl,
+            Estado = reporte.Estado.ToString(),
+            Lat = reporte.Lat,
+            Lng = reporte.Lng,
+            Nivel = reporte.Nivel.ToString(), // el enum pasa a texto, ej: NivelClasificacion.Precaucion → "Precaucion"
+            Direccion = reporte.Direccion,
+            CreatedAt = reporte.CreatedAt,
+        };
     }
 }
