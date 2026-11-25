@@ -8,4 +8,10 @@ public class Usuario : BaseEntity
     public string NombreUsuario { get; set; } = string.Empty;
     public string ClaveHash { get; set; } = string.Empty;
     public RolUsuario Rol { get; set; }
+
+    
+    // la cuadrilla a la que pertenece (solo para usuarios con rol Cuadrilla).
+    // Guid? = puede ser null, porque un vecino o un operador no pertenecen a ninguna cuadrilla.
+    // En el script es la columna id_cuadrillas, y si el rol es Cuadrilla es OBLIGATORIA
+    public Guid? CuadrillaId { get; set; }
 }

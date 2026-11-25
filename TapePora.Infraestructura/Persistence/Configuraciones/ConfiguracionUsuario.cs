@@ -11,9 +11,11 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
     {
         mapeo.ToTable("Usuarios");
         mapeo.HasKey(usuario => usuario.Id);
+        // en C# la clave se llama "Id", pero en el script de Axel la columna es "id_usuarios"
+        mapeo.Property(usuario => usuario.Id).HasColumnName("id_usuarios");
 
         mapeo.Property(usuario => usuario.NombreUsuario)
-            .HasColumnName("Nombre")
+            .HasColumnName("NombreUsuario")
             .IsRequired()
             .HasMaxLength(100);
 
@@ -29,6 +31,9 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(50);
+                    // la cuadrilla del usuario: en el script la columna se llama "id_cuadrillas"
+             mapeo.Property(usuario => usuario.CuadrillaId)
+            .HasColumnName("id_cuadrillas");
     }
 
 

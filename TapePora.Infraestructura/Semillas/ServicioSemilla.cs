@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 using TapePora.Dominio.Modulos.Usuarios.Entities;
 using TapePora.Dominio.Modulos.Usuarios.Enums;
 using TapePora.Infraestructura.Persistence;
@@ -36,12 +37,24 @@ public class ServicioSemilla : IServicioSemilla
 
         var claveHash = _claves.Hash(_configuracion["Semilla:Clave"] ?? "demo123");
 
+        // el script de Axel obliga a que un usuario con rol Cuadrilla tenga una cuadrilla asignada,
+        // así que primero creo una cuadrilla de prueba
+        var cuadrilla = new Cuadrilla { Nombre = "Cuadrilla Centro" };
+        await _context.Cuadrillas.AddAsync(cuadrilla, ct);
+
+        // la guardo YA en la base, antes que los usuarios: el usuario apunta a la cuadrilla (FK),
+        // así que la cuadrilla tiene que existir primero o SQL Server rechaza al usuario
+        await _context.SaveChangesAsync(ct);
+
         var usuarios = UsuariosIniciales
             .Select(usuario => new Usuario
             {
                 NombreUsuario = usuario.NombreUsuario,
                 ClaveHash = claveHash,
                 Rol = usuario.Rol,
+                                // si el rol es Cuadrilla le asigno la cuadrilla que creé arriba; si no, null (no tiene).
+                // condición ? siVerdadero : siFalso = un if/else en una sola línea (igual que en C# de siempre)
+                CuadrillaId = usuario.Rol == RolUsuario.Cuadrilla ? cuadrilla.Id : null,
             })
             .ToList();
 

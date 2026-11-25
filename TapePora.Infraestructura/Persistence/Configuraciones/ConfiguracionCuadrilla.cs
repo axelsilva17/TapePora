@@ -11,7 +11,8 @@ public class ConfiguracionCuadrilla : IEntityTypeConfiguration<Cuadrilla>
     {
         mapeo.ToTable("Cuadrillas");
         mapeo.HasKey(cuadrilla => cuadrilla.Id);
-
+            // en C# la clave se llama "Id", pero en el script de Axel la columna es "id_cuadrillas"
+        mapeo.Property(cuadrilla => cuadrilla.Id).HasColumnName("id_cuadrillas");
         mapeo.Property(cuadrilla => cuadrilla.Nombre)
             .IsRequired()
             .HasMaxLength(100);
