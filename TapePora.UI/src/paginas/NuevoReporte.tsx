@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Send, MapPin, Camera, X } from "lucide-react";
 
@@ -15,6 +15,7 @@ import {
   CircleMarker,
   MapContainer,
   TileLayer,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 
@@ -40,6 +41,29 @@ function ElegirPunto({
   });
 
   // no dibuja nada, solo escucha (el punto lo dibuja la página)
+  return null;
+}
+
+// componente que mueve el mapa chico hasta el punto elegido.
+// Lo necesito para el GPS: si la ubicación queda fuera de lo que se ve, el mapa "va" hasta ahí.
+// Es igual a MoverAlResultado de Mapa.tsx: va ADENTRO del <MapContainer> porque usa useMap
+function CentrarEnPunto({ punto }: { punto: [number, number] | null }) {
+  // agarro el mapa para poder moverlo
+  const mapa = useMap();
+
+  // cada vez que cambia el punto, muevo el mapa hasta ahí
+  useEffect(() => {
+    // si todavía no hay punto, no hago nada
+    if (punto === null) {
+      return;
+    }
+
+    // flyTo = vuela con animación. Uso el zoom que ya tiene el mapa (getZoom),
+    // pero como mínimo 16 para que se vea bien la calle
+    mapa.flyTo(punto, Math.max(mapa.getZoom(), 16));
+  }, [punto, mapa]);
+
+  // no dibuja nada, solo mueve el mapa
   return null;
 }
 
@@ -74,8 +98,32 @@ export function NuevoReporte() {
     }
   };
 
+  // "Usar GPS": le pido al navegador la ubicación real del celular o la compu.
+  // Antes ponía siempre "Av. Independencia 1200" (era de mentira)
   const handleUsarGps = () => {
-    setUbicacion("Av. Independencia 1200, Corrientes");
+    // si el navegador no tiene GPS (muy raro), aviso y corto
+    if (!navigator.geolocation) {
+      setUbicacion("Tu navegador no permite usar la ubicación. Tocá el mapa.");
+      return;
+    }
+
+    // mientras espero, aviso que estoy buscando
+    setUbicacion("Buscando tu ubicación...");
+
+    // getCurrentPosition recibe DOS funciones:
+    navigator.geolocation.getCurrentPosition(
+      // 1) si sale bien: posicion.coords tiene la latitud y longitud.
+      //    Reuso elegirPunto, así es lo mismo que si el vecino hubiera tocado el mapa
+      (posicion) => {
+        elegirPunto(posicion.coords.latitude, posicion.coords.longitude);
+      },
+      // 2) si sale mal (no dio permiso o no encontró señal): le pido que toque el mapa
+      () => {
+        setUbicacion(
+          "No pude obtener tu ubicación. Tocá el mapa para marcar el lugar.",
+        );
+      },
+    );
   };
 
   const handleEnviar = () => {
@@ -258,6 +306,9 @@ export function NuevoReporte() {
 
             {/* le paso MI función elegirPunto: así me avisa dónde tocó el vecino */}
             <ElegirPunto alElegir={elegirPunto} />
+            {/* cada vez que cambia el punto (por GPS o por clic), centro el mapa ahí */}
+
+            <CentrarEnPunto punto={punto} />
 
             {/* si ya hay punto elegido, dibujo el pin azul ahí.
                 punto && <algo> = "si punto no es null, dibujo <algo>" */}
