@@ -115,6 +115,14 @@
   width: 33%;
 }
 
+.colDescripcion {
+  width: auto;
+}
+
+.colCreada {
+  width: 120px;
+}
+
 .fila {
   cursor: pointer;
   transition: background-color var(--transicion-rapida);
@@ -157,6 +165,12 @@
 .celdaTarea {
   font-size: var(--tipografia-12);
   font-weight: var(--peso-semibold);
+}
+
+.descripcionTabla {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .filaVacia td {
@@ -283,6 +297,35 @@
 .instrucciones {
   font-size: var(--tipografia-13);
   color: var(--color-texto-principal);
+}
+
+.vacio {
+  display: grid;
+  gap: var(--espacio-8);
+}
+
+.vacioTitulo {
+  font-size: var(--tipografia-18);
+  font-weight: 600;
+}
+
+.vacioTexto,
+.sinFoto {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.vistaPrevia {
+  display: grid;
+  gap: var(--espacio-8);
+  justify-items: start;
+}
+
+.etiquetaVistaPrevia,
+.identificador {
+  font-size: var(--tipografia-12);
+  font-weight: 600;
+  color: var(--color-texto-secundario);
 }
 
 .acciones {
