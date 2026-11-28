@@ -6,7 +6,23 @@ namespace TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 public class Tarea : BaseEntity
 {
     public string Descripcion { get; set; } = string.Empty;
-    public Guid? ReporteId { get; set; }
+
+    // instrucciones opcionales que el COE deja para la cuadrilla (NVARCHAR(1000) en el script)
+    public string? Instrucciones { get; set; }
+
+    // toda tarea nace de un reporte: el script exige id_reportes NOT NULL
+    public Guid ReporteId { get; set; }
+
+    // NULL = todavía sin asignar; tampoco hay navegación, solo el escalar del script
     public Guid? CuadrillaId { get; set; }
+
+    // corte asociado, si aplica
+    public Guid? ZonaCortadaId { get; set; }
+
     public EstadoTarea Estado { get; set; } = EstadoTarea.Libre;
+
+    // quién asignó la tarea (no el integrado que la trabaja)
+    public Guid? IdUsuarios { get; set; }
+
+    public DateTime? AsignadaEn { get; set; }
 }

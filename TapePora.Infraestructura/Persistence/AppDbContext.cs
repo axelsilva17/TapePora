@@ -24,6 +24,8 @@ public class AppDbContext : DbContext
 
     public DbSet<Cuadrilla> Cuadrillas => Set<Cuadrilla>();
 
+    public DbSet<TareaEstadoHistorial> TareasEstadoHistorial => Set<TareaEstadoHistorial>();
+
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
     protected override void OnModelCreating(ModelBuilder modelo)

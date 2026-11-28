@@ -52,8 +52,9 @@ public static class InyeccionDependencias
         servicios.AddScoped<IRepositorioReportes, RepositorioReportes>();
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
         servicios.AddSingleton<IRepositorioZonasCortadas, RepositorioZonasCortadasEnMemoria>();
-        servicios.AddSingleton<IRepositorioTareas, RepositorioTareasEnMemoria>();
-        servicios.AddSingleton<IRepositorioCuadrillas, RepositorioCuadrillasEnMemoria>();
+        servicios.AddScoped<IRepositorioTareas, RepositorioTareas>();
+        servicios.AddScoped<IRepositorioCuadrillas, RepositorioCuadrillas>();
+        servicios.AddScoped<IRepositorioTareasEstadoHistorial, RepositorioTareasEstadoHistorial>();
         servicios.AddScoped<IServicioClaves, ServicioClaves>();
         servicios.AddScoped<IServicioSemilla, ServicioSemilla>();
 

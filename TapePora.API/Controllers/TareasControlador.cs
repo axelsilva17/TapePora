@@ -1,10 +1,157 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 
 namespace TapePora.API.Controllers;
 
 [ApiController]
 [Route("api/tareas")]
+[Authorize]
 public class TareasControlador : ControllerBase
 {
-    // Pendiente de implementación (tareas y cuadrillas).
+    private readonly ITareasServicio _tareasServicio;
+
+    public TareasControlador(ITareasServicio tareasServicio)
+    {
+        _tareasServicio = tareasServicio;
+    }
+
+    /// <summary>Obtiene todas las tareas, sin historial, de la más nueva a la más vieja.</summary>
+    [HttpGet]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(IReadOnlyList<TareaDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TareaDto>>> ObtenerTodos(CancellationToken ct)
+    {
+        var tareas = await _tareasServicio.ObtenerTodosAsync(ct);
+        return Ok(tareas);
+    }
+
+    /// <summary>Obtiene una tarea puntual por su id, con su historial de estados.</summary>
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TareaDto>> ObtenerPorId(Guid id, CancellationToken ct)
+    {
+        TareaDto? tarea;
+
+        if (User.IsInRole("Cuadrilla"))
+        {
+            var idUsuarios = ObtenerIdUsuarios();
+            if (idUsuarios is null)
+                return Unauthorized();
+
+            // la cuadrilla solo ve sus propias tareas, con historial
+            tarea = await _tareasServicio.ObtenerPorIdParaCuadrillaAsync(id, idUsuarios.Value, ct);
+        }
+        else
+        {
+            tarea = await _tareasServicio.ObtenerPorIdAsync(id, ct);
+        }
+
+        // null = id inexistente o tarea de otra cuadrilla
+        return tarea is null ? NotFound() : Ok(tarea);
+    }
+
+    /// <summary>Crea una tarea a partir de un reporte existente; opcionalmente ya asignada.</summary>
+    [HttpPost]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(TareaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TareaDto>> Crear([FromBody] CrearTareaDto dto, CancellationToken ct)
+    {
+        // el creador sale del token; si el claim falta o no es un Guid, la tarea queda sin creador
+        var idUsuarios = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : (Guid?)null;
+
+        try
+        {
+            var creado = await _tareasServicio.CrearAsync(dto, idUsuarios, ct);
+            return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.Id }, creado);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or ArgumentException)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>Asigna una cuadrilla activa a una tarea; no cambia el estado ni escribe historial.</summary>
+    [HttpPost("{id:guid}/asignar")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TareaDto>> Asignar(Guid id, [FromBody] AsignarTareaDto dto, CancellationToken ct)
+    {
+        var idUsuarios = ObtenerIdUsuarios();
+        if (idUsuarios is null)
+            return Unauthorized();
+
+        try
+        {
+            var asignada = await _tareasServicio.AsignarAsync(id, dto, idUsuarios.Value, ct);
+            return asignada is null ? NotFound() : Ok(asignada);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or ArgumentException)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>Avanza el estado de una tarea y deja una fila en el historial.</summary>
+    [HttpPatch("{id:guid}/estado")]
+    [Authorize(Policy = "SoloCuadrilla")]
+    [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TareaDto>> CambiarEstado(Guid id, [FromBody] CambiarEstadoTareaDto dto, CancellationToken ct)
+    {
+        var idUsuarios = ObtenerIdUsuarios();
+        if (idUsuarios is null)
+            return Unauthorized();
+
+        try
+        {
+            var actualizada = await _tareasServicio.CambiarEstadoAsync(id, dto, idUsuarios.Value, ct);
+            return actualizada is null ? NotFound() : Ok(actualizada);
+        }
+        // la tarea pertenece a otra cuadrilla: 403 sin escribir historial
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>Obtiene las tareas de la cuadrilla del usuario autenticado.</summary>
+    [HttpGet("mias")]
+    [Authorize(Policy = "SoloCuadrilla")]
+    [ProducesResponseType(typeof(IReadOnlyList<TareaDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TareaDto>>> ObtenerMias(CancellationToken ct)
+    {
+        var idUsuarios = ObtenerIdUsuarios();
+        if (idUsuarios is null)
+            return Unauthorized();
+
+        var tareas = await _tareasServicio.ObtenerMiasAsync(idUsuarios.Value, ct);
+        return Ok(tareas ?? Array.Empty<TareaDto>());
+    }
+
+    /// <summary>Obtiene el historial de estados de una tarea, sin el resto de sus datos.</summary>
+    [HttpGet("{id:guid}/historial")]
+    [ProducesResponseType(typeof(IReadOnlyList<HistorialTareaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<HistorialTareaDto>>> ObtenerHistorial(Guid id, CancellationToken ct)
+    {
+        var historial = await _tareasServicio.ObtenerHistorialAsync(id, ct);
+        return historial is null ? NotFound() : Ok(historial);
+    }
+
+    // el id del usuario autenticado viene del mismo claim que usa ReportesControlador
+    private Guid? ObtenerIdUsuarios()
+        => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 }
