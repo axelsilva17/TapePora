@@ -17,8 +17,8 @@ import { useEffect, useState } from "react";
 // Tipo de TypeScript que representa una coordenada: [latitud, longitud]
 import type { LatLngExpression } from "leaflet";
 
-// traigo el tipo con los 3 niveles posibles, para armar el diccionario de colores
-import type { NivelCallesDemo } from "../datos/demostracion";
+// Los 3 niveles posibles de clasificación, definidos aquí porque son etiquetas de la UI.
+type NivelCalles = "Se puede pasar" | "Precaución" | "No se puede pasar";
 
 // Traigo las clases CSS que hice en Mapa.module.css (estilos.pagina y estilos.mapa)
 import estilos from "./Mapa.module.css";
@@ -36,9 +36,9 @@ const CENTRO_CORRIENTES: LatLngExpression = [-27.4692, -58.8306];
 const ZOOM_INICIAL = 14;
 
 // NUEVO: "diccionario" que le asigna un color a cada nivel (como un Dictionary<string, string> en C#).
-// Record<NivelCallesDemo, string> obliga a que estén LOS 3 niveles: si falta uno, TypeScript marca error.
+// Record<NivelCalles, string> obliga a que estén LOS 3 niveles: si falta uno, TypeScript marca error.
 // Los colores verde y amarillo son los de la paleta del proyecto (tokens.css).
-const COLOR_POR_NIVEL: Record<NivelCallesDemo, string> = {
+const COLOR_POR_NIVEL: Record<NivelCalles, string> = {
   "Se puede pasar": "#087D46", // verde: la calle está bien
   Precaución: "#F9AA28", // amarillo: se puede pasar con cuidado
   "No se puede pasar": "#D93025", // rojo: calle intransitable
@@ -46,7 +46,7 @@ const COLOR_POR_NIVEL: Record<NivelCallesDemo, string> = {
 
 // Los 3 niveles en el orden en que quiero mostrarlos en la leyenda (de mejor a peor).
 // Lo hago como lista porque un objeto no garantiza el orden de sus claves al recorrerlo.
-const NIVELES: NivelCallesDemo[] = [
+const NIVELES: NivelCalles[] = [
   "Se puede pasar",
   "Precaución",
   "No se puede pasar",
@@ -196,7 +196,7 @@ export function Mapa() {
     // Si la caja está vacía (o solo tiene espacios), aviso y no llamo a la API
     // trim() = saca los espacios del principio y del final (como Trim() en C#)
     if (textoBusqueda.trim() === "") {
-      setMensaje("Escribí una dirección, por ejemplo: Junin 1200");
+      setMensaje("Escribí una dirección para buscar.");
       return;
     }
 
@@ -243,7 +243,7 @@ export function Mapa() {
         <input
           className={estilos.cajaBusqueda}
           type="text"
-          placeholder="Buscar dirección, ej: Junin 1200"
+          placeholder="Buscar dirección"
           value={textoBusqueda} // lo que se muestra = lo que tengo guardado en el estado
           // onChange = cada vez que escribo una letra, guardo el texto nuevo en el estado
           onChange={(evento) => setTextoBusqueda(evento.target.value)}
@@ -306,7 +306,7 @@ export function Mapa() {
                 >
                   {/* la ventanita al hacer clic en el punto */}
                   <Popup>
-                    {/* la foto del reporte, solo si tiene (fotoUrl ej: "/fotos/abc.jpg").
+                    {/* la foto del reporte, solo si viene en el dato guardado.
                         alt = texto que se lee si la imagen no carga (y para lectores de pantalla) */}
                     {reporte.fotoUrl && (
                       <img

@@ -15,15 +15,17 @@ public class ReportesServicio : IReportesServicio
         _repositorio = repositorio;
     }
 
-    public async Task<ReporteDto> CrearAsync(CrearReporteDto dto, CancellationToken ct = default)
+    public async Task<ReporteDto> CrearAsync(CrearReporteDto dto, Guid? idUsuarios, CancellationToken ct = default)
     {
-        // Creamos la entidad con las coordenadas y estado inicial Pendiente
+        // Creamos la entidad con las coordenadas, el autor y estado inicial Pendiente
         var nuevoReporte = new Reporte
         {
             Descripcion = dto.Descripcion,
             FotoUrl = dto.FotoUrl,
             Lat = dto.Lat,
             Lng = dto.Lng,
+            Direccion = dto.Direccion,
+            IdUsuarios = idUsuarios,
             Estado = EstadoReporte.Pendiente
         };
 
@@ -31,6 +33,14 @@ public class ReportesServicio : IReportesServicio
 
                 // devuelvo el reporte recién creado, convertido a DTO con mi método
         return ADto(nuevoReporte);
+    }
+
+    public async Task<ReporteDto?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var reporte = await _repositorio.ObtenerPorIdAsync(id, ct);
+
+        // si no existe devuelvo null para que el controller responda 404
+        return reporte is null ? null : ADto(reporte);
     }
 
     public async Task<IReadOnlyList<ReporteDto>> ObtenerTodosAsync(CancellationToken ct = default)

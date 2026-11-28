@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Send, MapPin, Camera, X } from "lucide-react";
 
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
-import { UltimaActualizacion, Boton, BannerInfo } from "../componentes/ui";
+import { Boton, BannerInfo } from "../componentes/ui";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./NuevoReporte.module.css";
@@ -109,7 +109,6 @@ export function NuevoReporte() {
   };
 
   // "Usar GPS": le pido al navegador la ubicación real del celular o la compu.
-  // Antes ponía siempre "Av. Independencia 1200" (era de mentira)
   const handleUsarGps = () => {
     // si el navegador no tiene GPS (muy raro), aviso y corto
     if (!navigator.geolocation) {
@@ -136,7 +135,7 @@ export function NuevoReporte() {
     );
   };
 
-  // "Enviar reporte": ahora manda el reporte de verdad al backend (antes era un setTimeout de mentira).
+  // "Enviar reporte": manda el reporte al backend.
   // async porque espero (await) la respuesta del servidor, como un async Task en C#
   const handleEnviar = async () => {
     // sin punto no puedo guardar: el backend necesita la latitud y longitud
@@ -243,22 +242,10 @@ export function NuevoReporte() {
         titulo="Nuevo reporte"
         descripcion="Crea un reporte nuevo con foto, ubicación y comentario"
       />
-      <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
 
       <div className={estilos.card}>
         {/* Alert */}
         <div className={estilos.alert}>
-          <svg
-            className={estilos.alertIcon}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-            <line x1="12" y1="9" x2="12" y2="13" />
-            <line x1="12" y1="17" x2="12.01" y2="17" />
-          </svg>
           <p className={estilos.alertText}>
             <strong>No te pongas en riesgo para sacar la foto.</strong> Tu
             seguridad es lo primero.
@@ -325,7 +312,7 @@ export function NuevoReporte() {
               id="ubicacion"
               value={ubicacion}
               readOnly
-              placeholder="Av. Independencia 1200, Corrientes"
+              placeholder="Sin ubicación seleccionada"
               className={estilos.inputReadOnly}
             />
           </div>

@@ -1,40 +1,20 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
-import {
-  Clasificacion,
-  EsqueletoPagina,
-  FotoReporte,
-  UltimaActualizacion,
-} from "../componentes/ui";
+import { Boton, EsqueletoPagina } from "../componentes/ui";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
-import { misReportesDemo, type MisReporteDemo } from "../datos/demostracion";
 import estilos from "./MisReportes.module.css";
 
-type Pestana = "Pendientes" | "Clasificados" | "Todos";
-
-const opcionesPestanas: Pestana[] = ["Pendientes", "Clasificados", "Todos"];
-
 export function MisReportes() {
-  const [filtro, setFiltro] = useState<Pestana>("Pendientes");
-  const [reportes] = useState<MisReporteDemo[]>(misReportesDemo);
   const cargandoPagina = useCargaSimulada();
-
-  const reportesFiltrados = useMemo(
-    () =>
-      reportes.filter((reporte) => {
-        if (filtro === "Pendientes") return reporte.pendiente;
-        if (filtro === "Clasificados") return !reporte.pendiente;
-        return true;
-      }),
-    [filtro, reportes],
-  );
 
   if (cargandoPagina) return <EsqueletoPagina variante="lista" />;
 
-  if (reportesFiltrados.length === 0)
-    return (
+  return (
+    <div className={estilos.columna}>
+      <EncabezadoPagina
+        titulo="Mis reportes"
+        descripcion="Reportes enviados desde tu cuenta"
+      />
+
       <div className={estilos.vacio}>
         <div className={estilos.vacioIcono}>
           <svg
@@ -48,68 +28,14 @@ export function MisReportes() {
             <line x1="12" y1="2" x2="12" y2="22" />
           </svg>
         </div>
-        <div className={estilos.vacioTitulo}>No tenés reportes aún</div>
+        <div className={estilos.vacioTitulo}>No hay reportes guardados</div>
         <div className={estilos.vacioTexto}>
-          Sacá una foto desde el módulo Nuevo reporte para aparecer aquí.
+          El servidor todavía no ofrece un filtro de reportes por usuario, por
+          eso no se pueden mostrar los reportes de tu cuenta.
         </div>
       </div>
-    );
 
-  return (
-    <div className={estilos.columna}>
-      <EncabezadoPagina
-        titulo="Mis reportes"
-        descripcion="Lista de tus reportes con foto, dirección y estado"
-      />
-      <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
-
-      {/* Pestañas de filtro */}
-      <div className={estilos.pestanas}>
-        {opcionesPestanas.map((opcion) => (
-          <button
-            key={opcion}
-            type="button"
-            className={
-              filtro === opcion
-                ? `${estilos.pestana} ${estilos.pestanaActivo}`
-                : estilos.pestana
-            }
-            onClick={() => setFiltro(opcion)}
-            aria-pressed={filtro === opcion}
-          >
-            {opcion}
-          </button>
-        ))}
-      </div>
-
-      {/* Lista de tarjetas */}
-      <ul className={estilos.lista}>
-        {reportesFiltrados.map((reporte) => (
-          <li key={reporte.id} className={estilos.tarjeta}>
-            <FotoReporte
-              src={reporte.foto}
-              alt="Foto del reporte"
-              className={estilos.foto}
-            />
-            <div className={estilos.cuerpo}>
-              <div className={estilos.direccion}>{reporte.direccion}</div>
-              <div className={estilos.meta}>
-                <span>📍 {reporte.fecha}</span>
-                <span>💬 {reporte.comentario || "—"}</span>
-              </div>
-              <Clasificacion nivel={reporte.clasificacion} />
-            </div>
-            <div className={estilos.acciones}>
-              <Link to="/nuevo-reporte" className={estilos.accion}>
-                Crear tarea
-              </Link>
-              <Link to={`/reportes/${reporte.id}`} className={estilos.accion}>
-                Ver detalle
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Boton to="/nuevo-reporte">Nuevo reporte</Boton>
     </div>
   );
 }

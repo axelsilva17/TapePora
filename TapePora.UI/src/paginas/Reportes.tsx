@@ -1,7 +1,13 @@
-import { Camera } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
+import {
+  codigoReporte,
+  datosTareaDesdeReporte,
+  obtenerReportes,
+  ubicacionReporte,
+  type Reporte,
+} from "../api/reportes";
 import { obtenerCantidadVecinos } from "../api/usuarios";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
@@ -9,21 +15,35 @@ import {
   Clasificacion,
   EsqueletoPagina,
   Tarjeta,
-  UltimaActualizacion,
+  type ClasificacionValor,
 } from "../componentes/ui";
-import {
-  reportesCoeDemo,
-  type EstadoReporteCoeDemo,
-  type NivelCallesDemo,
-} from "../datos/demostracion";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./Reportes.module.css";
 
-type FiltroClasificacion = "Todos" | NivelCallesDemo;
-type FiltroEstado = "Todos" | EstadoReporteCoeDemo;
+// El backend devuelve el enum en PascalCase; la UI muestra las etiquetas en español.
+const mapaNivel: Record<string, string> = {
+  SinClasificar: "Sin clasificar",
+  SePuedePasar: "Se puede pasar",
+  Precaucion: "Precaución",
+  NoSePuedePasar: "No se puede pasar",
+};
+
+function formatearFecha(iso: string): string {
+  return new Date(iso).toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
+type FiltroEstado = "Todos" | "Pendiente" | "Clasificado" | "Error";
 
 const opcionesClasificacion: FiltroClasificacion[] = [
   "Todos",
+  "Sin clasificar",
   "Se puede pasar",
   "Precaución",
   "No se puede pasar",
@@ -31,18 +51,36 @@ const opcionesClasificacion: FiltroClasificacion[] = [
 
 const opcionesEstado: FiltroEstado[] = [
   "Todos",
-  "Pendiente de clasificar",
+  "Pendiente",
   "Clasificado",
-  "Corregido por operador",
+  "Error",
 ];
 
 export function Reportes() {
+  const navigate = useNavigate();
+  const [reportes, setReportes] = useState<Reporte[]>([]);
   const [clasificacionActiva, setClasificacionActiva] =
     useState<FiltroClasificacion>("Todos");
   const [estadoActivo, setEstadoActivo] = useState<FiltroEstado>("Todos");
-  const [idSeleccionado, setIdSeleccionado] = useState("R-01");
+  const [idSeleccionado, setIdSeleccionado] = useState<string | null>(null);
   const [cantidadVecinos, setCantidadVecinos] = useState<number | null>(null);
   const cargando = useCargaSimulada();
+
+  useEffect(() => {
+    let activo = true;
+
+    obtenerReportes()
+      .then((lista) => {
+        if (activo) setReportes(lista);
+      })
+      .catch(() => {
+        // Sin datos: se muestra la tabla vacía y el resumen en cero.
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -62,29 +100,35 @@ export function Reportes() {
 
   const reportesVisibles = useMemo(
     () =>
-      reportesCoeDemo.filter((reporte) => {
+      reportes.filter((reporte) => {
+        const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
         const coincideClasificacion =
-          clasificacionActiva === "Todos" ||
-          reporte.nivel === clasificacionActiva;
+          clasificacionActiva === "Todos" || nivelUi === clasificacionActiva;
         const coincideEstado =
           estadoActivo === "Todos" || reporte.estado === estadoActivo;
 
         return coincideClasificacion && coincideEstado;
       }),
-    [clasificacionActiva, estadoActivo],
+    [clasificacionActiva, estadoActivo, reportes],
   );
 
   const resumen = useMemo(
     () => ({
-      total: reportesCoeDemo.length,
-      pendientes: reportesCoeDemo.filter(
-        (reporte) => reporte.estado === "Pendiente de clasificar",
+      total: reportes.length,
+      pendientes: reportes.filter((reporte) => reporte.estado === "Pendiente")
+        .length,
+      sePuedePasar: reportes.filter(
+        (reporte) => mapaNivel[reporte.nivel] === "Se puede pasar",
       ).length,
-      sePuedePasar: reportesCoeDemo.filter((reporte) => reporte.nivel === "Se puede pasar").length,
-      precaucion: reportesCoeDemo.filter((reporte) => reporte.nivel === "Precaución").length,
+      precaucion: reportes.filter(
+        (reporte) => mapaNivel[reporte.nivel] === "Precaución",
+      ).length,
     }),
-    [],
+    [reportes],
   );
+
+  const reporteSeleccionado =
+    reportes.find((reporte) => reporte.id === idSeleccionado) ?? null;
 
   if (cargando) return <EsqueletoPagina variante="tabla" panel />;
 
@@ -93,9 +137,8 @@ export function Reportes() {
       <div className={estilos.encabezado}>
         <EncabezadoPagina
           titulo="Reportes"
-          descripcion="Foto, ubicación y clasificación por reporte. Filtrá por clasificación y estado para priorizar la carga del equipo."
+          descripcion="Identificador, ubicación y clasificación por reporte. Filtrá por clasificación y estado para priorizar la carga del equipo."
         />
-        <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
         <div className={estilos.acciones}>
           <Boton variante="secundario" to="/reportes/mis">
             Mis reportes
@@ -112,7 +155,9 @@ export function Reportes() {
                 id="filtro-clasificacion"
                 value={clasificacionActiva}
                 onChange={(evento) =>
-                  setClasificacionActiva(evento.target.value as FiltroClasificacion)
+                  setClasificacionActiva(
+                    evento.target.value as FiltroClasificacion,
+                  )
                 }
               >
                 {opcionesClasificacion.map((opcion) => (
@@ -148,8 +193,8 @@ export function Reportes() {
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" className={estilos.colFoto}>
-                    Foto
+                  <th scope="col" className={estilos.colIdentificador}>
+                    N° de reporte
                   </th>
                   <th scope="col">Dirección</th>
                   <th scope="col" className={estilos.colClasificacion}>
@@ -169,6 +214,7 @@ export function Reportes() {
               <tbody>
                 {reportesVisibles.map((reporte) => {
                   const seleccionado = reporte.id === idSeleccionado;
+                  const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
 
                   return (
                     <tr
@@ -189,16 +235,21 @@ export function Reportes() {
                       }}
                     >
                       <td
-                        className={estilos.foto}
-                        aria-label={`Foto del reporte ${reporte.id}`}
+                        className={estilos.identificador}
+                        title={reporte.id}
+                        aria-label={`Identificador del reporte ${reporte.id}`}
                       >
-                        <Camera className={estilos.iconoFoto} aria-hidden="true" />
+                        {codigoReporte(reporte.id)}
                       </td>
-                      <td>{reporte.direccion}</td>
+                      <td>{ubicacionReporte(reporte)}</td>
                       <td>
-                        <Clasificacion nivel={reporte.nivel} />
+                        {nivelUi === "Sin clasificar" ? (
+                          <span className={estilos.estado}>Sin clasificar</span>
+                        ) : (
+                          <Clasificacion nivel={nivelUi as ClasificacionValor} />
+                        )}
                       </td>
-                      <td>{reporte.fecha}</td>
+                      <td>{formatearFecha(reporte.createdAt)}</td>
                       <td>
                         <span className={estilos.estado}>{reporte.estado}</span>
                       </td>
@@ -220,6 +271,7 @@ export function Reportes() {
                         <Link
                           className={estilos.accion}
                           to="/tareas/nueva"
+                          state={datosTareaDesdeReporte(reporte)}
                           aria-label={`Crear tarea a partir del reporte ${reporte.id}`}
                         >
                           Tarea
@@ -240,7 +292,7 @@ export function Reportes() {
           </div>
 
           <p className={estilos.pieTabla}>
-            {reportesCoeDemo.length} reportes de demostración ·{" "}
+            {reportes.length} reportes registrados ·{" "}
             {resumen.pendientes} pendientes de clasificar
           </p>
         </Tarjeta>
@@ -270,11 +322,23 @@ export function Reportes() {
             </div>
           </dl>
 
-          <p className={estilos.seleccion}>
-            Seleccionado: <strong>{idSeleccionado}</strong>
+          <p className={estilos.seleccion} title={idSeleccionado ?? undefined}>
+            Seleccionado:{" "}
+            <strong>
+              {idSeleccionado ? codigoReporte(idSeleccionado) : "—"}
+            </strong>
           </p>
 
-          <Boton anchoCompleto to="/tareas/nueva">
+          <Boton
+            anchoCompleto
+            onClick={() =>
+              navigate("/tareas/nueva", {
+                state: reporteSeleccionado
+                  ? datosTareaDesdeReporte(reporteSeleccionado)
+                  : null,
+              })
+            }
+          >
             Crear tarea para el reporte seleccionado
           </Boton>
         </Tarjeta>

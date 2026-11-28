@@ -4,6 +4,7 @@
 // traigo "enviar" de cliente.ts: hace un POST a nuestra API, ya con la dirección y la sesión del usuario.
 // No uso fetch directo (como en georef.ts) porque esta es NUESTRA API, y cliente.ts ya está preparado para eso
 import { enviar, obtener } from "./cliente";
+import type { ClasificacionValor } from "../componentes/ui/Pildora";
 
 // Lo que le MANDO al backend. Tiene que coincidir con CrearReporteDto.cs de C#
 // (mismos nombres, pero en minúscula: ASP.NET convierte "descripcion" ↔ "Descripcion" solo)
@@ -24,7 +25,7 @@ export interface Reporte {
   lng: number | null;
   nivel: string; // "SinClasificar", "SePuedePasar", "Precaucion" o "NoSePuedePasar"
   direccion: string | null; // la dirección escrita, si la hay
-  createdAt: string; // la fecha llega como texto, ej: "2026-11-25T18:37:43"
+  createdAt: string; // la fecha llega como texto ISO desde el servidor
 }
 
 // Guarda un reporte nuevo: hace POST /api/reportes con los datos.
@@ -38,6 +39,77 @@ export function crearReporte(datos: CrearReporte): Promise<Reporte> {
 // Promise<Reporte[]> = "te prometo una LISTA de reportes" (Reporte[] es como List<ReporteDto> en C#)
 export function obtenerReportes(): Promise<Reporte[]> {
   return obtener<Reporte[]>("/reportes");
+}
+
+// Trae un reporte por su id: hace GET /api/reportes/{id}.
+export function obtenerReportePorId(id: string): Promise<Reporte> {
+  return obtener<Reporte>("/reportes/" + id);
+}
+
+// Código para mostrar: se deriva del Guid, no es un número secuencial guardado.
+// El Guid completo sigue siendo el identificador único del reporte.
+export function codigoReporte(id: string): string {
+  const hexadecimal = id.replaceAll("-", "").slice(0, 8);
+  const numero = parseInt(hexadecimal, 16) % 1000;
+  const seguro = Number.isNaN(numero) ? 0 : numero;
+  return `R-${seguro.toString().padStart(3, "0")}`;
+}
+
+// Traduce el nivel del backend a la etiqueta que usa la UI. SinClasificar u otros
+// valores desconocidos no tienen clasificación elegida todavía.
+export function nivelParaClasificacion(
+  nivel: string | null,
+): ClasificacionValor | null {
+  switch (nivel) {
+    case "SePuedePasar":
+      return "Se puede pasar";
+    case "Precaucion":
+      return "Precaución";
+    case "NoSePuedePasar":
+      return "No se puede pasar";
+    default:
+      return null;
+  }
+}
+
+// Ubicación para mostrar: la dirección guardada o, si no hay, las coordenadas reales.
+// Nunca se usa la descripción, porque es el comentario del vecino.
+export function ubicacionReporte(reporte: Reporte): string {
+  const direccion = reporte.direccion?.trim();
+  if (direccion) return direccion;
+
+  if (reporte.lat !== null && reporte.lng !== null) {
+    return `${reporte.lat.toFixed(6)}, ${reporte.lng.toFixed(6)}`;
+  }
+
+  return "Ubicación no disponible";
+}
+
+// Datos del reporte que viajan por router state hasta la creación de la tarea.
+export type DatosTareaDesdeReporte = {
+  reporteId: string;
+  fotoUrl: string | null;
+  direccion: string | null;
+  descripcion: string;
+  identificador: string;
+  lat: number | null;
+  lng: number | null;
+  nivel: string | null;
+};
+
+export function datosTareaDesdeReporte(
+  reporte: Reporte,
+): DatosTareaDesdeReporte {
+  return {
+    reporteId: reporte.id,
+    fotoUrl: reporte.fotoUrl,
+    direccion: ubicacionReporte(reporte),
+    descripcion: reporte.descripcion,
+    identificador: codigoReporte(reporte.id),
+    lat: reporte.lat,
+    lng: reporte.lng,
+    nivel: reporte.nivel,
+  };
 }
 
 // Sube la foto del reporte al backend (POST /api/reportes/foto) y devuelve la dirección donde quedó.

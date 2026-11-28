@@ -9,8 +9,8 @@ public class ReporteDto
 
     
     // dónde está el reporte: el mapa los necesita para dibujar el punto
-    public double? Lat { get; set; }
-    public double? Lng { get; set; }
+    public double Lat { get; set; }
+    public double Lng { get; set; }
 
     // el nivel del semáforo como texto ("SinClasificar", "SePuedePasar", "Precaucion", "NoSePuedePasar").
     // El mapa lo usa para elegir el color del punto

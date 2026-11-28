@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
@@ -30,13 +31,28 @@ public class ReportesControlador : ControllerBase
         return Ok(reportes);
     }
 
+    /// <summary>Obtiene un reporte puntual por su id.</summary>
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReporteDto>> ObtenerPorId(Guid id, CancellationToken ct)
+    {
+        var reporte = await _reportesServicio.ObtenerPorIdAsync(id, ct);
+
+        // el servicio devuelve null cuando el id no existe
+        return reporte is null ? NotFound() : Ok(reporte);
+    }
+
     /// <summary>Permite a un vecino registrar un nuevo reporte con foto y ubicación.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<ReporteDto>> Crear([FromBody] CrearReporteDto dto, CancellationToken ct)
     {
-        var creado = await _reportesServicio.CrearAsync(dto, ct);
-        return CreatedAtAction(nameof(ObtenerTodos), new { id = creado.Id }, creado);
+        // el autor sale del token; si el claim falta o no es un Guid, el reporte queda sin autor (NULL)
+        var idUsuarios = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : (Guid?)null;
+
+        var creado = await _reportesServicio.CrearAsync(dto, idUsuarios, ct);
+        return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.Id }, creado);
     }
 
         /// <summary>Sube la foto de un reporte y devuelve la dirección donde quedó guardada.</summary>

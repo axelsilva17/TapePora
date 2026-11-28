@@ -7,10 +7,18 @@ public class Reporte : BaseEntity
 {
     public string Descripcion { get; set; } = string.Empty;
     public string? FotoUrl { get; set; }
-    public double? Lat { get; set; }
-    public double? Lng { get; set; }
+    public double Lat { get; set; }
+    public double Lng { get; set; }
     public EstadoReporte Estado { get; set; } = EstadoReporte.Pendiente;
-    public string? ProveedorIa { get; set; }
+
+    // quién lo clasificó (el proveedor de IA ganador) y las marcas de tiempo del clasificador.
+    // Son columnas escalares: no hay navegación a ProveedoresIa ni a Usuarios.
+    public Guid? IdProveedoresIa { get; set; }
+    public DateTime? ClasificadoEn { get; set; }
+    public DateTime? UltimoIntentoEn { get; set; }
+
+    // el autor del reporte; NULL = cargado por el simulador
+    public Guid? IdUsuarios { get; set; }
     
     // el nivel del semáforo que le pone la IA (o el operador si lo corrige).
     // Arranca en SinClasificar porque al crear el reporte todavía nadie lo clasificó

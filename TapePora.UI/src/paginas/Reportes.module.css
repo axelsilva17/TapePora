@@ -81,8 +81,8 @@
   text-transform: uppercase;
 }
 
-.colFoto {
-  width: 72px;
+.colIdentificador {
+  width: 112px;
 }
 
 .colClasificacion {
@@ -119,21 +119,12 @@
   background-color: var(--color-superficie-informativa);
 }
 
-.foto {
-  width: 56px;
-  height: 48px;
-  border-radius: var(--radio-item);
-  border: 1px solid var(--color-borde);
-  background-color: var(--color-exito-suave);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.identificador {
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-semibold);
+  letter-spacing: 0.04em;
   color: var(--color-primario);
-}
-
-.iconoFoto {
-  width: 22px;
-  height: 22px;
+  white-space: nowrap;
 }
 
 .estado {

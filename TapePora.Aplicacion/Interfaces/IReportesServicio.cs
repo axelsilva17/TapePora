@@ -4,6 +4,7 @@ namespace TapePora.Aplicacion.Interfaces;
 
 public interface IReportesServicio
 {
-    Task<ReporteDto> CrearAsync(CrearReporteDto dto, CancellationToken ct = default);
+    Task<ReporteDto> CrearAsync(CrearReporteDto dto, Guid? idUsuarios, CancellationToken ct = default);
+    Task<ReporteDto?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<ReporteDto>> ObtenerTodosAsync(CancellationToken ct = default);
 }
