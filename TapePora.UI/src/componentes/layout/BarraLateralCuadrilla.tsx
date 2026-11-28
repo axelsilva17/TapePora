@@ -79,7 +79,7 @@ export function BarraLateralCuadrilla({
       <div className={estilos.perfil}>
         <p className={estilos.perfilRol}>CUADRILLA</p>
         <p className={estilos.perfilDetalle}>
-          Cuadrilla 2 · Perfil autorizado
+          {usuario?.detalle ?? "Sin datos de cuadrilla"}
         </p>
       </div>
 
@@ -104,10 +104,10 @@ export function BarraLateralCuadrilla({
 
       <div className={estilos.sesion}>
         <p className={estilos.sesionNombre}>
-          {usuario?.nombre ?? "Responsable de cuadrilla"}
+          {usuario?.nombre ?? "Sin sesión iniciada"}
         </p>
         <p className={estilos.sesionDetalle}>
-          {usuario?.detalle ?? "Sesión de demostración"}
+          {usuario?.detalle ?? "Sin datos de sesión"}
         </p>
         <button
           type="button"

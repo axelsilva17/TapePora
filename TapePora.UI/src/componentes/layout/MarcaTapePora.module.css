@@ -1,0 +1,56 @@
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-10);
+  min-width: 0;
+}
+
+.simbolo {
+  display: block;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+}
+
+.tile {
+  fill: var(--color-superficie);
+  stroke: var(--primitiva-verde-200);
+  stroke-width: 1;
+}
+
+.campo {
+  fill: var(--primitiva-verde-950);
+}
+
+.onda,
+.ondaSuave {
+  fill: none;
+  stroke: var(--primitiva-verde-500);
+  stroke-linecap: round;
+  stroke-width: 2.6;
+}
+
+.ondaSuave {
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.acento {
+  fill: var(--primitiva-dorado-500);
+}
+
+.nombre {
+  color: var(--color-texto-principal);
+  font-size: var(--tipografia-18);
+  font-weight: var(--peso-bold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .simbolo {
+    width: 28px;
+    height: 28px;
+  }
+}
