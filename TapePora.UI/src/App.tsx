@@ -6,7 +6,7 @@ import { MarcoSimulador } from "./componentes/layout/MarcoSimulador";
 import { ProveedorAutenticacion } from "./contexto/ContextoAutenticacion";
 import { CrearTarea } from "./paginas/CrearTarea";
 import { DetalleTarea } from "./paginas/cuadrilla/DetalleTarea";
-import { MiPerfil } from "./paginas/cuadrilla/MiPerfil";
+import { MiPerfil } from "./paginas/perfil/MiPerfil";
 import { MisTareas } from "./paginas/cuadrilla/MisTareas";
 import { TareaResuelta } from "./paginas/cuadrilla/TareaResuelta";
 import { EnConstruccion } from "./paginas/EnConstruccion";
