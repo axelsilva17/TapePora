@@ -1,73 +1,149 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Pencil, Plus, UserCheck, UserX } from "lucide-react";
 
+import { obtenerUsuarios, type UsuarioLista } from "../api/usuarios";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
-import { EsqueletoPagina } from "../componentes/ui";
-import { useCargaSimulada } from "../hooks/useCargaSimulada";
+import { BannerInfo, EsqueletoPagina } from "../componentes/ui";
+import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 
 import "./Usuarios.css";
 
-type Rol = "Operador COE" | "Cuadrilla";
+/** Roles que guarda el servidor; las etiquetas son las que ya usa esta pantalla. */
+const ROLES_CONOCIDOS = [
+  "Persona",
+  "OperadorCoe",
+  "Cuadrilla",
+  "Administrador",
+] as const;
 
-interface Usuario {
-  id: number;
+const ETIQUETAS_ROL: Record<string, string> = {
+  Persona: "Persona",
+  OperadorCoe: "Operador COE",
+  Cuadrilla: "Cuadrilla",
+  Administrador: "Administrador",
+};
+
+function etiquetaRol(rol: string): string {
+  return ETIQUETAS_ROL[rol] ?? rol;
+}
+
+/**
+ * Vista local: el endpoint solo expone id, nombreUsuario y rol. El nombre
+ * mostrado reutiliza nombreUsuario y el estado se asume activo hasta que haya
+ * un endpoint que informe la baja.
+ */
+interface UsuarioLocal {
+  id: string;
   nombre: string;
   username: string;
-  rol: Rol;
+  rol: string;
   activo: boolean;
 }
 
 interface FormularioUsuario {
-  id: number | null;
+  id: string | null;
   nombre: string;
   username: string;
   password: string;
-  rol: Rol;
+  rol: string;
 }
 
 type Errores = Partial<Record<"nombre" | "username" | "password", string>>;
-
-// Cuando llegue el login, esto vendrá del usuario autenticado.
-// Solo "administrador" debería poder ver esta pantalla.
-const rolActual: string = "administrador";
-
-const ROLES: Rol[] = ["Operador COE", "Cuadrilla"];
 
 const formularioVacio: FormularioUsuario = {
   id: null,
   nombre: "",
   username: "",
   password: "",
-  rol: ROLES[0],
+  rol: "OperadorCoe",
 };
 
-const usuariosMock: Usuario[] = [
-  { id: 1, nombre: "Carlos Gomez", username: "cgomez", rol: "Operador COE", activo: true },
-  { id: 2, nombre: "Ana Perez", username: "aperez", rol: "Cuadrilla", activo: true },
-  { id: 3, nombre: "Luis Ramirez", username: "lramirez", rol: "Cuadrilla", activo: false },
-  { id: 4, nombre: "María Benítez", username: "mbenitez", rol: "Operador COE", activo: true },
-];
+function desdeServidor(lista: UsuarioLista[]): UsuarioLocal[] {
+  return lista.map(({ id, nombreUsuario, rol }) => ({
+    id,
+    nombre: nombreUsuario,
+    username: nombreUsuario,
+    rol,
+    activo: true,
+  }));
+}
+
+function nuevoIdLocal(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `local-${Date.now()}`;
+}
 
 export function Usuarios() {
-  const [usuarios, setUsuarios] = useState<Usuario[]>(usuariosMock);
+  const { usuario } = useAutenticacion();
+  const rolSesion = usuario?.rol ?? null;
+  const [usuarios, setUsuarios] = useState<UsuarioLocal[]>([]);
   const [busqueda, setBusqueda] = useState("");
-  const [filtroRol, setFiltroRol] = useState<"Todos" | Rol>("Todos");
+  const [filtroRol, setFiltroRol] = useState("Todos");
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null);
   const [errores, setErrores] = useState<Errores>({});
-  const [usuarioADesactivar, setUsuarioADesactivar] = useState<Usuario | null>(null);
-  const cargando = useCargaSimulada();
+  const [usuarioADesactivar, setUsuarioADesactivar] = useState<UsuarioLocal | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (rolSesion && rolSesion !== "Administrador") return;
+
+    let activo = true;
+    setCargando(true);
+
+    obtenerUsuarios()
+      .then((lista) => {
+        if (!activo) return;
+        setUsuarios(desdeServidor(Array.isArray(lista) ? lista : []));
+        setError("");
+      })
+      .catch((fallo: unknown) => {
+        if (!activo) return;
+        const estado = fallo instanceof Error ? fallo.message : "";
+        setError(
+          estado.includes("403")
+            ? "No tenés permiso para consultar los usuarios del servidor."
+            : "No se pudieron cargar los usuarios. Intentá de nuevo.",
+        );
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [rolSesion]);
 
   const esEdicion = formulario !== null && formulario.id !== null;
 
-  // ---------- Filtrado ----------
-  const usuariosFiltrados = usuarios.filter((u) => {
-    const texto = busqueda.toLowerCase();
-    const coincideTexto =
-      u.nombre.toLowerCase().includes(texto) || u.username.toLowerCase().includes(texto);
-    const coincideRol = filtroRol === "Todos" || u.rol === filtroRol;
-    return coincideTexto && coincideRol;
-  });
+  // El filtro se arma con los roles que devolvió el servidor (y los que surgen
+  // de los cambios locales), no con una lista fija de demostración.
+  const rolesDisponibles = useMemo(() => {
+    const roles = usuarios.map((u) => u.rol);
+    if (filtroRol !== "Todos") roles.push(filtroRol);
+    return [...new Set(roles)];
+  }, [filtroRol, usuarios]);
+
+  const opcionesRol = useMemo(
+    () => [...new Set<string>([...ROLES_CONOCIDOS, ...usuarios.map((u) => u.rol)])],
+    [usuarios],
+  );
+
+  const usuariosFiltrados = useMemo(() => {
+    const texto = busqueda.trim().toLocaleLowerCase("es-AR");
+
+    return usuarios.filter(
+      (u) =>
+        (texto.length === 0 ||
+          u.nombre.toLocaleLowerCase("es-AR").includes(texto) ||
+          u.username.toLocaleLowerCase("es-AR").includes(texto)) &&
+        (filtroRol === "Todos" || u.rol === filtroRol),
+    );
+  }, [busqueda, filtroRol, usuarios]);
 
   // ---------- Formulario ----------
   const abrirCrear = () => {
@@ -75,7 +151,7 @@ export function Usuarios() {
     setFormulario({ ...formularioVacio });
   };
 
-  const abrirEditar = (usuario: Usuario) => {
+  const abrirEditar = (usuario: UsuarioLocal) => {
     setErrores({});
     setFormulario({
       id: usuario.id,
@@ -127,16 +203,20 @@ export function Usuarios() {
       setUsuarios(
         usuarios.map((u) =>
           u.id === formulario.id
-            ? { ...u, nombre: formulario.nombre, username: formulario.username, rol: formulario.rol }
-            : u
-        )
+            ? {
+                ...u,
+                nombre: formulario.nombre,
+                username: formulario.username,
+                rol: formulario.rol,
+              }
+            : u,
+        ),
       );
     } else {
-      const nuevoId = usuarios.length ? Math.max(...usuarios.map((u) => u.id)) + 1 : 1;
       setUsuarios([
         ...usuarios,
         {
-          id: nuevoId,
+          id: nuevoIdLocal(),
           nombre: formulario.nombre,
           username: formulario.username,
           rol: formulario.rol,
@@ -151,25 +231,59 @@ export function Usuarios() {
   const confirmarDesactivar = () => {
     if (!usuarioADesactivar) return;
     setUsuarios(
-      usuarios.map((u) => (u.id === usuarioADesactivar.id ? { ...u, activo: false } : u))
+      usuarios.map((u) =>
+        u.id === usuarioADesactivar.id ? { ...u, activo: false } : u,
+      ),
     );
     setUsuarioADesactivar(null);
   };
 
-  const reactivar = (id: number) => {
+  const reactivar = (id: string) => {
     setUsuarios(usuarios.map((u) => (u.id === id ? { ...u, activo: true } : u)));
   };
 
-  // ---------- Pantalla ----------
-  if (rolActual !== "administrador") {
-    return <p>No tenés permiso para ver esta pantalla.</p>;
+  const encabezado = <EncabezadoPagina titulo="Gestión de Usuarios" />;
+
+  if (rolSesion && rolSesion !== "Administrador") {
+    return (
+      <>
+        {encabezado}
+        <p className="usuarios-vacio" role="alert">
+          No tenés permiso para ver esta pantalla.
+        </p>
+      </>
+    );
   }
 
-  if (cargando) return <EsqueletoPagina variante="tabla" />;
+  if (cargando) {
+    return (
+      <>
+        {encabezado}
+        <p className="usuarios-vacio">Cargando usuarios del servidor...</p>
+        <EsqueletoPagina variante="tabla" />
+      </>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        {encabezado}
+        <p className="usuarios-vacio" role="alert">
+          {error}
+        </p>
+      </>
+    );
+  }
 
   return (
     <>
-      <EncabezadoPagina titulo="Gestión de Usuarios" />
+      {encabezado}
+
+      <BannerInfo titulo="Cambios locales">
+        La creación, edición y desactivación de usuarios todavía no se guardan
+        en el servidor.
+      </BannerInfo>
 
       {/* Buscador, filtro y botón nuevo */}
       <div className="usuarios-barra">
@@ -179,15 +293,19 @@ export function Usuarios() {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           className="usuarios-input usuarios-input--buscador"
+          aria-label="Buscar usuario"
         />
         <select
           value={filtroRol}
-          onChange={(e) => setFiltroRol(e.target.value as "Todos" | Rol)}
+          onChange={(e) => setFiltroRol(e.target.value)}
           className="usuarios-input"
+          aria-label="Filtrar por rol"
         >
-          <option>Todos</option>
-          {ROLES.map((r) => (
-            <option key={r}>{r}</option>
+          <option value="Todos">Todos</option>
+          {rolesDisponibles.map((rol) => (
+            <option key={rol} value={rol}>
+              {etiquetaRol(rol)}
+            </option>
           ))}
         </select>
         <div className="usuarios-barra__espacio" />
@@ -210,57 +328,60 @@ export function Usuarios() {
             </tr>
           </thead>
           <tbody>
-            {usuariosFiltrados.length === 0 && (
+            {usuariosFiltrados.length === 0 ? (
               <tr>
                 <td colSpan={5} className="usuarios-vacio">
                   No se encontraron usuarios.
                 </td>
               </tr>
-            )}
-            {usuariosFiltrados.map((user) => (
-              <tr key={user.id}>
-                <td className="usuarios-tabla__nombre">{user.nombre}</td>
-                <td className="usuarios-tabla__secundario">{user.username}</td>
-                <td>
-                  <span className="usuarios-pill usuarios-pill--rol">{user.rol}</span>
-                </td>
-                <td>
-                  <span
-                    className={`usuarios-pill ${
-                      user.activo ? "usuarios-pill--activo" : "usuarios-pill--inactivo"
-                    }`}
-                  >
-                    {user.activo ? "Activo" : "Desactivado"}
-                  </span>
-                </td>
-                <td className="usuarios-tabla__acciones">
-                  <button
-                    onClick={() => abrirEditar(user)}
-                    className="usuarios-accion usuarios-accion--editar"
-                  >
-                    <Pencil size={14} />
-                    Editar
-                  </button>
-                  {user.activo ? (
-                    <button
-                      onClick={() => setUsuarioADesactivar(user)}
-                      className="usuarios-accion usuarios-accion--peligro"
+            ) : (
+              usuariosFiltrados.map((user) => (
+                <tr key={user.id}>
+                  <td className="usuarios-tabla__nombre">{user.nombre}</td>
+                  <td className="usuarios-tabla__secundario">{user.username}</td>
+                  <td>
+                    <span className="usuarios-pill usuarios-pill--rol">
+                      {etiquetaRol(user.rol)}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      className={`usuarios-pill ${
+                        user.activo ? "usuarios-pill--activo" : "usuarios-pill--inactivo"
+                      }`}
                     >
-                      <UserX size={14} />
-                      Desactivar
-                    </button>
-                  ) : (
+                      {user.activo ? "Activo" : "Desactivado"}
+                    </span>
+                  </td>
+                  <td className="usuarios-tabla__acciones">
                     <button
-                      onClick={() => reactivar(user.id)}
+                      onClick={() => abrirEditar(user)}
                       className="usuarios-accion usuarios-accion--editar"
                     >
-                      <UserCheck size={14} />
-                      Reactivar
+                      <Pencil size={14} />
+                      Editar
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+                    {user.activo ? (
+                      <button
+                        onClick={() => setUsuarioADesactivar(user)}
+                        className="usuarios-accion usuarios-accion--peligro"
+                      >
+                        <UserX size={14} />
+                        Desactivar
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => reactivar(user.id)}
+                        className="usuarios-accion usuarios-accion--editar"
+                      >
+                        <UserCheck size={14} />
+                        Reactivar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -321,8 +442,10 @@ export function Usuarios() {
                 onChange={cambiarCampo}
                 className="usuarios-input"
               >
-                {ROLES.map((r) => (
-                  <option key={r}>{r}</option>
+                {opcionesRol.map((rol) => (
+                  <option key={rol} value={rol}>
+                    {etiquetaRol(rol)}
+                  </option>
                 ))}
               </select>
             </label>

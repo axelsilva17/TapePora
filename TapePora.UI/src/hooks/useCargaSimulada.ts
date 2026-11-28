@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-/** Retardo de demostración: no hay API conectada todavía. */
+/** Retardo breve para mostrar el estado de carga. */
 const RETARDO_MS = 350;
 
 export function useCargaSimulada(ms = RETARDO_MS) {
