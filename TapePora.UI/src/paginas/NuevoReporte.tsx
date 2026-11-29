@@ -91,8 +91,14 @@ export function NuevoReporte() {
   const elegirPunto = (lat: number, lng: number) => {
     // guardo el punto (así se dibuja el pin y lo tengo para enviar)
     setPunto([lat, lng]);
-    // y muestro las coordenadas en la caja de ubicación, redondeadas a 5 decimales
-    setUbicacion(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    // Sugiero coordenadas como ayuda; el vecino puede editarlas por una dirección.
+    setUbicacion((actual) => {
+      const texto = actual.trim();
+      if (!texto || /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(texto) || texto.startsWith("Buscando") || texto.startsWith("No pude") || texto.startsWith("Tu navegador")) {
+        return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }
+      return actual;
+    });
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -157,12 +163,21 @@ export function NuevoReporte() {
         fotoUrl = await subirFoto(archivoFoto);
       }
 
-      // 2) después creo el reporte, ahora con la dirección de la foto (POST /api/reportes)
+      const direccionRaw = ubicacion.trim();
+      const esMensajeEstado =
+        !direccionRaw ||
+        direccionRaw.startsWith("Buscando") ||
+        direccionRaw.startsWith("No pude") ||
+        direccionRaw.startsWith("Tu navegador") ||
+        /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(direccionRaw);
+      const direccion = esMensajeEstado ? null : direccionRaw;
+      // 2) después creo el reporte, con la dirección escrita si el vecino la indicó
       await crearReporte({
         descripcion: comentario, // el comentario del vecino (puede ir vacío)
         fotoUrl: fotoUrl, // la dirección de la foto que subí recién (o null si no hay foto)
         lat: punto[0], // punto[0] = latitud
         lng: punto[1], // punto[1] = longitud
+        direccion,
       });
 
       // si llegué acá, se guardó bien: muestro la pantalla de "Reporte enviado"
@@ -307,14 +322,20 @@ export function NuevoReporte() {
             </Boton>
           </div>
           <div className={estilos.field} style={{ flex: 1 }}>
+            <label htmlFor="ubicacion" className={estilos.fieldLabel}>
+              Dirección o referencia
+            </label>
             <input
               type="text"
               id="ubicacion"
               value={ubicacion}
-              readOnly
-              placeholder="Sin ubicación seleccionada"
+              onChange={(e) => setUbicacion(e.target.value)}
+              placeholder="Escribí la dirección o usá el mapa/GPS"
               className={estilos.inputReadOnly}
             />
+            <small className={estilos.smallText}>
+              Podés editarla manualmente. Si la dejás vacía, se mostrarán las coordenadas.
+            </small>
           </div>
         </div>
 

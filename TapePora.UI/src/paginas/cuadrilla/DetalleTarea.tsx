@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import {
-  codigoReporte,
   nivelParaClasificacion,
+  numeroReporte,
   obtenerReportePorId,
   ubicacionReporte,
   type Reporte,
@@ -170,7 +170,7 @@ export function DetalleTarea() {
         <div className={estilos.columnaIzquierda}>
           <Tarjeta className={estilos.tarjetaTarea}>
             <p className={estilos.identificador}>
-              {codigoReporte(tarea.reporteId)}
+              {numeroReporte(tarea.reporteNumero)}
             </p>
             <div className={estilos.filaPildora}>
               <EstadoTarea estado={etiquetaEstado(tarea.estado)} />
@@ -207,7 +207,7 @@ export function DetalleTarea() {
                   <MapaZonaReporte
                     lat={reporte.lat}
                     lng={reporte.lng}
-                    etiqueta={codigoReporte(reporte.id)}
+                    etiqueta={numeroReporte(reporte.numero)}
                   />
                 </div>
               </>

@@ -6,6 +6,11 @@ public class TareaDto
 
     public Guid ReporteId { get; set; }
 
+    // número del reporte según orden de llegada (1 = primero)
+    public int? ReporteNumero { get; set; }
+
+    public string ReporteEstado { get; set; } = string.Empty;
+
     public string Descripcion { get; set; } = string.Empty;
 
     public string? Instrucciones { get; set; }

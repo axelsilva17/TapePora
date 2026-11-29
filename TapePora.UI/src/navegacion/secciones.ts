@@ -1,7 +1,6 @@
 import {
   Ban,
   ClipboardList,
-  CloudRain,
   LayoutDashboard,
   MapPin,
   User,
@@ -58,8 +57,8 @@ export const secciones: Seccion[] = [
     ruta: "/tareas",
     icono: ClipboardList,
     descripcion:
-      "Vista previa de una tarea a partir de un reporte guardado. La asignación todavía no se guarda en el servidor.",
-    contexto: "Sin tareas guardadas",
+      "Tareas guardadas en el servidor, con estado, cuadrilla asignada e historial de cambios.",
+    contexto: "Datos del servidor",
     roles: ["OperadorCoe", "Administrador"],
   },
   {
@@ -69,15 +68,6 @@ export const secciones: Seccion[] = [
     descripcion:
       "Usuarios guardados en el servidor. Solo los administradores pueden consultarlos.",
     contexto: "Datos del servidor",
-    roles: ["Administrador"],
-  },
-  {
-    etiqueta: "Simulador de tormenta",
-    ruta: "/simulador",
-    icono: CloudRain,
-    descripcion:
-      "Espacio reservado para simulaciones. No genera reportes ni guarda datos.",
-    contexto: "Sin datos disponibles",
     roles: ["Administrador"],
   },
   {
@@ -125,7 +115,7 @@ export function obtenerContextoPorRuta(pathname: string): string {
     pathname === "/tareas/nueva" ||
     pathname.startsWith("/tareas/nueva/")
   ) {
-    return "Vista previa sin guardar";
+    return "Datos del servidor";
   }
 
   if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
@@ -138,16 +128,16 @@ export function obtenerContextoPorRuta(pathname: string): string {
 /** Texto de contexto honesto para las pantallas de la cuadrilla. */
 export function obtenerContextoCuadrillaPorRuta(pathname: string): string {
   if (pathname.endsWith("/resuelta")) {
-    return "Sin tareas resueltas guardadas";
+    return "Datos del servidor";
   }
 
   if (pathname.startsWith("/cuadrilla/tareas/")) {
-    return "Sin tareas guardadas";
+    return "Datos del servidor";
   }
 
   if (pathname === "/cuadrilla/mi-perfil") {
     return "Datos de la sesión";
   }
 
-  return "Sin tareas guardadas";
+  return "Datos del servidor";
 }

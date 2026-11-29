@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ClipboardList,
-  CloudRain,
   FilePlus2,
   LogOut,
   Map,
@@ -57,7 +56,6 @@ const ENLACES_POR_ROL: Record<Rol, Enlace[]> = {
   Administrador: [
     { etiqueta: "Usuarios", ruta: "/usuarios", icono: Users },
     { etiqueta: "Reportes", ruta: "/reportes", icono: MapPin },
-    { etiqueta: "Simulador", ruta: "/simulador", icono: CloudRain },
   ],
   Cuadrilla: [
     {

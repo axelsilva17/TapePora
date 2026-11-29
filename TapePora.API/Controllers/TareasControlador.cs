@@ -69,7 +69,7 @@ public class TareasControlador : ControllerBase
             var creado = await _tareasServicio.CrearAsync(dto, idUsuarios, ct);
             return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.Id }, creado);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException or ArgumentException)
+        catch (Exception ex) when (ex is KeyNotFoundException or ArgumentException or InvalidOperationException)
         {
             return BadRequest(ex.Message);
         }

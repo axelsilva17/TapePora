@@ -23,7 +23,20 @@ public class RepositorioReportes : IRepositorioReportes
 
     public async Task<IReadOnlyList<Reporte>> ObtenerTodosAsync(CancellationToken ct = default)
     {
-        return await _context.Reportes.ToListAsync(ct);
+        // orden de llegada: el primero en llegar aparece primero
+        return await _context.Reportes
+            .OrderBy(r => r.CreatedAt)
+            .ThenBy(r => r.Id)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Reporte>> ObtenerPorUsuarioAsync(Guid usuarioId, CancellationToken ct = default)
+    {
+        return await _context.Reportes
+            .Where(r => r.IdUsuarios == usuarioId)
+            .OrderBy(r => r.CreatedAt)
+            .ThenBy(r => r.Id)
+            .ToListAsync(ct);
     }
 
     public async Task AgregarAsync(Reporte entidad, CancellationToken ct = default)

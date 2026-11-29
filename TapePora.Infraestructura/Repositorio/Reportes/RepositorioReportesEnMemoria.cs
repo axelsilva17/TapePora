@@ -12,7 +12,14 @@ public class RepositorioReportesEnMemoria : IRepositorioReportes
         => Task.FromResult(_reportes.FirstOrDefault(reporte => reporte.Id == id));
 
     public Task<IReadOnlyList<Reporte>> ObtenerTodosAsync(CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<Reporte>>(_reportes);
+        => Task.FromResult<IReadOnlyList<Reporte>>(_reportes.OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToList());
+
+    public Task<IReadOnlyList<Reporte>> ObtenerPorUsuarioAsync(Guid usuarioId, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<Reporte>>(_reportes
+            .Where(r => r.IdUsuarios == usuarioId)
+            .OrderBy(r => r.CreatedAt)
+            .ThenBy(r => r.Id)
+            .ToList());
 
     public Task AgregarAsync(Reporte entidad, CancellationToken ct = default)
     {

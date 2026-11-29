@@ -3,7 +3,7 @@
 
 // traigo "enviar" de cliente.ts: hace un POST a nuestra API, ya con la dirección y la sesión del usuario.
 // No uso fetch directo (como en georef.ts) porque esta es NUESTRA API, y cliente.ts ya está preparado para eso
-import { enviar, obtener } from "./cliente";
+import { enviar, enviarConMetodo, obtener } from "./cliente";
 import type { ClasificacionValor } from "../componentes/ui/Pildora";
 
 // Lo que le MANDO al backend. Tiene que coincidir con CrearReporteDto.cs de C#
@@ -13,11 +13,13 @@ export interface CrearReporte {
   fotoUrl: string | null; // la foto (por ahora null: subir fotos lo hacemos más adelante)
   lat: number; // latitud del punto que marcó en el mapa
   lng: number; // longitud
+  direccion?: string | null; // dirección escrita por el vecino, si la indica
 }
 
 // Lo que el backend me DEVUELVE después de guardar. Coincide con ReporteDto.cs de C#
 export interface Reporte {
   id: string; // el Guid que le puso la base de datos
+  numero: number; // número secuencial por orden de llegada (1 = primero)
   descripcion: string;
   fotoUrl: string | null;
   estado: string; // "Pendiente" al crearlo (todavía la IA no lo clasificó)
@@ -26,6 +28,8 @@ export interface Reporte {
   nivel: string; // "SinClasificar", "SePuedePasar", "Precaucion" o "NoSePuedePasar"
   direccion: string | null; // la dirección escrita, si la hay
   createdAt: string; // la fecha llega como texto ISO desde el servidor
+  tareaId: string | null;
+  tareaEstado: string | null;
 }
 
 // Guarda un reporte nuevo: hace POST /api/reportes con los datos.
@@ -41,18 +45,40 @@ export function obtenerReportes(): Promise<Reporte[]> {
   return obtener<Reporte[]>("/reportes");
 }
 
+export function obtenerMisReportes(): Promise<Reporte[]> {
+  return obtener<Reporte[]>("/reportes/mios");
+}
+
 // Trae un reporte por su id: hace GET /api/reportes/{id}.
 export function obtenerReportePorId(id: string): Promise<Reporte> {
   return obtener<Reporte>("/reportes/" + id);
 }
 
-// Código para mostrar: se deriva del Guid, no es un número secuencial guardado.
-// El Guid completo sigue siendo el identificador único del reporte.
-export function codigoReporte(id: string): string {
-  const hexadecimal = id.replaceAll("-", "").slice(0, 8);
-  const numero = parseInt(hexadecimal, 16) % 1000;
-  const seguro = Number.isNaN(numero) ? 0 : numero;
-  return `R-${seguro.toString().padStart(3, "0")}`;
+export function clasificacionParaNivel(valor: ClasificacionValor): string {
+  switch (valor) {
+    case "Se puede pasar":
+      return "SePuedePasar";
+    case "Precaución":
+      return "Precaucion";
+    case "No se puede pasar":
+      return "NoSePuedePasar";
+  }
+}
+
+export function actualizarClasificacionReporte(
+  id: string,
+  nivel: ClasificacionValor,
+): Promise<Reporte> {
+  return enviarConMetodo<Reporte>(`/reportes/${id}/clasificacion`, {
+    nivel: clasificacionParaNivel(nivel),
+  }, "PATCH");
+}
+
+// Código visible del reporte según su número de llegada (R-001, R-002...).
+// El número lo calcula el backend ordenando por fecha de creación.
+export function numeroReporte(numero: number | null | undefined): string {
+  const valor = typeof numero === "number" && numero > 0 ? numero : 0;
+  return `R-${valor.toString().padStart(3, "0")}`;
 }
 
 // Traduce el nivel del backend a la etiqueta que usa la UI. SinClasificar u otros
@@ -95,6 +121,8 @@ export type DatosTareaDesdeReporte = {
   lat: number | null;
   lng: number | null;
   nivel: string | null;
+  tareaId?: string | null;
+  tareaEstado?: string | null;
 };
 
 export function datosTareaDesdeReporte(
@@ -105,10 +133,12 @@ export function datosTareaDesdeReporte(
     fotoUrl: reporte.fotoUrl,
     direccion: ubicacionReporte(reporte),
     descripcion: reporte.descripcion,
-    identificador: codigoReporte(reporte.id),
+    identificador: numeroReporte(reporte.numero),
     lat: reporte.lat,
     lng: reporte.lng,
     nivel: reporte.nivel,
+    tareaId: reporte.tareaId,
+    tareaEstado: reporte.tareaEstado,
   };
 }
 

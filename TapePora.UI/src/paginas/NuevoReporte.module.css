@@ -107,6 +107,11 @@
   margin-top: var(--espacio-8);
 }
 
+.inputReadOnly:focus {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 1px;
+}
+
 /* ---------- Comment Field ---------- */
 
 .textarea {

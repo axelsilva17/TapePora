@@ -17,6 +17,8 @@ export interface HistorialTareaDto {
 export interface TareaDto {
   id: string;
   reporteId: string;
+  reporteNumero: number | null;
+  reporteEstado: string;
   descripcion: string;
   instrucciones: string | null;
   cuadrillaId: string | null;

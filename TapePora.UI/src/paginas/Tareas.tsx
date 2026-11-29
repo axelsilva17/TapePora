@@ -1,7 +1,8 @@
 ﻿import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { codigoReporte } from "../api/reportes";
+import { numeroReporte } from "../api/reportes";
 import { obtenerTareas, type TareaDto } from "../api/tareas";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
@@ -31,6 +32,7 @@ function formatearFecha(iso: string): string {
 }
 
 export function Tareas() {
+  const navigate = useNavigate();
   const [tareas, setTareas] = useState<TareaDto[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -125,9 +127,22 @@ export function Tareas() {
                   </thead>
                   <tbody>
                     {tareas.map((tarea) => (
-                      <tr key={tarea.id} className={estilos.fila}>
+                      <tr
+                        key={tarea.id}
+                        className={estilos.fila}
+                        onClick={() => navigate(`/tareas/${tarea.id}`)}
+                        onKeyDown={(evento) => {
+                          if (evento.key === "Enter" || evento.key === " ") {
+                            evento.preventDefault();
+                            navigate(`/tareas/${tarea.id}`);
+                          }
+                        }}
+                        tabIndex={0}
+                        role="link"
+                        aria-label={`Ver detalle de ${numeroReporte(tarea.reporteNumero)}`}
+                      >
                         <td className={estilos.celdaTarea}>
-                          {codigoReporte(tarea.reporteId)}
+                          {numeroReporte(tarea.reporteNumero)}
                         </td>
                         <td className={estilos.descripcionTabla}>
                           {tarea.descripcion || "Sin descripción"}

@@ -1,4 +1,4 @@
-﻿using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Enums;
@@ -33,6 +33,10 @@ public class TareasServicio : ITareasServicio
         var reporte = await _reportes.ObtenerPorIdAsync(dto.ReporteId, ct)
             ?? throw new KeyNotFoundException("No existe el reporte indicado.");
 
+        var tareasExistentes = await _tareas.ObtenerPorReporteAsync(dto.ReporteId, ct);
+        if (tareasExistentes.Any(t => t.Estado != EstadoTarea.Resuelto))
+            throw new InvalidOperationException("El reporte ya tiene una tarea activa. Abrí la tarea existente antes de crear otra.");
+
         Cuadrilla? cuadrilla = null;
         if (dto.CuadrillaId.HasValue)
         {
@@ -62,18 +66,28 @@ public class TareasServicio : ITareasServicio
 
         await _tareas.AgregarAsync(tarea, ct);
 
-        return ADto(tarea, cuadrilla?.Nombre, Array.Empty<HistorialTareaDto>());
+        // Sin cambiar SQL/enum, el reporte solo puede pasar a Clasificado; Resuelto no existe en Reportes.Estado.
+        if (reporte.Estado == Dominio.Modulos.Reportes.Enums.EstadoReporte.Pendiente)
+        {
+            reporte.Estado = Dominio.Modulos.Reportes.Enums.EstadoReporte.Clasificado;
+            await _reportes.ActualizarAsync(reporte, ct);
+        }
+
+        var numeros = await ObtenerNumerosReporteAsync(ct);
+        return ADto(tarea, cuadrilla?.Nombre, reporte.Estado.ToString(), numeros.GetValueOrDefault(tarea.ReporteId), Array.Empty<HistorialTareaDto>());
     }
 
     public async Task<IReadOnlyList<TareaDto>> ObtenerTodosAsync(CancellationToken ct = default)
     {
         var tareas = await _tareas.ObtenerTodosAsync(ct);
         var nombres = await ObtenerNombresCuadrillasAsync(ct);
+        var numeros = await ObtenerNumerosReporteAsync(ct);
+        var estadosReporte = await ObtenerEstadosReporteAsync(tareas.Select(t => t.ReporteId), ct);
 
         // los listados no incluyen historial: se consulta por separado con GET /api/tareas/{id}/historial
         return tareas
             .OrderByDescending(tarea => tarea.CreatedAt)
-            .Select(tarea => ADto(tarea, NombreCuadrilla(tarea.CuadrillaId, nombres), Array.Empty<HistorialTareaDto>()))
+            .Select(tarea => ADto(tarea, NombreCuadrilla(tarea.CuadrillaId, nombres), estadosReporte.GetValueOrDefault(tarea.ReporteId, string.Empty), numeros.GetValueOrDefault(tarea.ReporteId), Array.Empty<HistorialTareaDto>()))
             .ToList();
     }
 
@@ -116,7 +130,15 @@ public class TareasServicio : ITareasServicio
 
         await _tareas.ActualizarAsync(tarea, ct);
 
-        return ADto(tarea, cuadrilla.Nombre, Array.Empty<HistorialTareaDto>());
+        var reporte = await _reportes.ObtenerPorIdAsync(tarea.ReporteId, ct);
+        if (reporte is not null && reporte.Estado == Dominio.Modulos.Reportes.Enums.EstadoReporte.Pendiente)
+        {
+            reporte.Estado = Dominio.Modulos.Reportes.Enums.EstadoReporte.Clasificado;
+            await _reportes.ActualizarAsync(reporte, ct);
+        }
+
+        var numeros = await ObtenerNumerosReporteAsync(ct);
+        return ADto(tarea, cuadrilla.Nombre, reporte?.Estado.ToString() ?? string.Empty, numeros.GetValueOrDefault(tarea.ReporteId), Array.Empty<HistorialTareaDto>());
     }
 
     public async Task<TareaDto?> CambiarEstadoAsync(Guid id, CambiarEstadoTareaDto dto, Guid idUsuarios, CancellationToken ct = default)
@@ -171,9 +193,12 @@ public class TareasServicio : ITareasServicio
 
         var tareas = await _tareas.ObtenerPorCuadrillaAsync(usuario.CuadrillaId.Value, ct);
         var nombres = await ObtenerNombresCuadrillasAsync(ct);
+        var numeros = await ObtenerNumerosReporteAsync(ct);
+        var estadosReporte = await ObtenerEstadosReporteAsync(tareas.Select(t => t.ReporteId), ct);
 
         return tareas
-            .Select(tarea => ADto(tarea, NombreCuadrilla(tarea.CuadrillaId, nombres), Array.Empty<HistorialTareaDto>()))
+            .OrderByDescending(tarea => tarea.CreatedAt)
+            .Select(tarea => ADto(tarea, NombreCuadrilla(tarea.CuadrillaId, nombres), estadosReporte.GetValueOrDefault(tarea.ReporteId, string.Empty), numeros.GetValueOrDefault(tarea.ReporteId), Array.Empty<HistorialTareaDto>()))
             .ToList();
     }
 
@@ -198,10 +223,33 @@ public class TareasServicio : ITareasServicio
         return cuadrilla;
     }
 
+
+    private async Task<Dictionary<Guid, string>> ObtenerEstadosReporteAsync(IEnumerable<Guid> reporteIds, CancellationToken ct)
+    {
+        var ids = reporteIds.Distinct().ToList();
+        var estados = new Dictionary<Guid, string>(ids.Count);
+
+        foreach (var id in ids)
+        {
+            var reporte = await _reportes.ObtenerPorIdAsync(id, ct);
+            if (reporte is not null)
+                estados[id] = reporte.Estado.ToString();
+        }
+
+        return estados;
+    }
     private async Task<IReadOnlyDictionary<Guid, string>> ObtenerNombresCuadrillasAsync(CancellationToken ct)
     {
         var cuadrillas = await _cuadrillas.ObtenerTodosAsync(ct);
         return cuadrillas.ToDictionary(cuadrilla => cuadrilla.Id, cuadrilla => cuadrilla.Nombre);
+    }
+
+    private async Task<Dictionary<Guid, int>> ObtenerNumerosReporteAsync(CancellationToken ct)
+    {
+        var reportes = await _reportes.ObtenerTodosAsync(ct);
+        return reportes
+            .Select((reporte, indice) => new { reporte.Id, Numero = indice + 1 })
+            .ToDictionary(x => x.Id, x => x.Numero);
     }
 
     private async Task<TareaDto> ADtoConHistorialAsync(Tarea tarea, CancellationToken ct)
@@ -213,17 +261,21 @@ public class TareasServicio : ITareasServicio
             nombreCuadrilla = cuadrilla?.Nombre;
         }
 
+        var reporte = await _reportes.ObtenerPorIdAsync(tarea.ReporteId, ct);
+        var numeros = await ObtenerNumerosReporteAsync(ct);
         var historial = await _historial.ObtenerPorTareaAsync(tarea.Id, ct);
 
-        return ADto(tarea, nombreCuadrilla, historial.Select(AHistorialDto).ToList());
+        return ADto(tarea, nombreCuadrilla, reporte?.Estado.ToString() ?? string.Empty, numeros.GetValueOrDefault(tarea.ReporteId), historial.Select(AHistorialDto).ToList());
     }
 
-    private static TareaDto ADto(Tarea tarea, string? nombreCuadrilla, IReadOnlyList<HistorialTareaDto> historial)
+    private static TareaDto ADto(Tarea tarea, string? nombreCuadrilla, string reporteEstado, int? reporteNumero, IReadOnlyList<HistorialTareaDto> historial)
     {
         return new TareaDto
         {
             Id = tarea.Id,
             ReporteId = tarea.ReporteId,
+            ReporteNumero = reporteNumero,
+            ReporteEstado = reporteEstado,
             Descripcion = tarea.Descripcion,
             Instrucciones = tarea.Instrucciones,
             CuadrillaId = tarea.CuadrillaId,

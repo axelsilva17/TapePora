@@ -31,6 +31,19 @@ public class ReportesControlador : ControllerBase
         return Ok(reportes);
     }
 
+    /// <summary>Obtiene los reportes del usuario autenticado.</summary>
+    [HttpGet("mios")]
+    [ProducesResponseType(typeof(IReadOnlyList<ReporteDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<ReporteDto>>> ObtenerMios(CancellationToken ct)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
+            return Unauthorized();
+
+        var reportes = await _reportesServicio.ObtenerMiosAsync(usuarioId, ct);
+        return Ok(reportes);
+    }
+
     /// <summary>Obtiene un reporte puntual por su id.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
@@ -41,6 +54,29 @@ public class ReportesControlador : ControllerBase
 
         // el servicio devuelve null cuando el id no existe
         return reporte is null ? NotFound() : Ok(reporte);
+    }
+
+    /// <summary>Actualiza la clasificación de un reporte. Solo COE/Administrador.</summary>
+    [HttpPatch("{id:guid}/clasificacion")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReporteDto>> ActualizarClasificacion(Guid id, [FromBody] ActualizarClasificacionReporteDto dto, CancellationToken ct)
+    {
+        try
+        {
+            var reporte = await _reportesServicio.ActualizarClasificacionAsync(id, dto, ct);
+            return Ok(reporte);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     /// <summary>Permite a un vecino registrar un nuevo reporte con foto y ubicación.</summary>

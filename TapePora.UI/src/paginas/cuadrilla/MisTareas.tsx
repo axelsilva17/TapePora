@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { codigoReporte } from "../../api/reportes";
-import { obtenerTareasMias, type TareaDto } from "../../api/tareas";
+import { numeroReporte } from "../../api/reportes";
+import { cambiarEstadoTarea, obtenerTareasMias, type TareaDto } from "../../api/tareas";
 import { EncabezadoPagina } from "../../componentes/layout/EncabezadoPagina";
 import {
   BannerInfo,
@@ -28,27 +28,35 @@ function formatearFecha(iso: string): string {
   });
 }
 
-function TarjetaTarea({ tarea }: { tarea: TareaDto }) {
+function TarjetaTarea({
+  tarea,
+  onAvanzar,
+  ocupada,
+}: {
+  tarea: TareaDto;
+  onAvanzar: (id: string, estado: "EnCamino" | "Resuelto") => void;
+  ocupada: boolean;
+}) {
+  const siguiente = tarea.estado === "Libre" ? "EnCamino" : tarea.estado === "EnCamino" ? "Resuelto" : null;
   return (
     <Tarjeta className={estilos.tarjetaTarea}>
-      <p className={estilos.identificador}>
-        {codigoReporte(tarea.reporteId)}
-      </p>
+      <p className={estilos.identificador}>{numeroReporte(tarea.reporteNumero)}</p>
       <h3 className={estilos.tituloTarea}>{tarea.descripcion}</h3>
       <div className={estilos.filaPildora}>
         <EstadoTarea estado={etiquetaEstado(tarea.estado)} />
       </div>
-      {tarea.instrucciones ? (
-        <p className={estilos.ubicacion}>{tarea.instrucciones}</p>
-      ) : null}
+      {tarea.instrucciones ? <p className={estilos.ubicacion}>{tarea.instrucciones}</p> : null}
       <p className={estilos.meta}>Creada: {formatearFecha(tarea.createdAt)}</p>
-      <Boton
-        variante="secundario"
-        to={`/cuadrilla/tareas/${tarea.id}`}
-        anchoCompleto
-      >
-        Ver detalle
-      </Boton>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {siguiente ? (
+          <Boton anchoCompleto onClick={() => onAvanzar(tarea.id, siguiente)} disabled={ocupada}>
+            {siguiente === "EnCamino" ? "Marcar en camino" : "Marcar resuelta"}
+          </Boton>
+        ) : null}
+        <Boton variante="secundario" to={`/cuadrilla/tareas/${tarea.id}`} anchoCompleto>
+          Ver detalle
+        </Boton>
+      </div>
     </Tarjeta>
   );
 }
@@ -58,6 +66,20 @@ export function MisTareas() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
+  const [accionId, setAccionId] = useState<string | null>(null);
+
+  async function avanzar(id: string, estado: "EnCamino" | "Resuelto") {
+    if (accionId) return;
+    setAccionId(id);
+    try {
+      const actualizada = await cambiarEstadoTarea(id, { estado, observacion: null });
+      setTareas((actual) => actual.map((t) => (t.id === id ? actualizada : t)));
+    } catch {
+      setError("No se pudo actualizar la tarea. Intentá nuevamente.");
+    } finally {
+      setAccionId(null);
+    }
+  }
 
   useEffect(() => {
     let activo = true;
@@ -135,7 +157,7 @@ export function MisTareas() {
               </p>
             ) : (
               pendientes.map((tarea) => (
-                <TarjetaTarea key={tarea.id} tarea={tarea} />
+                <TarjetaTarea key={tarea.id} tarea={tarea} onAvanzar={avanzar} ocupada={accionId !== null} />
               ))
             )}
           </section>
@@ -150,7 +172,7 @@ export function MisTareas() {
               </p>
             ) : (
               resueltas.map((tarea) => (
-                <TarjetaTarea key={tarea.id} tarea={tarea} />
+                <TarjetaTarea key={tarea.id} tarea={tarea} onAvanzar={avanzar} ocupada={accionId !== null} />
               ))
             )}
           </section>

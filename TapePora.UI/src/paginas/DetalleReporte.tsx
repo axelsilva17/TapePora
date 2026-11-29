@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
-  codigoReporte,
   nivelParaClasificacion,
+  numeroReporte,
   obtenerReportePorId,
   ubicacionReporte,
   type Reporte,
@@ -82,7 +82,7 @@ export function DetalleReporte() {
     );
   }
 
-  const identificador = codigoReporte(id);
+  const identificador = numeroReporte(reporte.numero);
   const nivel = nivelParaClasificacion(reporte.nivel);
 
   return (
@@ -106,6 +106,12 @@ export function DetalleReporte() {
         <div className={estilos.fichaItem}>
           <span className={estilos.fichaLabel}>Estado</span>
           <span className={estilos.fichaValor}>{reporte.estado}</span>
+        </div>
+        <div className={estilos.fichaItem}>
+          <span className={estilos.fichaLabel}>Seguimiento</span>
+          <span className={estilos.fichaValor}>
+            {reporte.tareaEstado === "Resuelto" ? "Resuelta" : reporte.tareaEstado === "EnCamino" ? "Cuadrilla en camino" : reporte.tareaEstado === "Libre" ? "Tarea asignada" : reporte.estado === "Clasificado" ? "Clasificada" : "Recibida"}
+          </span>
         </div>
         <div className={estilos.fichaItem}>
           <span className={estilos.fichaLabel}>Fecha</span>

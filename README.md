@@ -26,7 +26,7 @@ conductores y el COE no tienen la información ordenada.
 3. **Mapa con semáforo:** puntos de colores; el operador puede corregir la clasificación.
 4. **Zonas cortadas:** las marca el operador y las ven todos.
 5. **Tareas y cuadrillas:** el operador asigna tareas de forma manual.
-6. **Simulador de tormenta:** carga reportes de prueba para la demo.
+6. **Tareas y cuadrillas:** el COE crea tareas desde reportes, asigna cuadrillas y registra el avance operativo.
 
 **Fuera de esta versión:** cálculo de rutas, asignación automática de cuadrillas,
 estimación de riesgo por pronóstico, alertas automáticas y actualización instantánea.

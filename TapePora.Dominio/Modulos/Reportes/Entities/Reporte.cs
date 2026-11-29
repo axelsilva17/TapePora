@@ -17,7 +17,7 @@ public class Reporte : BaseEntity
     public DateTime? ClasificadoEn { get; set; }
     public DateTime? UltimoIntentoEn { get; set; }
 
-    // el autor del reporte; NULL = cargado por el simulador
+    // el autor del reporte; NULL cuando no hay usuario autenticado asociado
     public Guid? IdUsuarios { get; set; }
     
     // el nivel del semáforo que le pone la IA (o el operador si lo corrige).

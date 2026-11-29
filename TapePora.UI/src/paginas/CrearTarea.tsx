@@ -89,7 +89,7 @@ export function CrearTarea() {
   }, [tieneReporte, intentoCuadrillas]);
 
   async function confirmar() {
-    if (!datosReporte || !cuadrillaId || guardando) return;
+    if (!datosReporte || guardando) return;
     setGuardando(true);
     setErrorGuardado(null);
 
@@ -98,12 +98,12 @@ export function CrearTarea() {
         reporteId: datosReporte.reporteId,
         descripcion: descripcion.trim() || null,
         instrucciones: instrucciones.trim() || null,
-        cuadrillaId,
+        cuadrillaId: cuadrillaId || null,
       });
       navigate("/tareas");
     } catch {
       setErrorGuardado(
-        "No se pudo guardar la tarea. Verificá la cuadrilla e intentá nuevamente.",
+        "No se pudo guardar la tarea. Verificá los datos e intentá nuevamente.",
       );
     } finally {
       setGuardando(false);
@@ -135,7 +135,7 @@ export function CrearTarea() {
       <div className={estilos.encabezado}>
         <EncabezadoPagina
           titulo="Crear y asignar tarea"
-          descripcion="Revisá el reporte de origen, elegí una cuadrilla activa y confirmá la asignación."
+          descripcion="Revisá el reporte de origen, completá la tarea y, si querés, asignala a una cuadrilla activa."
         />
       </div>
 
@@ -151,6 +151,12 @@ export function CrearTarea() {
               <span className={estilos.sinClasificar}>Sin clasificar</span>
             )}
           </div>
+          {datosReporte.tareaId ? (
+            <BannerInfo titulo="Este reporte ya tiene una tarea">
+              Podés abrirla para ver su estado o reasignarla.{" "}
+              <Boton variante="secundario" to={`/tareas/${datosReporte.tareaId}`}>Ver tarea</Boton>
+            </BannerInfo>
+          ) : null}
 
           <p className={estilos.direccion}>
             {datosReporte.direccion ?? "Sin dirección"}
@@ -241,7 +247,7 @@ export function CrearTarea() {
                 </div>
               ) : cuadrillas.length === 0 ? (
                 <p className={estilos.nota}>
-                  No hay cuadrillas activas disponibles en este momento.
+                  No hay cuadrillas activas disponibles. Podés crear la tarea sin asignar y asignarla después desde el detalle.
                 </p>
               ) : (
                 <select
@@ -250,7 +256,7 @@ export function CrearTarea() {
                   value={cuadrillaId}
                   onChange={(evento) => setCuadrillaId(evento.target.value)}
                 >
-                  <option value="">Seleccioná una cuadrilla</option>
+                  <option value="">Sin asignar por ahora</option>
                   {cuadrillas.map((cuadrilla) => (
                     <option key={cuadrilla.id} value={cuadrilla.id}>
                       {cuadrilla.nombre}
@@ -282,12 +288,10 @@ export function CrearTarea() {
           <div className={estilos.acciones}>
             <Boton
               anchoCompleto
-              disabled={
-                !cuadrillaId || cargandoCuadrillas || Boolean(errorCuadrillas) || guardando
-              }
+              disabled={cargandoCuadrillas || guardando}
               onClick={confirmar}
             >
-              {guardando ? "Guardando…" : "Confirmar asignación"}
+              {guardando ? "Guardando…" : cuadrillaId ? "Confirmar asignación" : "Crear tarea sin asignar"}
             </Boton>
             <Boton variante="secundario" anchoCompleto to="/reportes">
               Volver a reportes

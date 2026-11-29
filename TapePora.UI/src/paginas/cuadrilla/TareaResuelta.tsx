@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import {
-  codigoReporte,
+  numeroReporte,
   obtenerReportePorId,
   ubicacionReporte,
   type Reporte,
@@ -162,7 +162,7 @@ export function TareaResuelta() {
           <div className={estilos.separador} />
 
           <p className={estilos.identificador}>
-            {codigoReporte(tarea.reporteId)}
+            {numeroReporte(tarea.reporteNumero)}
           </p>
           <h3 className={estilos.tituloTarea}>{tarea.descripcion}</h3>
           <p className={estilos.ubicacion}>
@@ -203,7 +203,7 @@ export function TareaResuelta() {
               <MapaZonaReporte
                 lat={reporte.lat}
                 lng={reporte.lng}
-                etiqueta={codigoReporte(reporte.id)}
+                etiqueta={numeroReporte(reporte.numero)}
               />
             </div>
           ) : (

@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
-  codigoReporte,
+  actualizarClasificacionReporte,
   datosTareaDesdeReporte,
   nivelParaClasificacion,
+  numeroReporte,
   obtenerReportePorId,
   ubicacionReporte,
   type Reporte,
@@ -62,12 +63,13 @@ function formatearFecha(iso: string): string {
 export function RevisarReporte() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const identificador = id ? codigoReporte(id) : "";
   const [reporte, setReporte] = useState<Reporte | null>(null);
   const [cargandoReporte, setCargandoReporte] = useState(Boolean(id));
   const [publicada, setPublicada] = useState<ClasificacionValor | null>(null);
   const [propuesta, setPropuesta] = useState<ClasificacionValor | null>(null);
   const [guardada, setGuardada] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -97,18 +99,32 @@ export function RevisarReporte() {
   }, [id]);
 
   const cargando = useCargaSimulada() || cargandoReporte;
+  const identificador = numeroReporte(reporte?.numero);
 
   const hayCambios = !guardada || propuesta !== publicada;
 
-  function guardar() {
-    if (!propuesta) return;
-    setPublicada(propuesta);
-    setGuardada(true);
+  async function guardar() {
+    if (!propuesta || !id) return;
+    setGuardando(true);
+    setErrorGuardar(null);
+    try {
+      const actualizado = await actualizarClasificacionReporte(id, propuesta);
+      setReporte(actualizado);
+      const nivel = nivelParaClasificacion(actualizado.nivel);
+      setPublicada(nivel);
+      setPropuesta(nivel);
+      setGuardada(true);
+    } catch {
+      setErrorGuardar("No se pudo guardar la clasificación. Intentá de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
   }
 
   function descartar() {
     setPropuesta(publicada);
     setGuardada(false);
+    setErrorGuardar(null);
   }
 
   if (cargando) return <EsqueletoPagina variante="detalle" />;
@@ -140,7 +156,7 @@ export function RevisarReporte() {
       <div className={estilos.encabezado}>
         <EncabezadoPagina
           titulo={`Revisar reporte ${identificador}`}
-          descripcion="Contrasta la foto y el comentario. La propuesta de corrección es solo local."
+          descripcion="Contrasta la foto y el comentario, y guardá la clasificación en el servidor."
         />
       </div>
 
@@ -221,13 +237,12 @@ export function RevisarReporte() {
               />
             </Campo>
 
-            <p className={estilos.nota}>
-              Guardar actualiza solo esta pantalla: el registro en el servidor
-              todavía no está conectado.
-            </p>
+            {errorGuardar ? (
+              <p className={estilos.nota} role="alert">{errorGuardar}</p>
+            ) : null}
 
-            <Boton anchoCompleto onClick={guardar}>
-              Guardar corrección
+            <Boton anchoCompleto onClick={guardar} disabled={!propuesta || guardando}>
+              {guardando ? "Guardando..." : "Guardar corrección"}
             </Boton>
 
             <Boton variante="secundario" anchoCompleto onClick={descartar}>
@@ -252,18 +267,24 @@ export function RevisarReporte() {
               Marcar zona cortada
             </Boton>
 
-            <Boton
-              variante="secundario"
-              anchoCompleto
-              onClick={() =>
-                navigate("/tareas/nueva", {
-                  state: datosTareaDesdeReporte(reporte),
-                })
-              }
-              icono={<ClipboardList size={14} />}
-            >
-              Crear tarea desde {identificador}
-            </Boton>
+            {reporte.tareaId ? (
+              <Boton variante="secundario" anchoCompleto to={`/tareas/${reporte.tareaId}`} icono={<ClipboardList size={14} />}>
+                Ver tarea asociada
+              </Boton>
+            ) : (
+              <Boton
+                variante="secundario"
+                anchoCompleto
+                onClick={() =>
+                  navigate("/tareas/nueva", {
+                    state: datosTareaDesdeReporte(reporte),
+                  })
+                }
+                icono={<ClipboardList size={14} />}
+              >
+                Crear tarea desde {identificador}
+              </Boton>
+            )}
           </Tarjeta>
         </div>
       </div>

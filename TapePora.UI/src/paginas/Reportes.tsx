@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
-  codigoReporte,
   datosTareaDesdeReporte,
+  numeroReporte,
   obtenerReportes,
   ubicacionReporte,
   type Reporte,
@@ -38,8 +38,80 @@ function formatearFecha(iso: string): string {
   });
 }
 
+// Minutos transcurridos desde la llegada del reporte; null si la fecha no es válida.
+function minutosDesde(iso: string, ahoraMs: number): number | null {
+  const desde = new Date(iso).getTime();
+  if (Number.isNaN(desde)) return null;
+  return Math.max(0, Math.floor((ahoraMs - desde) / 60000));
+}
+
+function formatearEspera(minutos: number | null): string {
+  if (minutos === null) return "sin fecha";
+  if (minutos < 1) return "recién";
+  if (minutos < 60) return `${minutos} min`;
+
+  const horas = Math.floor(minutos / 60);
+  const restoMinutos = minutos % 60;
+  if (horas < 24) {
+    return restoMinutos === 0 ? `${horas} h` : `${horas} h ${restoMinutos} min`;
+  }
+
+  const dias = Math.floor(horas / 24);
+  const restoHoras = horas % 24;
+  return restoHoras === 0 ? `${dias} d` : `${dias} d ${restoHoras} h`;
+}
+
 type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
-type FiltroEstado = "Todos" | "Pendiente" | "Clasificado" | "Error";
+type FiltroTarea = "Todas" | "Sin tarea" | "Asignada" | "En camino" | "Resuelta";
+type OrdenReportes = "nuevos" | "antiguos";
+
+function normalizarEstadoTarea(
+  estado: unknown,
+): "Libre" | "EnCamino" | "Resuelto" | null {
+  if (estado == null) return null;
+  const valor = String(estado).trim().toLowerCase();
+  if (!valor) return null;
+  if (valor === "2" || valor.includes("resuelt")) return "Resuelto";
+  if (
+    valor === "1" ||
+    valor.includes("encamino") ||
+    valor.includes("en camino") ||
+    valor.includes("en_camino")
+  ) {
+    return "EnCamino";
+  }
+  if (valor === "0" || valor.includes("libre") || valor.includes("asignad")) return "Libre";
+  return null;
+}
+
+function etiquetaTarea(estado: unknown): string {
+  const normalizado = normalizarEstadoTarea(estado);
+  if (normalizado === "Libre") return "Asignada";
+  if (normalizado === "EnCamino") return "En camino";
+  if (normalizado === "Resuelto") return "Resuelta";
+  return "Sin tarea";
+}
+
+function coincideFiltroTarea(estado: unknown, filtro: FiltroTarea): boolean {
+  if (filtro === "Todas") return true;
+  const etiqueta = etiquetaTarea(estado);
+  return etiqueta === filtro;
+}
+
+function claseEstadoReporte(estado: Reporte["estado"]): string {
+  if (estado === "Pendiente") return estilos.badgePendiente;
+  if (estado === "Clasificado") return estilos.badgeClasificado;
+  if (estado === "Error") return estilos.badgeError;
+  return estilos.badgeNeutro;
+}
+
+function claseEstadoTarea(estado: unknown): string {
+  const normalizado = normalizarEstadoTarea(estado);
+  if (normalizado === "Libre") return estilos.badgeTareaLibre;
+  if (normalizado === "EnCamino") return estilos.badgeTareaEnCamino;
+  if (normalizado === "Resuelto") return estilos.badgeTareaResuelta;
+  return estilos.badgeNeutro;
+}
 
 const opcionesClasificacion: FiltroClasificacion[] = [
   "Todos",
@@ -49,11 +121,17 @@ const opcionesClasificacion: FiltroClasificacion[] = [
   "No se puede pasar",
 ];
 
-const opcionesEstado: FiltroEstado[] = [
-  "Todos",
-  "Pendiente",
-  "Clasificado",
-  "Error",
+const opcionesTarea: FiltroTarea[] = [
+  "Todas",
+  "Sin tarea",
+  "Asignada",
+  "En camino",
+  "Resuelta",
+];
+
+const opcionesOrden: { valor: OrdenReportes; etiqueta: string }[] = [
+  { valor: "nuevos", etiqueta: "Más nuevos primero" },
+  { valor: "antiguos", etiqueta: "Más antiguos primero" },
 ];
 
 export function Reportes() {
@@ -61,7 +139,9 @@ export function Reportes() {
   const [reportes, setReportes] = useState<Reporte[]>([]);
   const [clasificacionActiva, setClasificacionActiva] =
     useState<FiltroClasificacion>("Todos");
-  const [estadoActivo, setEstadoActivo] = useState<FiltroEstado>("Todos");
+  const [tareaActiva, setTareaActiva] = useState<FiltroTarea>("Todas");
+  const [orden, setOrden] = useState<OrdenReportes>("nuevos");
+  const [ahora, setAhora] = useState(() => Date.now());
   const [idSeleccionado, setIdSeleccionado] = useState<string | null>(null);
   const [cantidadVecinos, setCantidadVecinos] = useState<number | null>(null);
   const cargando = useCargaSimulada();
@@ -98,19 +178,30 @@ export function Reportes() {
     };
   }, []);
 
-  const reportesVisibles = useMemo(
-    () =>
-      reportes.filter((reporte) => {
-        const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
-        const coincideClasificacion =
-          clasificacionActiva === "Todos" || nivelUi === clasificacionActiva;
-        const coincideEstado =
-          estadoActivo === "Todos" || reporte.estado === estadoActivo;
+  // Refresca la espera cada minuto sin recargar los reportes.
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAhora(Date.now()), 60000);
+    return () => window.clearInterval(intervalo);
+  }, []);
 
-        return coincideClasificacion && coincideEstado;
-      }),
-    [clasificacionActiva, estadoActivo, reportes],
-  );
+  const reportesVisibles = useMemo(() => {
+    const filtrados = reportes.filter((reporte) => {
+      const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
+      const coincideClasificacion =
+        clasificacionActiva === "Todos" || nivelUi === clasificacionActiva;
+      const coincideTarea = coincideFiltroTarea(reporte.tareaEstado, tareaActiva);
+
+      return coincideClasificacion && coincideTarea;
+    });
+
+    const factor = orden === "antiguos" ? 1 : -1;
+    return [...filtrados].sort((a, b) => {
+      const fechaA = new Date(a.createdAt).getTime();
+      const fechaB = new Date(b.createdAt).getTime();
+      const diferencia = (fechaA || 0) - (fechaB || 0);
+      return diferencia !== 0 ? diferencia * factor : (a.numero - b.numero) * factor;
+    });
+  }, [clasificacionActiva, tareaActiva, orden, reportes]);
 
   const resumen = useMemo(
     () => ({
@@ -137,7 +228,7 @@ export function Reportes() {
       <div className={estilos.encabezado}>
         <EncabezadoPagina
           titulo="Reportes"
-          descripcion="Identificador, ubicación y clasificación por reporte. Filtrá por clasificación y estado para priorizar la carga del equipo."
+          descripcion="Identificador, ubicación y clasificación por reporte. Filtrá por clasificación y tarea, y elegí el orden de llegada para priorizar la carga del equipo."
         />
         <div className={estilos.acciones}>
           <Boton variante="secundario" to="/reportes/mis">
@@ -169,17 +260,34 @@ export function Reportes() {
             </div>
 
             <div className={estilos.filtro}>
-              <label htmlFor="filtro-estado">Estado</label>
+              <label htmlFor="filtro-tarea">Tarea</label>
               <select
-                id="filtro-estado"
-                value={estadoActivo}
+                id="filtro-tarea"
+                value={tareaActiva}
                 onChange={(evento) =>
-                  setEstadoActivo(evento.target.value as FiltroEstado)
+                  setTareaActiva(evento.target.value as FiltroTarea)
                 }
               >
-                {opcionesEstado.map((opcion) => (
+                {opcionesTarea.map((opcion) => (
                   <option key={opcion} value={opcion}>
                     {opcion}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={estilos.filtro}>
+              <label htmlFor="filtro-orden">Orden</label>
+              <select
+                id="filtro-orden"
+                value={orden}
+                onChange={(evento) =>
+                  setOrden(evento.target.value as OrdenReportes)
+                }
+              >
+                {opcionesOrden.map((opcion) => (
+                  <option key={opcion.valor} value={opcion.valor}>
+                    {opcion.etiqueta}
                   </option>
                 ))}
               </select>
@@ -189,7 +297,7 @@ export function Reportes() {
           <div className={estilos.contenedorTabla}>
             <table className={estilos.tabla} aria-label="Lista de reportes del COE">
               <caption className={estilos.ocultoVisualmente}>
-                Reportes recibidos, filtrables por clasificación y estado
+                Reportes recibidos, filtrables por clasificación y tarea, ordenables por llegada
               </caption>
               <thead>
                 <tr>
@@ -200,11 +308,14 @@ export function Reportes() {
                   <th scope="col" className={estilos.colClasificacion}>
                     Clasificación
                   </th>
-                  <th scope="col" className={estilos.colFecha}>
-                    Fecha
+                  <th scope="col" className={estilos.colLlegada}>
+                    Llegada
                   </th>
                   <th scope="col" className={estilos.colEstado}>
                     Estado
+                  </th>
+                  <th scope="col" className={estilos.colTarea}>
+                    Tarea
                   </th>
                   <th scope="col" className={estilos.colAcciones}>
                     Acciones
@@ -215,6 +326,11 @@ export function Reportes() {
                 {reportesVisibles.map((reporte) => {
                   const seleccionado = reporte.id === idSeleccionado;
                   const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
+                  const esperaMinutos = reporte.tareaId
+                    ? null
+                    : minutosDesde(reporte.createdAt, ahora);
+                  const esperaCritica =
+                    esperaMinutos !== null && esperaMinutos >= 60;
 
                   return (
                     <tr
@@ -225,9 +341,10 @@ export function Reportes() {
                           : estilos.fila
                       }
                       tabIndex={0}
-                      aria-selected={seleccionado}
+                      aria-current={seleccionado ? "true" : undefined}
                       onClick={() => setIdSeleccionado(reporte.id)}
                       onKeyDown={(evento) => {
+                        if (evento.target !== evento.currentTarget) return;
                         if (evento.key === "Enter" || evento.key === " ") {
                           evento.preventDefault();
                           setIdSeleccionado(reporte.id);
@@ -236,24 +353,68 @@ export function Reportes() {
                     >
                       <td
                         className={estilos.identificador}
+                        data-label="N° de reporte"
                         title={reporte.id}
-                        aria-label={`Identificador del reporte ${reporte.id}`}
+                        aria-label={`Identificador del reporte ${numeroReporte(reporte.numero)}`}
                       >
-                        {codigoReporte(reporte.id)}
+                        {numeroReporte(reporte.numero)}
                       </td>
-                      <td>{ubicacionReporte(reporte)}</td>
-                      <td>
+                      <td data-label="Dirección">
+                        <span className={estilos.direccion} title={ubicacionReporte(reporte)}>
+                          {ubicacionReporte(reporte)}
+                        </span>
+                      </td>
+                      <td data-label="Clasificación">
                         {nivelUi === "Sin clasificar" ? (
-                          <span className={estilos.estado}>Sin clasificar</span>
+                          <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>
+                            Sin clasificar
+                          </span>
                         ) : (
                           <Clasificacion nivel={nivelUi as ClasificacionValor} />
                         )}
                       </td>
-                      <td>{formatearFecha(reporte.createdAt)}</td>
-                      <td>
-                        <span className={estilos.estado}>{reporte.estado}</span>
+                      <td data-label="Llegada">
+                        <div className={estilos.llegada}>
+                          <span className={estilos.fecha}>
+                            {formatearFecha(reporte.createdAt)}
+                          </span>
+                          {esperaMinutos !== null ? (
+                            <span
+                              className={
+                                esperaCritica
+                                  ? `${estilos.espera} ${estilos.esperaAlerta}`
+                                  : estilos.espera
+                              }
+                            >
+                              {esperaMinutos < 1
+                                ? "Recién llegado"
+                                : `Esperando ${formatearEspera(esperaMinutos)}`}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
-                      <td className={estilos.acciones}>
+                      <td data-label="Estado">
+                        <span
+                          className={`${estilos.badge} ${claseEstadoReporte(reporte.estado)}`}
+                        >
+                          {reporte.estado}
+                        </span>
+                      </td>
+                      <td data-label="Tarea">
+                        {reporte.tareaId ? (
+                          <Link
+                            className={`${estilos.badge} ${estilos.badgeLink} ${claseEstadoTarea(reporte.tareaEstado)}`}
+                            to={`/tareas/${reporte.tareaId}`}
+                          >
+                            {etiquetaTarea(reporte.tareaEstado)}
+                          </Link>
+                        ) : (
+                          <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>
+                            Sin tarea
+                          </span>
+                        )}
+                      </td>
+                      <td className={estilos.accionesFila} data-label="Acciones">
                         <Link
                           className={estilos.accion}
                           to={`/reportes/${reporte.id}`}
@@ -268,21 +429,27 @@ export function Reportes() {
                         >
                           Corregir
                         </Link>
-                        <Link
-                          className={estilos.accion}
-                          to="/tareas/nueva"
-                          state={datosTareaDesdeReporte(reporte)}
-                          aria-label={`Crear tarea a partir del reporte ${reporte.id}`}
-                        >
-                          Tarea
-                        </Link>
+                        {reporte.tareaId ? (
+                          <Link className={estilos.accion} to={`/tareas/${reporte.tareaId}`}>
+                            Ver tarea
+                          </Link>
+                        ) : (
+                          <Link
+                            className={estilos.accion}
+                            to="/tareas/nueva"
+                            state={datosTareaDesdeReporte(reporte)}
+                            aria-label={`Crear tarea a partir del reporte ${reporte.id}`}
+                          >
+                            Crear tarea
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   );
                 })}
                 {reportesVisibles.length === 0 ? (
                   <tr className={estilos.filaVacia}>
-                    <td colSpan={6}>
+                    <td colSpan={7} data-label="">
                       No hay reportes que coincidan con los filtros elegidos.
                     </td>
                   </tr>
@@ -325,21 +492,23 @@ export function Reportes() {
           <p className={estilos.seleccion} title={idSeleccionado ?? undefined}>
             Seleccionado:{" "}
             <strong>
-              {idSeleccionado ? codigoReporte(idSeleccionado) : "—"}
+              {reporteSeleccionado ? numeroReporte(reporteSeleccionado.numero) : "—"}
             </strong>
           </p>
 
           <Boton
             anchoCompleto
-            onClick={() =>
+            onClick={() => {
+              if (reporteSeleccionado?.tareaId) {
+                navigate(`/tareas/${reporteSeleccionado.tareaId}`);
+                return;
+              }
               navigate("/tareas/nueva", {
-                state: reporteSeleccionado
-                  ? datosTareaDesdeReporte(reporteSeleccionado)
-                  : null,
-              })
-            }
+                state: reporteSeleccionado ? datosTareaDesdeReporte(reporteSeleccionado) : null,
+              });
+            }}
           >
-            Crear tarea para el reporte seleccionado
+            {reporteSeleccionado?.tareaId ? "Ver tarea del reporte" : "Crear tarea para el reporte seleccionado"}
           </Boton>
         </Tarjeta>
       </div>

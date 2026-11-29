@@ -10,3 +10,8 @@ public class CrearReporteDto
     // la dirección escrita por el vecino; es opcional porque puede marcar solo el punto en el mapa
     public string? Direccion { get; set; }
 }
+
+public class ActualizarClasificacionReporteDto
+{
+    public string Nivel { get; set; } = string.Empty;
+}
