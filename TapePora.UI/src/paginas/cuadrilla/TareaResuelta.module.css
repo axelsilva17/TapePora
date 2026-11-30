@@ -85,6 +85,13 @@
   min-width: 0;
 }
 
+.medios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  min-width: 0;
+}
+
 .tituloPanel {
   font-size: var(--tipografia-18);
   font-weight: var(--peso-semibold);
@@ -93,6 +100,11 @@
 }
 
 /* ---------- Pie ---------- */
+
+.vacioTitulo {
+  font-size: var(--tipografia-18);
+  font-weight: 600;
+}
 
 .pie {
   display: flex;

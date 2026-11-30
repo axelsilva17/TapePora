@@ -22,6 +22,7 @@ public static class ExtensionesServicios
         servicios.AddScoped<IReportesServicio, ReportesServicio>();
         servicios.AddScoped<IZonasServicio, ZonasServicio>();
         servicios.AddScoped<ITareasServicio, TareasServicio>();
+        servicios.AddScoped<ICuadrillasServicio, CuadrillasServicio>();
         servicios.AddScoped<IUsuariosServicio, UsuariosServicio>();
         servicios.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
 
@@ -76,6 +77,9 @@ public static class ExtensionesServicios
 
             opciones.AddPolicy("CoeOAdministrador", politica =>
                 politica.RequireAuthenticatedUser().RequireRole("OperadorCoe", "Administrador"));
+
+            opciones.AddPolicy("SoloCuadrilla", politica =>
+                politica.RequireAuthenticatedUser().RequireRole("Cuadrilla"));
 
             opciones.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()

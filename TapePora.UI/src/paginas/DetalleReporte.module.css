@@ -65,6 +65,27 @@
   line-height: 1.5;
 }
 
+.sinFoto {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.vacio {
+  display: grid;
+  gap: var(--espacio-8);
+  justify-items: start;
+}
+
+.vacioTitulo {
+  font-size: var(--tipografia-18);
+  font-weight: 600;
+}
+
+.vacioTexto {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
 /* ---------- Acciones ---------- */
 
 .acciones {

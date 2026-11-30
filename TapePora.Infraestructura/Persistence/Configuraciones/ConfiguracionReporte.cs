@@ -4,7 +4,7 @@ using TapePora.Dominio.Modulos.Reportes.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo mínimo de <see cref="Reporte"/>. Pendiente de completar columnas e índices.</summary>
+/// <summary>Mapeo de <see cref="Reporte"/> contra la tabla Reportes del script de la base.</summary>
 public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
 {
     public void Configure(EntityTypeBuilder<Reporte> mapeo)
@@ -29,9 +29,28 @@ public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
             .HasConversion<string>()
             .HasMaxLength(50);
 
-               // el script de Axel NO tiene columna "ProveedorIa" (usa id_proveedores_ia, otra tabla).
-        // Ignore = "esta propiedad existe en C# pero NO es una columna de la base"
-        mapeo.Ignore(reporte => reporte.ProveedorIa);
+        // el script pide Lat y Lng NOT NULL (no hay reporte sin punto en el mapa)
+        mapeo.Property(reporte => reporte.Lat)
+            .HasColumnName("Lat")
+            .IsRequired();
+
+        mapeo.Property(reporte => reporte.Lng)
+            .HasColumnName("Lng")
+            .IsRequired();
+
+        // quién lo clasificó y cuándo: columnas escalares, sin navegación a ProveedoresIa
+        mapeo.Property(reporte => reporte.IdProveedoresIa)
+            .HasColumnName("id_proveedores_ia");
+
+        mapeo.Property(reporte => reporte.ClasificadoEn)
+            .HasColumnName("ClasificadoEn");
+
+        mapeo.Property(reporte => reporte.UltimoIntentoEn)
+            .HasColumnName("UltimoIntentoEn");
+
+        // autor del reporte: escalar, sin navegación a Usuarios
+        mapeo.Property(reporte => reporte.IdUsuarios)
+            .HasColumnName("id_usuarios");
 
         // el nivel del semáforo: lo guardo como texto ("SePuedePasar", "Precaucion"...)
         // igual que Estado, porque el script lo pide así (NVARCHAR con un CHECK de esos valores)
@@ -43,7 +62,11 @@ public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
         mapeo.Property(reporte => reporte.Direccion)
             .HasMaxLength(300);
 
-        //reglas de índices
-        mapeo.HasIndex(reporte => reporte.Estado);    
+        //reglas de índices: los mismos que declara el script para Reportes
+        mapeo.HasIndex(reporte => reporte.Estado);
+        mapeo.HasIndex(reporte => reporte.Nivel);
+        mapeo.HasIndex(reporte => reporte.CreatedAt).IsDescending();
+        mapeo.HasIndex(reporte => reporte.IdUsuarios);
+        mapeo.HasIndex(reporte => reporte.IdProveedoresIa);
     }
 }

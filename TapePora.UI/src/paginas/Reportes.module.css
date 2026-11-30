@@ -6,6 +6,12 @@
   gap: var(--espacio-12);
 }
 
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-8);
+}
+
 .grilla {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(280px, 32%);
@@ -15,6 +21,7 @@
 
 .tablaCard {
   min-width: 0;
+  container-type: inline-size;
 }
 
 /* ---------- Filtros ---------- */
@@ -59,105 +66,200 @@
 /* ---------- Tabla ---------- */
 
 .contenedorTabla {
-  display: contents;
+  margin-top: var(--espacio-16);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .tabla {
   width: 100%;
-  margin-top: var(--espacio-16);
-  border-collapse: collapse;
-  table-layout: fixed;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--tipografia-13);
 }
 
 .tabla th {
-  height: 36px;
-  padding: 0 var(--espacio-8);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--espacio-8) var(--espacio-12);
   border-bottom: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
   color: var(--color-texto-secundario);
   font-size: var(--tipografia-11);
   font-weight: var(--peso-bold);
   letter-spacing: 0.08em;
   text-align: left;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.colFoto {
-  width: 72px;
+.colIdentificador {
+  width: 96px;
 }
 
 .colClasificacion {
-  width: 170px;
+  width: 148px;
 }
 
-.colFecha {
-  width: 118px;
+.colLlegada {
+  width: 136px;
 }
 
 .colEstado {
-  width: 178px;
+  width: 120px;
+}
+
+.colTarea {
+  width: 124px;
 }
 
 .colAcciones {
-  width: 190px;
+  width: 216px;
 }
 
 .fila {
   cursor: pointer;
-  transition: background-color var(--transicion-rapida);
 }
 
 .fila td {
-  padding: var(--espacio-8);
+  padding: var(--espacio-12);
   border-bottom: 1px solid var(--color-borde);
   vertical-align: middle;
-  font-size: var(--tipografia-13);
+  line-height: 1.45;
   color: var(--color-texto-principal);
   transition: background-color var(--transicion-rapida);
+}
+
+.fila:hover td {
+  background-color: var(--color-superficie-informativa);
 }
 
 .filaSeleccionada td {
   background-color: var(--color-superficie-informativa);
 }
 
-.foto {
-  width: 56px;
-  height: 48px;
-  border-radius: var(--radio-item);
-  border: 1px solid var(--color-borde);
-  background-color: var(--color-exito-suave);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.filaSeleccionada td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-primario);
+}
+
+.identificador {
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-semibold);
+  letter-spacing: 0.04em;
   color: var(--color-primario);
+  white-space: nowrap;
 }
 
-.iconoFoto {
-  width: 22px;
-  height: 22px;
+.direccion {
+  display: block;
+  max-width: 280px;
+  overflow-wrap: anywhere;
 }
 
-.estado {
-  display: inline-block;
-  padding: 4px 8px;
+.llegada {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fecha {
+  white-space: nowrap;
+}
+
+.espera {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
   border-radius: var(--radio-pill);
   background-color: var(--color-alerta-suave);
   color: var(--color-alerta);
   font-size: var(--tipografia-11);
   font-weight: var(--peso-semibold);
   line-height: 1.4;
+  white-space: nowrap;
 }
 
-.acciones {
-  white-space: nowrap;
-  display: flex;
-  gap: var(--espacio-12);
+.esperaAlerta {
+  background-color: var(--color-alerta);
+  color: #fff;
+}
+
+.badge {
+  display: inline-flex;
   align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: var(--radio-pill);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badgeLink {
+  text-decoration: none;
+  transition:
+    filter var(--transicion-rapida),
+    background-color var(--transicion-rapida);
+}
+
+.badgeLink:hover {
+  filter: brightness(0.96);
+}
+
+.badgeLink:focus-visible {
+  outline: 2px solid var(--color-superficie-informativa);
+  outline-offset: 2px;
+}
+
+.badgeNeutro {
+  background-color: #eef2f1;
+  color: var(--color-texto-secundario);
+}
+
+.badgePendiente {
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
+}
+
+.badgeClasificado {
+  background-color: var(--color-exito-suave);
+  color: var(--color-exito);
+}
+
+.badgeError {
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
+.badgeTareaLibre {
+  background-color: #e8f1ff;
+  color: #1d4ed8;
+}
+
+.badgeTareaEnCamino {
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
+}
+
+.badgeTareaResuelta {
+  background-color: var(--color-exito-suave);
+  color: var(--color-exito);
+}
+
+.accionesFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-8);
 }
 
 .accion {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
+  padding: 4px 10px;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-pill);
   background-color: var(--color-superficie);
@@ -165,6 +267,7 @@
   font-size: var(--tipografia-11);
   font-weight: var(--peso-semibold);
   text-decoration: none;
+  white-space: nowrap;
   transition: background-color var(--transicion-rapida);
 }
 
@@ -186,7 +289,7 @@
 }
 
 .filaVacia td {
-  height: 72px;
+  height: 96px;
   text-align: center;
   color: var(--color-texto-secundario);
 }
@@ -271,18 +374,106 @@
   .grilla {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@container (max-width: 900px) {
   .contenedorTabla {
-    display: block;
-    overflow-x: auto;
+    overflow: visible;
   }
 
   .tabla {
-    min-width: 880px;
+    min-width: 0;
+    display: block;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tabla tbody {
+    display: block;
+  }
+
+  .fila {
+    display: block;
+    margin-bottom: var(--espacio-12);
+    padding: var(--espacio-12) var(--espacio-16);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-item);
+    background-color: var(--color-superficie);
+  }
+
+  .fila:hover {
+    background-color: var(--color-superficie-informativa);
+  }
+
+  .fila td {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: var(--espacio-8);
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: none;
+  }
+
+  .fila td::before {
+    content: attr(data-label);
+    color: var(--color-texto-secundario);
+    font-size: var(--tipografia-11);
+    font-weight: var(--peso-bold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .filaSeleccionada {
+    border-color: var(--color-primario);
+  }
+
+  .filaSeleccionada td {
+    background-color: transparent;
+  }
+
+  .filaSeleccionada td:first-child {
+    box-shadow: none;
+  }
+
+  .direccion {
+    max-width: none;
+  }
+
+  .fila .accionesFila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-8);
+    padding-top: var(--espacio-8);
+    margin-top: var(--espacio-8);
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .fila .accionesFila::before {
+    content: none;
+  }
+
+  .filaVacia td {
+    display: block;
+    height: auto;
+    padding: var(--espacio-16) 0;
+  }
+
+  .filaVacia td::before {
+    content: none;
   }
 }
 
-@media (max-width: 699px) {
+@container (max-width: 520px) {
   .filtros {
     flex-direction: column;
     align-items: stretch;

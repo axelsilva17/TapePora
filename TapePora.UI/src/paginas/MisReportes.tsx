@@ -1,115 +1,93 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
+import { numeroReporte, obtenerMisReportes, ubicacionReporte, type Reporte } from "../api/reportes";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
-import {
-  Clasificacion,
-  EsqueletoPagina,
-  FotoReporte,
-  UltimaActualizacion,
-} from "../componentes/ui";
-import { useCargaSimulada } from "../hooks/useCargaSimulada";
-import { misReportesDemo, type MisReporteDemo } from "../datos/demostracion";
+import { BannerInfo, Boton, Clasificacion, EsqueletoPagina, Tarjeta, type ClasificacionValor } from "../componentes/ui";
 import estilos from "./MisReportes.module.css";
 
-type Pestana = "Pendientes" | "Clasificados" | "Todos";
+const mapaNivel: Record<string, string> = {
+  SinClasificar: "Sin clasificar",
+  SePuedePasar: "Se puede pasar",
+  Precaucion: "Precaución",
+  NoSePuedePasar: "No se puede pasar",
+};
 
-const opcionesPestanas: Pestana[] = ["Pendientes", "Clasificados", "Todos"];
+function etiquetaSeguimiento(reporte: Reporte): string {
+  if (reporte.tareaEstado === "Resuelto") return "Resuelta";
+  if (reporte.tareaEstado === "EnCamino") return "Cuadrilla en camino";
+  if (reporte.tareaEstado === "Libre") return "Tarea asignada";
+  if (reporte.estado === "Clasificado") return "Clasificada";
+  return "Recibida";
+}
+
+function formatearFecha(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "Fecha no disponible";
+  return fecha.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
 
 export function MisReportes() {
-  const [filtro, setFiltro] = useState<Pestana>("Pendientes");
-  const [reportes] = useState<MisReporteDemo[]>(misReportesDemo);
-  const cargandoPagina = useCargaSimulada();
+  const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const reportesFiltrados = useMemo(
-    () =>
-      reportes.filter((reporte) => {
-        if (filtro === "Pendientes") return reporte.pendiente;
-        if (filtro === "Clasificados") return !reporte.pendiente;
-        return true;
-      }),
-    [filtro, reportes],
-  );
+  useEffect(() => {
+    let activo = true;
+    setCargando(true);
+    obtenerMisReportes()
+      .then((lista) => { if (activo) setReportes(lista); })
+      .catch(() => { if (activo) setError("No se pudieron cargar tus reportes."); })
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
+  }, []);
 
-  if (cargandoPagina) return <EsqueletoPagina variante="lista" />;
-
-  if (reportesFiltrados.length === 0)
-    return (
-      <div className={estilos.vacio}>
-        <div className={estilos.vacioIcono}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="2" y1="12" x2="22" y2="12" />
-            <line x1="12" y1="2" x2="12" y2="22" />
-          </svg>
-        </div>
-        <div className={estilos.vacioTitulo}>No tenés reportes aún</div>
-        <div className={estilos.vacioTexto}>
-          Sacá una foto desde el módulo Nuevo reporte para aparecer aquí.
-        </div>
-      </div>
-    );
+  if (cargando) return <EsqueletoPagina variante="lista" />;
 
   return (
     <div className={estilos.columna}>
       <EncabezadoPagina
         titulo="Mis reportes"
-        descripcion="Lista de tus reportes con foto, dirección y estado"
+        descripcion="Seguimiento de los reportes que enviaste."
       />
-      <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
 
-      {/* Pestañas de filtro */}
-      <div className={estilos.pestanas}>
-        {opcionesPestanas.map((opcion) => (
-          <button
-            key={opcion}
-            type="button"
-            className={
-              filtro === opcion
-                ? `${estilos.pestana} ${estilos.pestanaActivo}`
-                : estilos.pestana
-            }
-            onClick={() => setFiltro(opcion)}
-            aria-pressed={filtro === opcion}
-          >
-            {opcion}
-          </button>
-        ))}
-      </div>
+      {error ? (
+        <BannerInfo titulo="No se pudieron cargar tus reportes">{error}</BannerInfo>
+      ) : reportes.length === 0 ? (
+        <div className={estilos.vacio}>
+          <div className={estilos.vacioTitulo}>Todavía no hiciste reportes</div>
+          <div className={estilos.vacioTexto}>
+            Cuando cargues un reporte, vas a ver acá su estado y seguimiento.
+          </div>
+        </div>
+      ) : (
+        <ul className={estilos.lista}>
+          {reportes.map((reporte) => {
+            const nivelUi = mapaNivel[reporte.nivel] ?? "Sin clasificar";
+            return (
+              <li key={reporte.id}>
+                <Tarjeta className={estilos.tarjeta}>
+                  {reporte.fotoUrl ? (
+                    <img className={estilos.foto} src={reporte.fotoUrl} alt="Foto del reporte" />
+                  ) : (
+                    <div className={estilos.foto} aria-hidden="true" />
+                  )}
+                  <div className={estilos.cuerpo}>
+                    <p className={estilos.direccion}>{numeroReporte(reporte.numero)} · {ubicacionReporte(reporte)}</p>
+                    <p className={estilos.meta}>{formatearFecha(reporte.createdAt)}</p>
+                    <p className={estilos.meta}>Seguimiento: {etiquetaSeguimiento(reporte)}</p>
+                    {nivelUi !== "Sin clasificar" ? <Clasificacion nivel={nivelUi as ClasificacionValor} /> : <span className={estilos.meta}>Sin clasificar</span>}
+                  </div>
+                  <div className={estilos.acciones}>
+                    <Boton variante="secundario" to={`/reportes/${reporte.id}`}>Ver</Boton>
+                  </div>
+                </Tarjeta>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      {/* Lista de tarjetas */}
-      <ul className={estilos.lista}>
-        {reportesFiltrados.map((reporte) => (
-          <li key={reporte.id} className={estilos.tarjeta}>
-            <FotoReporte
-              src={reporte.foto}
-              alt="Foto del reporte"
-              className={estilos.foto}
-            />
-            <div className={estilos.cuerpo}>
-              <div className={estilos.direccion}>{reporte.direccion}</div>
-              <div className={estilos.meta}>
-                <span>📍 {reporte.fecha}</span>
-                <span>💬 {reporte.comentario || "—"}</span>
-              </div>
-              <Clasificacion nivel={reporte.clasificacion} />
-            </div>
-            <div className={estilos.acciones}>
-              <Link to="/nuevo-reporte" className={estilos.accion}>
-                Crear tarea
-              </Link>
-              <Link to={`/reportes/${reporte.id}`} className={estilos.accion}>
-                Ver detalle
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Boton to="/nuevo-reporte">Nuevo reporte</Boton>
     </div>
   );
 }

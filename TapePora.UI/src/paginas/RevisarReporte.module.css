@@ -134,6 +134,11 @@
   color: var(--color-texto-secundario);
 }
 
+.sinClasificar {
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
 .separador {
   height: 1px;
   background-color: var(--color-borde);
@@ -183,6 +188,27 @@
 
 .nota {
   font-size: var(--tipografia-11);
+  color: var(--color-texto-secundario);
+}
+
+.sinFoto {
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
+.vacio {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.vacioTitulo {
+  font-size: var(--tipografia-18);
+  font-weight: 600;
+}
+
+.vacioTexto {
+  font-size: var(--tipografia-13);
   color: var(--color-texto-secundario);
 }
 

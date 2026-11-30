@@ -9,7 +9,6 @@ import {
 } from "../api/autenticacion";
 import { PaginaSimple } from "../componentes/layout/PaginaSimple";
 import {
-  BannerInfo,
   Boton,
   Campo,
   Entrada,
@@ -17,13 +16,12 @@ import {
   Tarjeta,
 } from "../componentes/ui";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
+import { rutaInicioPorRol } from "../navegacion/rutas";
 import type {
   CampoRegistro,
   DatosRegistroVecino,
   ErroresRegistro,
-} from "../datos/cuentas";
-import { descripcionPorRol } from "../datos/usuariosDemo";
-import { rutaInicioPorRol } from "../navegacion/rutas";
+} from "../tipos/cuentas";
 import type { Rol } from "../tipos/usuario";
 import estilos from "./Login.module.css";
 
@@ -41,6 +39,14 @@ const REGISTRO_INICIAL: DatosRegistroVecino = {
   nombreUsuario: "",
   contrasena: "",
   confirmarContrasena: "",
+};
+
+/** Textos de apoyo por rol; son etiquetas de la interfaz, no cuentas ni datos guardados. */
+const descripcionPorRol: Record<Rol, string> = {
+  Persona: "Vecino: avisa cómo está su calle y consulta el estado de las calles.",
+  OperadorCoe: "Operadora del COE: ve todo en un mapa y decide qué hacer.",
+  Cuadrilla: "Responsable de cuadrilla: ve su tarea y marca el avance.",
+  Administrador: "Administrador: gestiona usuarios y supervisa el sistema.",
 };
 
 function MensajeError({ id, mensaje }: { id: string; mensaje?: string }) {
@@ -83,15 +89,6 @@ export function Login() {
       ? [{ rol: "Administrador" as Rol, nombre: "Administrador" }]
       : []),
   ];
-
-  const avisoDemo = (
-    <BannerInfo titulo="Cuentas de demostración">
-      Las cuentas son reales y se validan en el servidor: lucia.fernandez (COE),
-      marcos.sosa (Cuadrilla) y ramiro.ojeda (Vecino) usan la contraseña{" "}
-      <strong>demo123</strong>. Las contraseñas se guardan hasheadas; no hay
-      contraseñas en texto plano en el navegador.
-    </BannerInfo>
-  );
 
   if (usuario) {
     return <Navigate to={rutaInicioPorRol[usuario.rol]} replace />;
@@ -294,8 +291,6 @@ export function Login() {
             </Boton>
           </div>
         </Tarjeta>
-
-        {avisoDemo}
       </PaginaSimple>
     );
   }
@@ -581,8 +576,6 @@ export function Login() {
           Cambiar rol
         </Boton>
       </Tarjeta>
-
-      {avisoDemo}
     </PaginaSimple>
   );
 }

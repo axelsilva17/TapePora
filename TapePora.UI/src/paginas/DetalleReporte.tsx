@@ -1,82 +1,147 @@
 import { ArrowLeft, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import {
+  nivelParaClasificacion,
+  numeroReporte,
+  obtenerReportePorId,
+  ubicacionReporte,
+  type Reporte,
+} from "../api/reportes";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
   BannerInfo,
   Boton,
   Clasificacion,
   EsqueletoPagina,
+  FotoReporte,
   Tarjeta,
-  UltimaActualizacion,
 } from "../componentes/ui";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import estilos from "./DetalleReporte.module.css";
 
+function formatearFecha(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "Fecha no disponible";
+
+  return fecha.toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function DetalleReporte() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const identificador = id ?? "R-024";
-  const cargando = useCargaSimulada();
+  const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [cargandoReporte, setCargandoReporte] = useState(Boolean(id));
 
-  if (cargando) return <EsqueletoPagina variante="detalle" />;
+  useEffect(() => {
+    if (!id) return;
+    let activo = true;
+    setCargandoReporte(true);
+
+    obtenerReportePorId(id)
+      .then((datos) => {
+        if (activo) setReporte(datos);
+      })
+      .catch(() => {
+        if (activo) setReporte(null);
+      })
+      .finally(() => {
+        if (activo) setCargandoReporte(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [id]);
+
+  if (useCargaSimulada() || cargandoReporte) {
+    return <EsqueletoPagina variante="detalle" />;
+  }
+
+  if (!id || !reporte) {
+    return (
+      <div className={estilos.columna}>
+        <EncabezadoPagina titulo="Detalle del reporte" />
+        <Tarjeta className={estilos.vacio}>
+          <p className={estilos.vacioTitulo}>No hay reporte disponible</p>
+          <p className={estilos.vacioTexto}>
+            No hay un reporte guardado con ese identificador o no se pudo cargar.
+          </p>
+          <Boton variante="secundario" to="/reportes">
+            Volver a reportes
+          </Boton>
+        </Tarjeta>
+      </div>
+    );
+  }
+
+  const identificador = numeroReporte(reporte.numero);
+  const nivel = nivelParaClasificacion(reporte.nivel);
 
   return (
     <div className={estilos.columna}>
       <div className={estilos.encabezado}>
         <EncabezadoPagina
           titulo={`Detalle del reporte ${identificador}`}
-          descripcion="Foto, ubicación y clasificación del reporte recibido."
+          descripcion="Foto, ubicación y clasificación del reporte guardado."
         />
-        <UltimaActualizacion texto="Última actualización: 14:35:05 · cada 10 s" />
       </div>
 
       <Tarjeta className={estilos.fichaRow}>
         <div className={estilos.fichaItem}>
           <span className={estilos.fichaLabel}>Clasificación actual</span>
-          <Clasificacion nivel="Precaución" />
-        </div>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Corregida</span>
-          <span className={estilos.fichaValor}>No</span>
+          {nivel ? (
+            <Clasificacion nivel={nivel} />
+          ) : (
+            <span className={estilos.fichaValor}>Sin clasificar</span>
+          )}
         </div>
         <div className={estilos.fichaItem}>
           <span className={estilos.fichaLabel}>Estado</span>
-          <span className={estilos.fichaValor}>Clasificado</span>
+          <span className={estilos.fichaValor}>{reporte.estado}</span>
         </div>
         <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Vencido</span>
-          <span className={estilos.fichaValor}>No</span>
+          <span className={estilos.fichaLabel}>Seguimiento</span>
+          <span className={estilos.fichaValor}>
+            {reporte.tareaEstado === "Resuelto" ? "Resuelta" : reporte.tareaEstado === "EnCamino" ? "Cuadrilla en camino" : reporte.tareaEstado === "Libre" ? "Tarea asignada" : reporte.estado === "Clasificado" ? "Clasificada" : "Recibida"}
+          </span>
+        </div>
+        <div className={estilos.fichaItem}>
+          <span className={estilos.fichaLabel}>Fecha</span>
+          <span className={estilos.fichaValor}>
+            {formatearFecha(reporte.createdAt)}
+          </span>
         </div>
       </Tarjeta>
 
       <Tarjeta className={estilos.ubicacion}>
         <span className={estilos.fichaLabel}>Ubicación</span>
         <p className={estilos.valor}>
-          Av. Independencia y Chacabuco · Corrientes, Argentina
+          {ubicacionReporte(reporte)}
         </p>
         <span className={estilos.fichaLabel}>Comentario del vecino</span>
         <p className={estilos.comentario}>
-          “Hay agua acumulada en toda la esquina. No se distingue el cordón de la
-          vereda.”
+          {reporte.descripcion || "Sin comentario"}
         </p>
-      </Tarjeta>
-
-      <Tarjeta className={estilos.fichaRow}>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Fecha</span>
-          <span className={estilos.fichaValor}>08 oct 2026</span>
-        </div>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Hora</span>
-          <span className={estilos.fichaValor}>14:32</span>
-        </div>
+        {reporte.fotoUrl ? (
+          <FotoReporte src={reporte.fotoUrl} alt="Foto del reporte" />
+        ) : (
+          <p className={estilos.sinFoto}>Sin foto disponible</p>
+        )}
       </Tarjeta>
 
       <div className={estilos.acciones}>
         <Boton
           variante="secundario"
           anchoCompleto
+          to="/mapa"
           icono={<MapPin size={14} />}
         >
           Ver en mapa

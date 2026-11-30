@@ -1,7 +1,7 @@
 import type { Rol } from "../tipos/usuario";
 
 /**
- * Ruta de inicio de cada rol dentro de la demostración.
+ * Ruta de inicio de cada rol dentro de la aplicación.
  * El vecino entra al formulario de nuevo reporte, el COE y la administración
  * al centro de operaciones, y la cuadrilla a su lista de tareas.
  */

@@ -65,7 +65,9 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
 
       <div className={estilos.perfil}>
         <p className={estilos.perfilRol}>CENTRO DE OPERACIONES</p>
-        <p className={estilos.perfilDetalle}>Corrientes · Perfil autorizado</p>
+        <p className={estilos.perfilDetalle}>
+          {usuario?.detalle ?? "Sin datos de sesión"}
+        </p>
       </div>
 
       <nav className={estilos.menu} aria-label="Secciones del centro de operaciones">
@@ -96,10 +98,10 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
 
       <div className={estilos.sesion}>
         <p className={estilos.sesionNombre}>
-          {usuario?.nombre ?? "Operador del COE"}
+          {usuario?.nombre ?? "Sin sesión iniciada"}
         </p>
         <p className={estilos.sesionDetalle}>
-          {usuario?.detalle ?? "Sesión de demostración"}
+          {usuario?.detalle ?? "Sin datos de sesión"}
         </p>
         <button
           type="button"

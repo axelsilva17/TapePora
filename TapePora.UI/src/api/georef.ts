@@ -1,5 +1,5 @@
 // Archivo para hablar con la API georef-ar (del gobierno argentino).
-// Sirve para convertir una dirección escrita ("Junin 1200") en coordenadas (latitud y longitud).
+// Sirve para convertir una dirección escrita en coordenadas (latitud y longitud).
 // Es como un Service de C#: el mapa le pide "buscame esta dirección" y no sabe cómo se hace por dentro.
 
 // Dirección base de la API: el endpoint /direcciones que probé en el navegador
@@ -8,7 +8,7 @@ const URL_GEOREF = "https://apis.datos.gob.ar/georef/api/direcciones";
 // Lo que DEVUELVE mi función: solo los datos que me importan.
 // Es como un DTO de salida en C#: en vez de pasar todo el JSON gigante, paso lo justo.
 export interface ResultadoDireccion {
-  nombre: string; // la dirección escrita prolija, ej: "JUNIN 1200, Capital, Corrientes"
+  nombre: string; // la dirección escrita prolija, tal como la devuelve la API
   lat: number; // latitud
   lng: number; // longitud (la API la llama "lon", pero en el mapa uso "lng")
 }
@@ -29,7 +29,7 @@ export async function buscarDireccion(
   texto: string,
 ): Promise<ResultadoDireccion | null> {
   // Armo los parámetros de la URL (?direccion=...&provincia=...).
-  // URLSearchParams se encarga de los espacios y tildes por mí (ej: "Junín 1200" → "Jun%C3%ADn+1200")
+  // URLSearchParams se encarga de los espacios y tildes por mí.
   const parametros = new URLSearchParams({
     direccion: texto, // lo que escribió el usuario
     provincia: "corrientes", // busco solo en la provincia de Corrientes

@@ -1,9 +1,9 @@
 import {
   Ban,
   ClipboardList,
-  CloudRain,
   LayoutDashboard,
   MapPin,
+  User,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -19,8 +19,8 @@ export type Seccion = {
   icono: LucideIcon;
   /** Bajada de una línea bajo el título de página. */
   descripcion: string;
-  /** Texto de la barra de contexto de demostración para esta sección. */
-  contextoDemostracion: string;
+  /** Texto de contexto honesto para esta sección. */
+  contexto: string;
   /** Roles autorizados a ver el item; si se omite, está disponible para todos. */
   roles?: Rol[];
 };
@@ -32,8 +32,7 @@ export const secciones: Seccion[] = [
     icono: LayoutDashboard,
     descripcion:
       "Central de coordinación de la respuesta ante temporales. Ve todo en un mapa y decide qué hacer.",
-    contextoDemostracion:
-      "Estado real · Etapa 14:37 · 3 cortes vigentes · 08 oct 2026",
+    contexto: "Datos del servidor",
     roles: ["OperadorCoe", "Administrador"],
   },
   {
@@ -41,17 +40,16 @@ export const secciones: Seccion[] = [
     ruta: "/reportes",
     icono: MapPin,
     descripcion:
-      "Reportes de calles con foto, clasificados por IA. El operador puede corregir la clasificación.",
-    contextoDemostracion: "Estado real",
+      "Reportes guardados en el servidor, con foto y clasificación por IA.",
+    contexto: "Datos del servidor",
     roles: ["OperadorCoe", "Administrador"],
   },
   {
     etiqueta: "Zonas cortadas",
     ruta: "/zonas-cortadas",
     icono: Ban,
-    descripcion:
-      "Cortes definidos manualmente por el COE. Un corte permanece vigente hasta que el COE lo actualice o lo levante.",
-    contextoDemostracion: "Estado real",
+    descripcion: "Módulo todavía no disponible.",
+    contexto: "Sin datos disponibles",
     roles: ["OperadorCoe", "Administrador"],
   },
   {
@@ -59,9 +57,8 @@ export const secciones: Seccion[] = [
     ruta: "/tareas",
     icono: ClipboardList,
     descripcion:
-      "El operador convierte un reporte en una tarea y se la asigna a una cuadrilla, que marca su avance.",
-    contextoDemostracion:
-      "Estado real · Etapa 14:42 · T-012 pasa a En camino · 08 oct 2026",
+      "Tareas guardadas en el servidor, con estado, cuadrilla asignada e historial de cambios.",
+    contexto: "Datos del servidor",
     roles: ["OperadorCoe", "Administrador"],
   },
   {
@@ -69,33 +66,40 @@ export const secciones: Seccion[] = [
     ruta: "/usuarios",
     icono: Users,
     descripcion:
-      "Administración de operadores internos, roles y control de acceso al sistema del COE.",
-    contextoDemostracion: "Estado real",
-    roles: ["Administrador"],
-  },
-  {
-    etiqueta: "Simulador de tormenta",
-    ruta: "/simulador",
-    icono: CloudRain,
-    descripcion:
-      "Carga reportes de prueba para mostrar el sistema funcionando aunque no esté lloviendo.",
-    contextoDemostracion: "Simulación · datos de prueba",
+      "Usuarios guardados en el servidor. Solo los administradores pueden consultarlos.",
+    contexto: "Datos del servidor",
     roles: ["Administrador"],
   },
   {
     etiqueta: "Nuevo reporte",
     ruta: "/nuevo-reporte",
     icono: MapPin,
-    descripcion: "Carga de prueba de un reporte enviado por un vecino.",
-    contextoDemostracion: "Simulación · datos de prueba",
-    roles: ["Persona", "OperadorCoe", "Administrador"],
+    descripcion: "Carga de un reporte enviado por un vecino.",
+    contexto: "Sin datos cargados",
+    roles: ["Persona"],
   },
 ];
 
 export const seccionPorDefecto: Seccion = secciones[0];
 
+/**
+ * Perfil: el menú ya lo dibuja por separado en cada shell, así que no se agrega
+ * a `secciones`, pero la miga y la barra de contexto sí lo necesitan.
+ */
+const seccionPerfil: Seccion = {
+  etiqueta: "Mi perfil",
+  ruta: "/mi-perfil",
+  icono: User,
+  descripcion: "Datos de tu sesión y accesos según tu rol.",
+  contexto: "Datos de la sesión",
+};
+
 /** Resuelve la sección activa a partir del pathname actual. */
 export function obtenerSeccionPorRuta(pathname: string): Seccion {
+  if (pathname === "/mi-perfil" || pathname === "/cuadrilla/mi-perfil") {
+    return seccionPerfil;
+  }
+
   const encontrada = secciones.find((seccion) =>
     seccion.ruta === "/"
       ? pathname === "/"
@@ -111,12 +115,29 @@ export function obtenerContextoPorRuta(pathname: string): string {
     pathname === "/tareas/nueva" ||
     pathname.startsWith("/tareas/nueva/")
   ) {
-    return "Estado real · Etapa 14:38 · asignación confirmada · 08 oct 2026";
+    return "Datos del servidor";
   }
 
   if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
-    return "Estado real · Etapa 14:35 · propuesta sin guardar · 08 oct 2026";
+    return "Datos del servidor";
   }
 
-  return obtenerSeccionPorRuta(pathname).contextoDemostracion;
+  return obtenerSeccionPorRuta(pathname).contexto;
+}
+
+/** Texto de contexto honesto para las pantallas de la cuadrilla. */
+export function obtenerContextoCuadrillaPorRuta(pathname: string): string {
+  if (pathname.endsWith("/resuelta")) {
+    return "Datos del servidor";
+  }
+
+  if (pathname.startsWith("/cuadrilla/tareas/")) {
+    return "Datos del servidor";
+  }
+
+  if (pathname === "/cuadrilla/mi-perfil") {
+    return "Datos de la sesión";
+  }
+
+  return "Datos del servidor";
 }

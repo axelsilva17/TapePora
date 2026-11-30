@@ -3,7 +3,8 @@
 
 // traigo "enviar" de cliente.ts: hace un POST a nuestra API, ya con la dirección y la sesión del usuario.
 // No uso fetch directo (como en georef.ts) porque esta es NUESTRA API, y cliente.ts ya está preparado para eso
-import { enviar, obtener } from "./cliente";
+import { enviar, enviarConMetodo, obtener } from "./cliente";
+import type { ClasificacionValor } from "../componentes/ui/Pildora";
 
 // Lo que le MANDO al backend. Tiene que coincidir con CrearReporteDto.cs de C#
 // (mismos nombres, pero en minúscula: ASP.NET convierte "descripcion" ↔ "Descripcion" solo)
@@ -12,11 +13,13 @@ export interface CrearReporte {
   fotoUrl: string | null; // la foto (por ahora null: subir fotos lo hacemos más adelante)
   lat: number; // latitud del punto que marcó en el mapa
   lng: number; // longitud
+  direccion?: string | null; // dirección escrita por el vecino, si la indica
 }
 
 // Lo que el backend me DEVUELVE después de guardar. Coincide con ReporteDto.cs de C#
 export interface Reporte {
   id: string; // el Guid que le puso la base de datos
+  numero: number; // número secuencial por orden de llegada (1 = primero)
   descripcion: string;
   fotoUrl: string | null;
   estado: string; // "Pendiente" al crearlo (todavía la IA no lo clasificó)
@@ -24,7 +27,9 @@ export interface Reporte {
   lng: number | null;
   nivel: string; // "SinClasificar", "SePuedePasar", "Precaucion" o "NoSePuedePasar"
   direccion: string | null; // la dirección escrita, si la hay
-  createdAt: string; // la fecha llega como texto, ej: "2026-11-25T18:37:43"
+  createdAt: string; // la fecha llega como texto ISO desde el servidor
+  tareaId: string | null;
+  tareaEstado: string | null;
 }
 
 // Guarda un reporte nuevo: hace POST /api/reportes con los datos.
@@ -38,6 +43,103 @@ export function crearReporte(datos: CrearReporte): Promise<Reporte> {
 // Promise<Reporte[]> = "te prometo una LISTA de reportes" (Reporte[] es como List<ReporteDto> en C#)
 export function obtenerReportes(): Promise<Reporte[]> {
   return obtener<Reporte[]>("/reportes");
+}
+
+export function obtenerMisReportes(): Promise<Reporte[]> {
+  return obtener<Reporte[]>("/reportes/mios");
+}
+
+// Trae un reporte por su id: hace GET /api/reportes/{id}.
+export function obtenerReportePorId(id: string): Promise<Reporte> {
+  return obtener<Reporte>("/reportes/" + id);
+}
+
+export function clasificacionParaNivel(valor: ClasificacionValor): string {
+  switch (valor) {
+    case "Se puede pasar":
+      return "SePuedePasar";
+    case "Precaución":
+      return "Precaucion";
+    case "No se puede pasar":
+      return "NoSePuedePasar";
+  }
+}
+
+export function actualizarClasificacionReporte(
+  id: string,
+  nivel: ClasificacionValor,
+): Promise<Reporte> {
+  return enviarConMetodo<Reporte>(`/reportes/${id}/clasificacion`, {
+    nivel: clasificacionParaNivel(nivel),
+  }, "PATCH");
+}
+
+// Código visible del reporte según su número de llegada (R-001, R-002...).
+// El número lo calcula el backend ordenando por fecha de creación.
+export function numeroReporte(numero: number | null | undefined): string {
+  const valor = typeof numero === "number" && numero > 0 ? numero : 0;
+  return `R-${valor.toString().padStart(3, "0")}`;
+}
+
+// Traduce el nivel del backend a la etiqueta que usa la UI. SinClasificar u otros
+// valores desconocidos no tienen clasificación elegida todavía.
+export function nivelParaClasificacion(
+  nivel: string | null,
+): ClasificacionValor | null {
+  switch (nivel) {
+    case "SePuedePasar":
+      return "Se puede pasar";
+    case "Precaucion":
+      return "Precaución";
+    case "NoSePuedePasar":
+      return "No se puede pasar";
+    default:
+      return null;
+  }
+}
+
+// Ubicación para mostrar: la dirección guardada o, si no hay, las coordenadas reales.
+// Nunca se usa la descripción, porque es el comentario del vecino.
+export function ubicacionReporte(reporte: Reporte): string {
+  const direccion = reporte.direccion?.trim();
+  if (direccion) return direccion;
+
+  if (reporte.lat !== null && reporte.lng !== null) {
+    return `${reporte.lat.toFixed(6)}, ${reporte.lng.toFixed(6)}`;
+  }
+
+  return "Ubicación no disponible";
+}
+
+// Datos del reporte que viajan por router state hasta la creación de la tarea.
+export type DatosTareaDesdeReporte = {
+  reporteId: string;
+  fotoUrl: string | null;
+  direccion: string | null;
+  descripcion: string;
+  identificador: string;
+  lat: number | null;
+  lng: number | null;
+  nivel: string | null;
+  tareaId?: string | null;
+  tareaEstado?: string | null;
+};
+
+export function datosTareaDesdeReporte(
+  reporte: Reporte,
+): DatosTareaDesdeReporte {
+  return {
+    reporteId: reporte.id,
+    fotoUrl: reporte.fotoUrl,
+    direccion: ubicacionReporte(reporte),
+    descripcion: reporte.descripcion,
+    identificador: numeroReporte(reporte.numero),
+    lat: reporte.lat,
+    lng: reporte.lng,
+    nivel: reporte.nivel,
+    tareaId: reporte.tareaId,
+    tareaEstado: reporte.tareaEstado,
+  };
 }
 
 // Sube la foto del reporte al backend (POST /api/reportes/foto) y devuelve la dirección donde quedó.
