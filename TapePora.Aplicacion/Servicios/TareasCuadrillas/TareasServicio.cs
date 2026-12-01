@@ -55,6 +55,9 @@ public class TareasServicio : ITareasServicio
             Instrucciones = dto.Instrucciones,
             CuadrillaId = dto.CuadrillaId,
             Estado = EstadoTarea.Libre,
+
+            // si el reporte ya tiene una zona oficial, la tarea nace vinculada a ella
+            ZonaCortadaId = reporte.ZonaCortadaId,
         };
 
         // si ya nace asignada, queda registrado quién la asignó y cuándo
@@ -280,6 +283,7 @@ public class TareasServicio : ITareasServicio
             Instrucciones = tarea.Instrucciones,
             CuadrillaId = tarea.CuadrillaId,
             CuadrillaNombre = nombreCuadrilla,
+            ZonaCortadaId = tarea.ZonaCortadaId,
             Estado = tarea.Estado.ToString(),
             IdUsuarios = tarea.IdUsuarios,
             AsignadaEn = tarea.AsignadaEn,

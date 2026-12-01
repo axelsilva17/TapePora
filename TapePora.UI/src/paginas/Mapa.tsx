@@ -1,8 +1,10 @@
 ﻿// MapContainer = el mapa en sí. Equivale a L.map('mapa') del resumen de Axel.
 // TileLayer = la capa de "teselas" (las imágenes que forman el mapa). Equivale a L.tileLayer(...).
 // CircleMarker = un círculo de color en una coordenada (lo uso como "punto del semáforo").
+// Circle = área circular fija en metros (la uso para zonas cortadas oficiales).
 // Popup = la ventanita de texto que aparece al hacer clic. Equivale a .bindPopup('texto').
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Popup,
@@ -28,6 +30,7 @@ import { buscarDireccion, type ResultadoDireccion } from "../api/georef";
 
 // traigo la función que pide los reportes REALES a nuestro backend (y el tipo Reporte)
 import { obtenerReportes, type Reporte } from "../api/reportes";
+import { obtenerZonasVigentes, type ZonaCortadaPublica } from "../api/zonas";
 
 // Centro aproximado de la ciudad de Corrientes: [latitud, longitud]
 const CENTRO_CORRIENTES: LatLngExpression = [-27.4692, -58.8306];
@@ -51,6 +54,8 @@ const NIVELES: NivelCalles[] = [
   "Precaución",
   "No se puede pasar",
 ];
+
+const COLOR_ZONA_CORTADA = "#7B1FA2";
 
 // "diccionario" que traduce el nivel que manda el BACKEND (ej: "SePuedePasar")
 // al texto que muestro en pantalla y al color del punto.
@@ -179,6 +184,7 @@ export function Mapa() {
   // los reportes REALES que vienen del backend (arranca vacía hasta que lleguen)
   // Reporte[] = una lista de reportes, como List<ReporteDto> en C#
   const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
 
   // useEffect con [] al final = "ejecutá esto UNA sola vez, cuando se abre el mapa" (como un Load)
   useEffect(() => {
@@ -188,6 +194,12 @@ export function Mapa() {
       .then((lista) => setReportes(lista))
       // .catch = "si falla..." (ej: el invitado no tiene sesión) → dejo la lista vacía, el mapa igual se ve
       .catch(() => setReportes([]));
+  }, []);
+
+  useEffect(() => {
+    obtenerZonasVigentes()
+      .then((lista) => setZonas(lista))
+      .catch(() => setZonas([]));
   }, []);
 
   //  función que se ejecuta cuando aprieto "Buscar".
@@ -279,6 +291,28 @@ export function Mapa() {
           {/* Le paso el resultado de la búsqueda como prop, así mueve el mapa y pone el punto violeta */}
           <MoverAlResultado resultado={resultado} />
 
+          {zonas.map((zona) => (
+            <Circle
+              key={zona.id}
+              center={[zona.lat, zona.lng]}
+              radius={90}
+              pathOptions={{
+                color: COLOR_ZONA_CORTADA,
+                fillColor: COLOR_ZONA_CORTADA,
+                fillOpacity: 0.18,
+                weight: 1,
+              }}
+            >
+              <Popup>
+                <strong>Zona cortada</strong>
+                <br />
+                {zona.direccion?.trim() || "Sin dirección"}
+                <br />
+                {zona.descripcion}
+              </Popup>
+            </Circle>
+          ))}
+
           {reportes
             // .filter = me quedo solo con los que tienen coordenadas (como .Where() de LINQ).
             // Con la base nueva siempre tienen, pero así no se rompe si alguno viene sin lat/lng
@@ -344,7 +378,7 @@ export function Mapa() {
         {/* La leyenda la pongo FUERA del MapContainer (pero dentro del div) para que
             Leaflet no la tome como parte del mapa y no se mueva cuando lo arrastro. */}
         <div className={estilos.leyenda}>
-          <p className={estilos.leyendaTitulo}>Estado de las calles</p>
+          <p className={estilos.leyendaTitulo}>Referencias</p>
           <ul className={estilos.leyendaLista}>
             {/* Recorro NIVELES (en orden de mejor a peor) y por cada uno dibujo una fila */}
             {NIVELES.map((nivel) => (
@@ -357,6 +391,13 @@ export function Mapa() {
                 {nivel}
               </li>
             ))}
+            <li className={estilos.leyendaItem}>
+              <span
+                className={estilos.punto}
+                style={{ backgroundColor: COLOR_ZONA_CORTADA }}
+              />
+              Zona cortada
+            </li>
           </ul>
         </div>
       </div>

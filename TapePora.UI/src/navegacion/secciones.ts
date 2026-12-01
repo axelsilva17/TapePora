@@ -48,8 +48,9 @@ export const secciones: Seccion[] = [
     etiqueta: "Zonas cortadas",
     ruta: "/zonas-cortadas",
     icono: Ban,
-    descripcion: "Módulo todavía no disponible.",
-    contexto: "Sin datos disponibles",
+    descripcion:
+      "Zonas oficiales confirmadas por el COE, con estado vigente o levantadas.",
+    contexto: "Datos del servidor",
     roles: ["OperadorCoe", "Administrador"],
   },
   {

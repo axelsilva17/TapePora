@@ -191,6 +191,11 @@
   color: var(--color-texto-secundario);
 }
 
+.errorZona {
+  font-size: var(--tipografia-12);
+  color: var(--color-peligro);
+}
+
 .sinFoto {
   font-size: var(--tipografia-12);
   color: var(--color-texto-secundario);

@@ -9,7 +9,6 @@ import { DetalleTarea } from "./paginas/cuadrilla/DetalleTarea";
 import { MiPerfil } from "./paginas/perfil/MiPerfil";
 import { MisTareas } from "./paginas/cuadrilla/MisTareas";
 import { TareaResuelta } from "./paginas/cuadrilla/TareaResuelta";
-import { EnConstruccion } from "./paginas/EnConstruccion";
 import { Login } from "./paginas/Login";
 import { Mapa } from "./paginas/Mapa";
 import { MapaInvitado } from "./paginas/MapaInvitado";
@@ -20,6 +19,7 @@ import { RevisarReporte } from "./paginas/RevisarReporte";
 import { NuevoReporte } from "./paginas/NuevoReporte";
 import { Tareas } from "./paginas/Tareas";
 import { Usuarios } from "./paginas/Usuarios";
+import { ZonasCortadas } from "./paginas/ZonasCortadas";
 import { RutaProtegida } from "./rutas/RutaProtegida";
 
 export function App() {
@@ -64,7 +64,7 @@ export function App() {
                 path="/reportes/:id/revisar"
                 element={<RevisarReporte />}
               />
-              <Route path="/zonas-cortadas" element={<EnConstruccion />} />
+              <Route path="/zonas-cortadas" element={<ZonasCortadas />} />
               <Route path="/tareas" element={<Tareas />} />
               <Route path="/tareas/nueva" element={<CrearTarea />} />
               <Route path="/tareas/:id" element={<DetalleTareaCoe />} />
