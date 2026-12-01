@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using TapePora.API.Servicios;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Copiloto;
 using TapePora.Aplicacion.Servicios.Reportes;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas;
 using TapePora.Aplicacion.Servicios.Usuarios;
@@ -25,6 +26,8 @@ public static class ExtensionesServicios
         servicios.AddScoped<ICuadrillasServicio, CuadrillasServicio>();
         servicios.AddScoped<IUsuariosServicio, UsuariosServicio>();
         servicios.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
+                // el copiloto del COE: cuando alguien pida ICopilotoServicio, le doy un CopilotoServicio
+        servicios.AddScoped<ICopilotoServicio, CopilotoServicio>();
 
         return servicios;
     }
