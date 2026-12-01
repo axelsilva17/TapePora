@@ -10,33 +10,7 @@
   flex: 0 0 auto;
   width: 32px;
   height: 32px;
-}
-
-.tile {
-  fill: var(--color-superficie);
-  stroke: var(--primitiva-verde-200);
-  stroke-width: 1;
-}
-
-.campo {
-  fill: var(--primitiva-verde-950);
-}
-
-.onda,
-.ondaSuave {
-  fill: none;
-  stroke: var(--primitiva-verde-500);
-  stroke-linecap: round;
-  stroke-width: 2.6;
-}
-
-.ondaSuave {
-  stroke-width: 2;
-  opacity: 0.7;
-}
-
-.acento {
-  fill: var(--primitiva-dorado-500);
+  object-fit: contain;
 }
 
 .nombre {

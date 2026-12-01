@@ -8,7 +8,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: var(--espacio-32) var(--espacio-24);
-  background-color: var(--color-fondo-pagina);
+  background-color: var(--primitiva-blanco);
 }
 
 /* ---------- Marca ---------- */
@@ -20,15 +20,11 @@
 }
 
 .simbolo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 var(--tamano-simbolo);
-  width: var(--tamano-simbolo);
-  height: var(--tamano-simbolo);
-  border-radius: var(--radio-simbolo);
-  background-color: var(--color-superficie);
-  color: var(--color-barra-lateral);
+  display: block;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 .nombreMarca {
