@@ -18,6 +18,7 @@ import {
   type ClasificacionValor,
 } from "../componentes/ui";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
+import { AvisoDuplicados } from "../componentes/copiloto/AvisoDuplicados";
 import estilos from "./Reportes.module.css";
 
 // El backend devuelve el enum en PascalCase; la UI muestra las etiquetas en español.
@@ -62,7 +63,12 @@ function formatearEspera(minutos: number | null): string {
 }
 
 type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
-type FiltroTarea = "Todas" | "Sin tarea" | "Asignada" | "En camino" | "Resuelta";
+type FiltroTarea =
+  | "Todas"
+  | "Sin tarea"
+  | "Asignada"
+  | "En camino"
+  | "Resuelta";
 type OrdenReportes = "nuevos" | "antiguos";
 
 function normalizarEstadoTarea(
@@ -80,7 +86,8 @@ function normalizarEstadoTarea(
   ) {
     return "EnCamino";
   }
-  if (valor === "0" || valor.includes("libre") || valor.includes("asignad")) return "Libre";
+  if (valor === "0" || valor.includes("libre") || valor.includes("asignad"))
+    return "Libre";
   return null;
 }
 
@@ -189,7 +196,10 @@ export function Reportes() {
       const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
       const coincideClasificacion =
         clasificacionActiva === "Todos" || nivelUi === clasificacionActiva;
-      const coincideTarea = coincideFiltroTarea(reporte.tareaEstado, tareaActiva);
+      const coincideTarea = coincideFiltroTarea(
+        reporte.tareaEstado,
+        tareaActiva,
+      );
 
       return coincideClasificacion && coincideTarea;
     });
@@ -199,7 +209,9 @@ export function Reportes() {
       const fechaA = new Date(a.createdAt).getTime();
       const fechaB = new Date(b.createdAt).getTime();
       const diferencia = (fechaA || 0) - (fechaB || 0);
-      return diferencia !== 0 ? diferencia * factor : (a.numero - b.numero) * factor;
+      return diferencia !== 0
+        ? diferencia * factor
+        : (a.numero - b.numero) * factor;
     });
   }, [clasificacionActiva, tareaActiva, orden, reportes]);
 
@@ -237,6 +249,8 @@ export function Reportes() {
         </div>
       </div>
 
+      {/* aviso del copiloto: reportes que parecen duplicados (si no hay, no muestra nada) */}
+      <AvisoDuplicados />
       <div className={estilos.grilla}>
         <Tarjeta className={estilos.tablaCard}>
           <div className={estilos.filtros}>
@@ -295,9 +309,13 @@ export function Reportes() {
           </div>
 
           <div className={estilos.contenedorTabla}>
-            <table className={estilos.tabla} aria-label="Lista de reportes del COE">
+            <table
+              className={estilos.tabla}
+              aria-label="Lista de reportes del COE"
+            >
               <caption className={estilos.ocultoVisualmente}>
-                Reportes recibidos, filtrables por clasificación y tarea, ordenables por llegada
+                Reportes recibidos, filtrables por clasificación y tarea,
+                ordenables por llegada
               </caption>
               <thead>
                 <tr>
@@ -360,17 +378,24 @@ export function Reportes() {
                         {numeroReporte(reporte.numero)}
                       </td>
                       <td data-label="Dirección">
-                        <span className={estilos.direccion} title={ubicacionReporte(reporte)}>
+                        <span
+                          className={estilos.direccion}
+                          title={ubicacionReporte(reporte)}
+                        >
                           {ubicacionReporte(reporte)}
                         </span>
                       </td>
                       <td data-label="Clasificación">
                         {nivelUi === "Sin clasificar" ? (
-                          <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>
+                          <span
+                            className={`${estilos.badge} ${estilos.badgeNeutro}`}
+                          >
                             Sin clasificar
                           </span>
                         ) : (
-                          <Clasificacion nivel={nivelUi as ClasificacionValor} />
+                          <Clasificacion
+                            nivel={nivelUi as ClasificacionValor}
+                          />
                         )}
                       </td>
                       <td data-label="Llegada">
@@ -409,12 +434,17 @@ export function Reportes() {
                             {etiquetaTarea(reporte.tareaEstado)}
                           </Link>
                         ) : (
-                          <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>
+                          <span
+                            className={`${estilos.badge} ${estilos.badgeNeutro}`}
+                          >
                             Sin tarea
                           </span>
                         )}
                       </td>
-                      <td className={estilos.accionesFila} data-label="Acciones">
+                      <td
+                        className={estilos.accionesFila}
+                        data-label="Acciones"
+                      >
                         <Link
                           className={estilos.accion}
                           to={`/reportes/${reporte.id}`}
@@ -430,7 +460,10 @@ export function Reportes() {
                           Corregir
                         </Link>
                         {reporte.tareaId ? (
-                          <Link className={estilos.accion} to={`/tareas/${reporte.tareaId}`}>
+                          <Link
+                            className={estilos.accion}
+                            to={`/tareas/${reporte.tareaId}`}
+                          >
                             Ver tarea
                           </Link>
                         ) : (
@@ -459,8 +492,8 @@ export function Reportes() {
           </div>
 
           <p className={estilos.pieTabla}>
-            {reportes.length} reportes registrados ·{" "}
-            {resumen.pendientes} pendientes de clasificar
+            {reportes.length} reportes registrados · {resumen.pendientes}{" "}
+            pendientes de clasificar
           </p>
         </Tarjeta>
 
@@ -492,7 +525,9 @@ export function Reportes() {
           <p className={estilos.seleccion} title={idSeleccionado ?? undefined}>
             Seleccionado:{" "}
             <strong>
-              {reporteSeleccionado ? numeroReporte(reporteSeleccionado.numero) : "—"}
+              {reporteSeleccionado
+                ? numeroReporte(reporteSeleccionado.numero)
+                : "—"}
             </strong>
           </p>
 
@@ -504,11 +539,15 @@ export function Reportes() {
                 return;
               }
               navigate("/tareas/nueva", {
-                state: reporteSeleccionado ? datosTareaDesdeReporte(reporteSeleccionado) : null,
+                state: reporteSeleccionado
+                  ? datosTareaDesdeReporte(reporteSeleccionado)
+                  : null,
               });
             }}
           >
-            {reporteSeleccionado?.tareaId ? "Ver tarea del reporte" : "Crear tarea para el reporte seleccionado"}
+            {reporteSeleccionado?.tareaId
+              ? "Ver tarea del reporte"
+              : "Crear tarea para el reporte seleccionado"}
           </Boton>
         </Tarjeta>
       </div>
