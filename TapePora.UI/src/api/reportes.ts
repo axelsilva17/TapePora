@@ -30,6 +30,7 @@ export interface Reporte {
   createdAt: string; // la fecha llega como texto ISO desde el servidor
   tareaId: string | null;
   tareaEstado: string | null;
+  zonaCortadaId?: string | null;
 }
 
 // Guarda un reporte nuevo: hace POST /api/reportes con los datos.

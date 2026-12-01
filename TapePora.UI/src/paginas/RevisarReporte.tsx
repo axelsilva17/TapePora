@@ -11,6 +11,7 @@ import {
   ubicacionReporte,
   type Reporte,
 } from "../api/reportes";
+import { crearZonaCortada } from "../api/zonas";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
   AreaTexto,
@@ -70,6 +71,8 @@ export function RevisarReporte() {
   const [guardada, setGuardada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
+  const [creandoZona, setCreandoZona] = useState(false);
+  const [errorZona, setErrorZona] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -125,6 +128,38 @@ export function RevisarReporte() {
     setPropuesta(publicada);
     setGuardada(false);
     setErrorGuardar(null);
+  }
+
+  async function marcarZonaCortada() {
+    const actual = reporte;
+    if (!actual) return;
+
+    if (actual.lat === null || actual.lng === null) {
+      setErrorZona("El reporte no tiene coordenadas para crear la zona cortada.");
+      return;
+    }
+
+    setCreandoZona(true);
+    setErrorZona(null);
+    try {
+      const zona = await crearZonaCortada({
+        descripcion:
+          actual.direccion?.trim() || `Corte reportado en ${ubicacionReporte(actual)}`,
+        direccion: actual.direccion,
+        lat: actual.lat,
+        lng: actual.lng,
+        reporteId: actual.id,
+        tareaId: actual.tareaId,
+      });
+      setReporte((reporteActual) =>
+        reporteActual ? { ...reporteActual, zonaCortadaId: zona.id } : reporteActual,
+      );
+      navigate("/zonas-cortadas");
+    } catch {
+      setErrorZona("No se pudo crear la zona cortada. Intentá de nuevo.");
+    } finally {
+      setCreandoZona(false);
+    }
   }
 
   if (cargando) return <EsqueletoPagina variante="detalle" />;
@@ -258,14 +293,32 @@ export function RevisarReporte() {
               selector.
             </p>
 
-            <Boton
-              variante="secundario"
-              anchoCompleto
-              to="/zonas-cortadas"
-              icono={<Ban size={14} />}
-            >
-              Marcar zona cortada
-            </Boton>
+            {reporte.zonaCortadaId ? (
+              <Boton
+                variante="secundario"
+                anchoCompleto
+                to="/zonas-cortadas"
+                icono={<Ban size={14} />}
+              >
+                Zona cortada registrada
+              </Boton>
+            ) : (
+              <Boton
+                variante="secundario"
+                anchoCompleto
+                onClick={marcarZonaCortada}
+                disabled={creandoZona || reporte.lat === null || reporte.lng === null}
+                icono={<Ban size={14} />}
+              >
+                {creandoZona ? "Creando zona..." : "Marcar zona cortada"}
+              </Boton>
+            )}
+
+            {errorZona ? (
+              <p className={estilos.errorZona} role="alert">
+                {errorZona}
+              </p>
+            ) : null}
 
             {reporte.tareaId ? (
               <Boton variante="secundario" anchoCompleto to={`/tareas/${reporte.tareaId}`} icono={<ClipboardList size={14} />}>

@@ -52,6 +52,10 @@ public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
         mapeo.Property(reporte => reporte.IdUsuarios)
             .HasColumnName("id_usuarios");
 
+        // zona oficial asociada: la FK se agregó con ALTER TABLE en el script
+        mapeo.Property(reporte => reporte.ZonaCortadaId)
+            .HasColumnName("id_zonas_cortadas");
+
         // el nivel del semáforo: lo guardo como texto ("SePuedePasar", "Precaucion"...)
         // igual que Estado, porque el script lo pide así (NVARCHAR con un CHECK de esos valores)
         mapeo.Property(reporte => reporte.Nivel)
@@ -68,5 +72,6 @@ public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
         mapeo.HasIndex(reporte => reporte.CreatedAt).IsDescending();
         mapeo.HasIndex(reporte => reporte.IdUsuarios);
         mapeo.HasIndex(reporte => reporte.IdProveedoresIa);
+        mapeo.HasIndex(reporte => reporte.ZonaCortadaId);
     }
 }

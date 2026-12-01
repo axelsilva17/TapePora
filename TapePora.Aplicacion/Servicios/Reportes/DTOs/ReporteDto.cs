@@ -29,4 +29,7 @@ public class ReporteDto
     // Resumen de la tarea operativa vinculada, si existe. Sirve para que COE vea rápido si ya fue atendido.
     public string? TareaEstado { get; set; }
     public Guid? TareaId { get; set; }
+
+    // Zona oficial asociada, si el COE ya confirmó el corte.
+    public Guid? ZonaCortadaId { get; set; }
 }

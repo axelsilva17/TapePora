@@ -5,4 +5,5 @@ namespace TapePora.Aplicacion.Interfaces;
 
 public interface IRepositorioZonasCortadas : IRepositorioBase<ZonaCortada>
 {
+    Task<IReadOnlyList<ZonaCortada>> ObtenerVigentesAsync(CancellationToken ct = default);
 }
