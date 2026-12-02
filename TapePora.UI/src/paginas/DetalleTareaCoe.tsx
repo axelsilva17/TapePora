@@ -175,7 +175,7 @@ export function DetalleTareaCoe() {
                 {nivel ? <div className={estilos.filaPildora}><Clasificacion nivel={nivel} /></div> : <p className={estilos.meta}>Sin clasificar</p>}
                 {reporte.fotoUrl ? <FotoReporte src={reporte.fotoUrl} alt="Foto del reporte de origen" /> : <p className={estilos.vacioTexto}>Sin foto disponible</p>}
                 <MapaZonaReporte lat={reporte.lat} lng={reporte.lng} etiqueta={numeroReporte(reporte.numero)} />
-                <Boton variante="secundario" to={`/reportes/${reporte.id}/revisar`}>Ver reporte completo</Boton>
+                <Boton variante="secundario" to={`/reportes/${reporte.id}`}>Ver reporte completo</Boton>
               </>
             ) : (
               <p className={estilos.vacioTexto}>Cargando reporte…</p>

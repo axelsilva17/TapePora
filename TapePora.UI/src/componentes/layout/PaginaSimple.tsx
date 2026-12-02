@@ -1,6 +1,6 @@
-import { Waves } from "lucide-react";
 import type { ReactNode } from "react";
 
+import logo from "../../recursos/imagenes/tapepora-logo.svg";
 import estilos from "./PaginaSimple.module.css";
 
 type Props = {
@@ -19,9 +19,13 @@ export function PaginaSimple({ children, className }: Props) {
   return (
     <div className={estilos.pagina}>
       <div className={estilos.marca}>
-        <span className={estilos.simbolo} aria-hidden="true">
-          <Waves size={24} strokeWidth={2} />
-        </span>
+        <img
+          className={estilos.simbolo}
+          src={logo}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+        />
         <span className={estilos.nombreMarca}>TapePorãApp</span>
       </div>
       <div className={clases}>{children}</div>

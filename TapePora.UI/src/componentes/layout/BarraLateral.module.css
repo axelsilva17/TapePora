@@ -23,17 +23,11 @@
 }
 
 .simbolo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex: 0 0 var(--tamano-simbolo);
   width: var(--tamano-simbolo);
   height: var(--tamano-simbolo);
-  border-radius: var(--radio-simbolo);
-  background-color: var(--color-superficie);
-  color: var(--color-barra-lateral);
-  outline: none;
-  transition: background var(--transicion-rapida), color var(--transicion-rapida);
+  object-fit: contain;
 }
 
 .marca {
@@ -93,11 +87,6 @@
   font-size: var(--tipografia-11);
   line-height: 1.2;
   color: var(--color-texto-sobre-barra);
-}
-
-.perfilDetalle {
-  font-size: var(--tipografia-13);
-  color: var(--color-texto-sobre-barra-activo);
 }
 
 /* ---------- Menú ---------- */
@@ -163,32 +152,36 @@
   color: var(--color-texto-sobre-barra-activo);
 }
 
-.sesionDetalle {
-  font-size: var(--tipografia-12);
-  font-weight: var(--peso-regular);
-  color: var(--color-texto-sobre-barra);
-}
-
 .cerrarSesion {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-4);
-  align-self: flex-start;
-  font-size: var(--tipografia-12);
-  font-weight: var(--peso-regular);
-  color: var(--color-texto-sobre-barra);
+  justify-content: center;
+  gap: var(--espacio-8);
+  width: 100%;
+  padding: var(--espacio-10) var(--espacio-12);
+  border: 1px solid var(--color-texto-sobre-barra);
+  border-radius: var(--radio-item);
+  background-color: transparent;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  color: var(--color-texto-sobre-barra-activo);
   cursor: pointer;
-  transition: color var(--transicion-rapida);
+  transition:
+    background-color var(--transicion-rapida),
+    border-color var(--transicion-rapida),
+    color var(--transicion-rapida);
 }
 
 .cerrarSesion:hover,
 .cerrarSesion:focus-visible {
-  color: var(--color-texto-sobre-barra-activo);
+  background-color: var(--color-superficie);
+  border-color: var(--color-superficie);
+  color: var(--color-barra-lateral);
   outline: none;
 }
 
 .cerrarSesion:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: 2px solid var(--color-texto-sobre-barra-activo);
   outline-offset: 2px;
 }
 
@@ -227,8 +220,7 @@
     margin-top: 0;
   }
 
-  .sesionNombre,
-  .sesionDetalle {
+  .sesionNombre {
     display: none;
   }
 }

@@ -1,0 +1,149 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+  padding: var(--espacio-16);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-item);
+  background: var(--color-superficie);
+}
+
+.encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+}
+
+.numero {
+  display: inline-block;
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-semibold);
+  color: var(--color-primario);
+  letter-spacing: 0.04em;
+}
+
+.titulo {
+  margin: 4px 0 0;
+  font-size: var(--tipografia-18, 18px);
+  line-height: 1.25;
+}
+
+.estado {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: var(--radio-pill);
+  background: var(--color-alerta-suave);
+  color: var(--color-alerta);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  line-height: 1.45;
+}
+
+.media {
+  max-height: 220px;
+  overflow: hidden;
+  border-radius: var(--radio-item);
+}
+
+.sinFoto {
+  margin: 0;
+  padding: var(--espacio-16);
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-item);
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+  padding-top: var(--espacio-12);
+  border-top: 1px solid var(--color-borde);
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-bold);
+}
+
+.clasificaciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-8);
+}
+
+.actual {
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
+
+.select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-item);
+  background: var(--color-superficie);
+  color: var(--color-texto-principal);
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
+.mensaje {
+  margin: 0;
+  padding: var(--espacio-8);
+  border-radius: var(--radio-item);
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+}
+
+.mensajeError {
+  background: var(--color-alerta-suave);
+  color: var(--color-alerta);
+}
+
+.pista {
+  margin: 0;
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
+.cambio {
+  margin: 0;
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-semibold);
+  color: var(--color-alerta);
+}
+
+/* El Guardar cierra el panel: separado del resto por una línea. */
+.pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+  padding-top: var(--espacio-12);
+  border-top: 1px solid var(--color-borde);
+}
+
+/* Solo cuando el panel no repite la ficha: la página ya trae el título. */
+.tituloPanel {
+  margin: 0;
+  font-size: var(--tipografia-18, 18px);
+  line-height: 1.25;
+}

@@ -1,8 +1,9 @@
-import { ArrowUpRight, ChevronsLeft, Menu, User, Waves } from "lucide-react";
+import { ArrowUpRight, ChevronsLeft, Menu, User } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { secciones } from "../../navegacion/secciones";
+import logo from "../../recursos/imagenes/tapepora-logo.svg";
 import estilos from "./BarraLateral.module.css";
 
 type Props = {
@@ -23,6 +24,12 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
       (usuario != null && seccion.roles.includes(usuario.rol)),
   );
 
+  const esVecino = usuario?.rol === "Persona";
+  const etiquetaContexto = esVecino ? "VECINO" : "CENTRO DE OPERACIONES";
+  const ariaMenu = esVecino
+    ? "Secciones del vecino"
+    : "Secciones del centro de operaciones";
+
   const salir = () => {
     cerrarSesion();
     navegar("/login");
@@ -40,9 +47,13 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
     <aside id="navegacion-principal" className={clases}>
       <div className={estilos.encabezado}>
         <div className={estilos.identidad}>
-          <span className={estilos.simbolo} aria-hidden="true">
-            <Waves size={24} strokeWidth={2} />
-          </span>
+          <img
+            className={estilos.simbolo}
+            src={logo}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+          />
           <span className={estilos.marca}>TapePorãApp</span>
         </div>
 
@@ -64,13 +75,10 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
       </div>
 
       <div className={estilos.perfil}>
-        <p className={estilos.perfilRol}>CENTRO DE OPERACIONES</p>
-        <p className={estilos.perfilDetalle}>
-          {usuario?.detalle ?? "Sin datos de sesión"}
-        </p>
+        <p className={estilos.perfilRol}>{etiquetaContexto}</p>
       </div>
 
-      <nav className={estilos.menu} aria-label="Secciones del centro de operaciones">
+      <nav className={estilos.menu} aria-label={ariaMenu}>
         {seccionesVisibles.map(({ etiqueta, ruta, icono: Icono }) => (
           <NavLink
             key={ruta}
@@ -100,16 +108,13 @@ export function BarraLateral({ visible, alAlternarNavegacion }: Props) {
         <p className={estilos.sesionNombre}>
           {usuario?.nombre ?? "Sin sesión iniciada"}
         </p>
-        <p className={estilos.sesionDetalle}>
-          {usuario?.detalle ?? "Sin datos de sesión"}
-        </p>
         <button
           type="button"
           className={estilos.cerrarSesion}
           onClick={salir}
         >
           Cerrar sesión
-          <ArrowUpRight size={12} aria-hidden="true" />
+          <ArrowUpRight size={14} aria-hidden="true" />
         </button>
       </div>
     </aside>

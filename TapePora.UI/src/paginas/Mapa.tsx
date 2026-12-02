@@ -1,8 +1,10 @@
 ﻿// MapContainer = el mapa en sí. Equivale a L.map('mapa') del resumen de Axel.
 // TileLayer = la capa de "teselas" (las imágenes que forman el mapa). Equivale a L.tileLayer(...).
 // CircleMarker = un círculo de color en una coordenada (lo uso como "punto del semáforo").
+// Circle = área circular fija en metros (la uso para zonas cortadas oficiales).
 // Popup = la ventanita de texto que aparece al hacer clic. Equivale a .bindPopup('texto').
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Popup,
@@ -27,7 +29,11 @@ import estilos from "./Mapa.module.css";
 import { buscarDireccion, type ResultadoDireccion } from "../api/georef";
 
 // traigo la función que pide los reportes REALES a nuestro backend (y el tipo Reporte)
+import { obtenerSugerenciasZonaCortada, type ZonaCortadaSugerida } from "../api/copiloto";
 import { obtenerReportes, type Reporte } from "../api/reportes";
+import { obtenerPuntosMapaPublico, type PuntoMapaPublico } from "../api/mapa";
+import { crearZonaCortada, obtenerZonasVigentes, type ZonaCortadaPublica } from "../api/zonas";
+import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 
 // Centro aproximado de la ciudad de Corrientes: [latitud, longitud]
 const CENTRO_CORRIENTES: LatLngExpression = [-27.4692, -58.8306];
@@ -51,6 +57,9 @@ const NIVELES: NivelCalles[] = [
   "Precaución",
   "No se puede pasar",
 ];
+
+const COLOR_ZONA_CORTADA = "#7B1FA2";
+const COLOR_SUGERENCIA_ZONA = "#0E7C86";
 
 // "diccionario" que traduce el nivel que manda el BACKEND (ej: "SePuedePasar")
 // al texto que muestro en pantalla y al color del punto.
@@ -148,8 +157,8 @@ function MoverAlResultado({
     return null;
   }
 
-  // Si hay resultado, dibujo un punto violeta en la dirección encontrada
-  // (violeta para que no se confunda con el semáforo ni con el punto azul del clic)
+  // Si hay resultado, dibujo un punto azul en la dirección encontrada.
+  // Azul y no violeta: el violeta quedó reservado para las zonas cortadas.
   return (
     <CircleMarker
       center={[resultado.lat, resultado.lng]} // dónde va: las coordenadas que me dio la API
@@ -157,9 +166,9 @@ function MoverAlResultado({
       pathOptions={{
         color: "#FFFFFF",
         weight: 2,
-        fillColor: "#7B1FA2",
+        fillColor: "#1A73E8",
         fillOpacity: 1,
-      }} // borde blanco y relleno violeta
+      }} // borde blanco y relleno azul
     >
       {/* Al tocar el punto muestro el nombre prolijo de la dirección */}
       <Popup>{resultado.nombre}</Popup>
@@ -168,7 +177,13 @@ function MoverAlResultado({
 }
 
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
-export function Mapa() {
+// `publico` = el mapa sin sesión que ve el invitado. Ahí no se muestran reportes:
+// solo las zonas cortadas (moradas) y el semáforo de calles, sin foto, comentario,
+// dirección ni autor.
+export function Mapa({ publico = false }: { publico?: boolean }) {
+  const { usuario } = useAutenticacion();
+  const esCoe = usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
+
   //  lo que el usuario va escribiendo en la caja de búsqueda (arranca vacío)
   const [textoBusqueda, setTextoBusqueda] = useState("");
   //  la dirección que encontró la API (null = todavía no busqué o no encontró nada)
@@ -179,16 +194,54 @@ export function Mapa() {
   // los reportes REALES que vienen del backend (arranca vacía hasta que lleguen)
   // Reporte[] = una lista de reportes, como List<ReporteDto> en C#
   const [reportes, setReportes] = useState<Reporte[]>([]);
+  // puntos del mapa público: solo lat/lng/nivel, sin nada del reporte
+  const [puntosPublicos, setPuntosPublicos] = useState<PuntoMapaPublico[]>([]);
+  // si el endpoint público falla, el invitado vería un mapa vacío sin explicación
+  const [errorPublico, setErrorPublico] = useState(false);
+  const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
+  const [sugerenciasZona, setSugerenciasZona] = useState<ZonaCortadaSugerida[]>([]);
 
   // useEffect con [] al final = "ejecutá esto UNA sola vez, cuando se abre el mapa" (como un Load)
   useEffect(() => {
+    // El invitado no puede pedir /api/reportes (ese endpoint pide sesión): usa el
+    // público, que devuelve únicamente lat, lng y nivel.
+    if (publico) {
+      obtenerPuntosMapaPublico()
+        .then((lista) => {
+          setErrorPublico(false);
+          setPuntosPublicos(lista);
+        })
+        .catch(() => {
+          setErrorPublico(true);
+          setPuntosPublicos([]);
+        });
+      return;
+    }
+
     // pido los reportes al backend (GET /api/reportes)
     obtenerReportes()
       // .then = "cuando lleguen..." → los guardo en el estado y React dibuja los puntos
       .then((lista) => setReportes(lista))
-      // .catch = "si falla..." (ej: el invitado no tiene sesión) → dejo la lista vacía, el mapa igual se ve
+      // .catch = "si falla..." → dejo la lista vacía, el mapa igual se ve
       .catch(() => setReportes([]));
+  }, [publico]);
+
+  useEffect(() => {
+    obtenerZonasVigentes()
+      .then((lista) => setZonas(lista))
+      .catch(() => setZonas([]));
   }, []);
+
+  useEffect(() => {
+    if (!esCoe) {
+      setSugerenciasZona([]);
+      return;
+    }
+
+    obtenerSugerenciasZonaCortada()
+      .then(setSugerenciasZona)
+      .catch(() => setSugerenciasZona([]));
+  }, [esCoe]);
 
   //  función que se ejecuta cuando aprieto "Buscar".
   // async porque adentro espero (await) la respuesta de la API, como un async Task en C#
@@ -225,6 +278,92 @@ export function Mapa() {
     }
   }
 
+  // Qué puntos se dibujan:
+  // - COE: los reportes con su ficha (foto, dirección, hora, comentario).
+  // - Invitado: solo el semáforo. Nada del reporte, porque el endpoint público
+  //   devuelve únicamente lat, lng y nivel.
+  const puntosDelMapa = publico
+    ? puntosPublicos.map((punto, indice) => {
+        const nivel =
+          NIVEL_DEL_BACKEND[punto.nivel] ?? NIVEL_DEL_BACKEND.SinClasificar;
+
+        return (
+          <CircleMarker
+            key={`publico-${indice}-${punto.lat}-${punto.lng}`}
+            center={[punto.lat, punto.lng]}
+            radius={8}
+            pathOptions={{
+              color: "#FFFFFF",
+              weight: 2,
+              fillColor: nivel.color,
+              fillOpacity: 0.9,
+            }}
+          >
+            {/* Solo el estado de la calle: el invitado no ve el reporte. */}
+            <Popup>{nivel.texto}</Popup>
+          </CircleMarker>
+        );
+      })
+    : reportes
+        // .filter = me quedo solo con los que tienen coordenadas (como .Where() de LINQ).
+        // Con la base nueva siempre tienen, pero así no se rompe si alguno viene sin lat/lng
+        .filter((reporte) => reporte.lat !== null && reporte.lng !== null)
+        .map((reporte) => {
+          // busco el texto y el color de su nivel en mi diccionario.
+          // ?? = si el backend manda un nivel que no conozco, lo trato como "Sin clasificar"
+          const nivel =
+            NIVEL_DEL_BACKEND[reporte.nivel] ?? NIVEL_DEL_BACKEND.SinClasificar;
+
+          return (
+            <CircleMarker
+              // key: identificador único que React necesita cuando dibuja listas (el Guid del reporte)
+              key={reporte.id}
+              // el "!" le dice a TypeScript "tranquilo, no es null" (ya lo filtré arriba)
+              center={[reporte.lat!, reporte.lng!]}
+              radius={10}
+              pathOptions={{
+                color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
+                weight: 2,
+                fillColor: nivel.color, // el color según el nivel del reporte
+                fillOpacity: 0.9,
+              }}
+            >
+              {/* la ventanita al hacer clic en el punto */}
+              <Popup>
+                {/* la foto del reporte, solo si viene en el dato guardado.
+                    alt = texto que se lee si la imagen no carga (y para lectores de pantalla) */}
+                {reporte.fotoUrl && (
+                  <img
+                    src={reporte.fotoUrl}
+                    alt="Foto del reporte"
+                    className={estilos.fotoPopup}
+                  />
+                )}
+                {/* la dirección, o "Sin dirección" si el vecino solo marcó el punto */}
+                <strong>{reporte.direccion ?? "Sin dirección"}</strong>
+                <br />
+                {/* el nivel, pintado con su mismo color */}
+                <span style={{ color: nivel.color, fontWeight: 600 }}>
+                  {nivel.texto}
+                </span>
+                {" · "}
+                {/* la hora: convierto el texto de la fecha a Date y muestro solo hora:minutos */}
+                {new Date(reporte.createdAt).toLocaleTimeString("es-AR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                {/* el comentario solo si escribió algo (si está vacío no muestro nada) */}
+                {reporte.descripcion && (
+                  <>
+                    <br />
+                    <em>"{reporte.descripcion}"</em>
+                  </>
+                )}
+              </Popup>
+            </CircleMarker>
+          );
+        });
+
   return (
     // <section> es el contenedor de la página; le aplico la clase .pagina
     <section className={estilos.pagina}>
@@ -258,6 +397,14 @@ export function Mapa() {
           condición && <algo> = "si la condición se cumple, dibujo <algo>" */}
       {mensaje && <p className={estilos.mensajeBusqueda}>{mensaje}</p>}
 
+      {/* Si el mapa público no pudo cargar el semáforo, lo digo: un mapa vacío
+          sin explicación parece un mapa sin cortes. */}
+      {publico && errorPublico ? (
+        <p className={estilos.mensajeBusqueda}>
+          No pudimos cargar el estado de las calles. Probá de nuevo en un rato.
+        </p>
+      ) : null}
+
       {/* Envuelvo el mapa en un div con position: relative, así la leyenda (que es absolute) se ubica encima del mapa */}
       <div className={estilos.contenedorMapa}>
         {/* Creo el mapa: dónde arranca (center), con cuánto zoom (zoom) y con qué altura (className). */}
@@ -279,72 +426,77 @@ export function Mapa() {
           {/* Le paso el resultado de la búsqueda como prop, así mueve el mapa y pone el punto violeta */}
           <MoverAlResultado resultado={resultado} />
 
-          {reportes
-            // .filter = me quedo solo con los que tienen coordenadas (como .Where() de LINQ).
-            // Con la base nueva siempre tienen, pero así no se rompe si alguno viene sin lat/lng
-            .filter((reporte) => reporte.lat !== null && reporte.lng !== null)
-            .map((reporte) => {
-              // busco el texto y el color de su nivel en mi diccionario.
-              // ?? = si el backend manda un nivel que no conozco, lo trato como "Sin clasificar"
-              const nivel =
-                NIVEL_DEL_BACKEND[reporte.nivel] ??
-                NIVEL_DEL_BACKEND.SinClasificar;
+          {zonas.map((zona) => (
+            <Circle
+              key={zona.id}
+              center={[zona.lat, zona.lng]}
+              radius={90}
+              pathOptions={{
+                color: COLOR_ZONA_CORTADA,
+                fillColor: COLOR_ZONA_CORTADA,
+                // Más presencia que antes: al 18% se veía grisácea sobre el mapa.
+                fillOpacity: 0.3,
+                weight: 2,
+              }}
+            >
+              <Popup>
+                <strong>Zona cortada</strong>
+                <br />
+                {zona.direccion?.trim() || "Sin dirección"}
+                <br />
+                {zona.descripcion}
+              </Popup>
+            </Circle>
+          ))}
 
-              return (
-                <CircleMarker
-                  // key: identificador único que React necesita cuando dibuja listas (el Guid del reporte)
-                  key={reporte.id}
-                  // el "!" le dice a TypeScript "tranquilo, no es null" (ya lo filtré arriba)
-                  center={[reporte.lat!, reporte.lng!]}
-                  radius={10}
+          {esCoe
+            ? sugerenciasZona.map((sugerencia, indice) => (
+                <Circle
+                  key={`sugerencia-${sugerencia.reporteIds.join("-")}-${indice}`}
+                  center={[sugerencia.lat, sugerencia.lng]}
+                  radius={90}
                   pathOptions={{
-                    color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
-                    weight: 2,
-                    fillColor: nivel.color, // el color según el nivel del reporte
-                    fillOpacity: 0.9,
+                    color: COLOR_SUGERENCIA_ZONA,
+                    fillColor: COLOR_SUGERENCIA_ZONA,
+                    fillOpacity: 0.06,
+                    weight: 1,
+                    dashArray: "4 4",
                   }}
                 >
-                  {/* la ventanita al hacer clic en el punto */}
                   <Popup>
-                    {/* la foto del reporte, solo si viene en el dato guardado.
-                        alt = texto que se lee si la imagen no carga (y para lectores de pantalla) */}
-                    {reporte.fotoUrl && (
-                      <img
-                        src={reporte.fotoUrl}
-                        alt="Foto del reporte"
-                        className={estilos.fotoPopup}
-                      />
-                    )}
-                    {/* la dirección, o "Sin dirección" si el vecino solo marcó el punto */}
-                    <strong>{reporte.direccion ?? "Sin dirección"}</strong>
+                    <strong>¿Crear zona cortada?</strong>
                     <br />
-                    {/* el nivel, pintado con su mismo color */}
-                    <span style={{ color: nivel.color, fontWeight: 600 }}>
-                      {nivel.texto}
-                    </span>
-                    {" · "}
-                    {/* la hora: convierto el texto de la fecha a Date y muestro solo hora:minutos */}
-                    {new Date(reporte.createdAt).toLocaleTimeString("es-AR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    {/* el comentario solo si escribió algo (si está vacío no muestro nada) */}
-                    {reporte.descripcion && (
-                      <>
-                        <br />
-                        <em>"{reporte.descripcion}"</em>
-                      </>
-                    )}
+                    {sugerencia.mensaje}
+                    <br />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await crearZonaCortada({
+                          descripcion: sugerencia.descripcion,
+                          direccion: sugerencia.direccion,
+                          lat: sugerencia.lat,
+                          lng: sugerencia.lng,
+                          reporteId: sugerencia.reporteIds[0] ?? null,
+                        });
+                        setSugerenciasZona((actual) => actual.filter((x) => x !== sugerencia));
+                        obtenerZonasVigentes().then(setZonas).catch(() => undefined);
+                      }}
+                    >
+                      Aceptar
+                    </button>
                   </Popup>
-                </CircleMarker>
-              );
-            })}
+                </Circle>
+              ))
+            : null}
+
+          {/* Invitado: semáforo sin ficha. COE: reporte completo. Se arma arriba. */}
+          {puntosDelMapa}
         </MapContainer>
 
         {/* La leyenda la pongo FUERA del MapContainer (pero dentro del div) para que
             Leaflet no la tome como parte del mapa y no se mueva cuando lo arrastro. */}
         <div className={estilos.leyenda}>
-          <p className={estilos.leyendaTitulo}>Estado de las calles</p>
+          <p className={estilos.leyendaTitulo}>Referencias</p>
           <ul className={estilos.leyendaLista}>
             {/* Recorro NIVELES (en orden de mejor a peor) y por cada uno dibujo una fila */}
             {NIVELES.map((nivel) => (
@@ -357,6 +509,13 @@ export function Mapa() {
                 {nivel}
               </li>
             ))}
+            <li className={estilos.leyendaItem}>
+              <span
+                className={estilos.punto}
+                style={{ backgroundColor: COLOR_ZONA_CORTADA }}
+              />
+              Zona cortada
+            </li>
           </ul>
         </div>
       </div>

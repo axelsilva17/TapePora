@@ -10,6 +10,7 @@ import {
   type Reporte,
 } from "../api/reportes";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
+import { ReporteWorkspacePanel } from "../componentes/reportes/ReporteWorkspacePanel";
 import {
   BannerInfo,
   Boton,
@@ -32,6 +33,15 @@ function formatearFecha(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/** Nombre corto del seguimiento: qué pasa con la tarea del reporte. */
+function seguimientoDe(reporte: Reporte): string {
+  if (reporte.tareaEstado === "Resuelto") return "Resuelta";
+  if (reporte.tareaEstado === "EnCamino") return "Cuadrilla en camino";
+  if (reporte.tareaEstado === "Libre") return "Tarea asignada";
+  if (reporte.estado === "Clasificado") return "Clasificada";
+  return "Recibida";
 }
 
 export function DetalleReporte() {
@@ -87,79 +97,94 @@ export function DetalleReporte() {
 
   return (
     <div className={estilos.columna}>
-      <div className={estilos.encabezado}>
-        <EncabezadoPagina
-          titulo={`Detalle del reporte ${identificador}`}
-          descripcion="Foto, ubicación y clasificación del reporte guardado."
-        />
+      <EncabezadoPagina
+        titulo={`Reporte ${identificador}`}
+        descripcion="Todo lo que se sabe del reporte a la izquierda; las operaciones del COE a la derecha."
+      />
+
+      <div className={estilos.grilla}>
+        <div className={estilos.principal}>
+          <Tarjeta className={estilos.fichaRow}>
+            <div className={estilos.fichaItem}>
+              <span className={estilos.fichaLabel}>Clasificación actual</span>
+              {nivel ? (
+                <Clasificacion nivel={nivel} />
+              ) : (
+                <span className={estilos.fichaValor}>Sin clasificar</span>
+              )}
+            </div>
+            <div className={estilos.fichaItem}>
+              <span className={estilos.fichaLabel}>Estado</span>
+              <span className={estilos.fichaValor}>{reporte.estado}</span>
+            </div>
+            <div className={estilos.fichaItem}>
+              <span className={estilos.fichaLabel}>Seguimiento</span>
+              <span className={estilos.fichaValor}>{seguimientoDe(reporte)}</span>
+            </div>
+            <div className={estilos.fichaItem}>
+              <span className={estilos.fichaLabel}>Recibido</span>
+              <span className={estilos.fichaValor}>
+                {formatearFecha(reporte.createdAt)}
+              </span>
+            </div>
+          </Tarjeta>
+
+          <Tarjeta className={estilos.media}>
+            <span className={estilos.fichaLabel}>Foto del reporte</span>
+            {reporte.fotoUrl ? (
+              <FotoReporte src={reporte.fotoUrl} alt="Foto del reporte" />
+            ) : (
+              <p className={estilos.sinFoto}>Sin foto disponible</p>
+            )}
+          </Tarjeta>
+
+          <Tarjeta className={estilos.ubicacion}>
+            <span className={estilos.fichaLabel}>Ubicación</span>
+            <p className={estilos.valor}>{ubicacionReporte(reporte)}</p>
+            <span className={estilos.fichaLabel}>Comentario del vecino</span>
+            <p className={estilos.comentario}>
+              {reporte.descripcion || "Sin comentario"}
+            </p>
+            <Boton
+              variante="secundario"
+              to="/mapa"
+              icono={<MapPin size={14} />}
+            >
+              Ver en mapa
+            </Boton>
+          </Tarjeta>
+
+          <BannerInfo titulo="Información orientativa, no de emergencia">
+            La información es reportada por vecinos y clasificada con ayuda de una
+            inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a
+            Defensa Civil ni a los servicios de emergencia.
+          </BannerInfo>
+        </div>
+
+        <div className={estilos.lateral}>
+          <ReporteWorkspacePanel
+            reporte={reporte}
+            mostrarFicha={false}
+            onCambiarReporte={setReporte}
+            onCrearTarea={(reporteId, tarea) =>
+              setReporte((actual) =>
+                actual && actual.id === reporteId
+                  ? { ...actual, tareaId: tarea.id, tareaEstado: tarea.estado }
+                  : actual,
+              )
+            }
+          />
+
+          <Boton
+            variante="secundario"
+            anchoCompleto
+            icono={<ArrowLeft size={14} />}
+            onClick={() => navigate(-1)}
+          >
+            Volver
+          </Boton>
+        </div>
       </div>
-
-      <Tarjeta className={estilos.fichaRow}>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Clasificación actual</span>
-          {nivel ? (
-            <Clasificacion nivel={nivel} />
-          ) : (
-            <span className={estilos.fichaValor}>Sin clasificar</span>
-          )}
-        </div>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Estado</span>
-          <span className={estilos.fichaValor}>{reporte.estado}</span>
-        </div>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Seguimiento</span>
-          <span className={estilos.fichaValor}>
-            {reporte.tareaEstado === "Resuelto" ? "Resuelta" : reporte.tareaEstado === "EnCamino" ? "Cuadrilla en camino" : reporte.tareaEstado === "Libre" ? "Tarea asignada" : reporte.estado === "Clasificado" ? "Clasificada" : "Recibida"}
-          </span>
-        </div>
-        <div className={estilos.fichaItem}>
-          <span className={estilos.fichaLabel}>Fecha</span>
-          <span className={estilos.fichaValor}>
-            {formatearFecha(reporte.createdAt)}
-          </span>
-        </div>
-      </Tarjeta>
-
-      <Tarjeta className={estilos.ubicacion}>
-        <span className={estilos.fichaLabel}>Ubicación</span>
-        <p className={estilos.valor}>
-          {ubicacionReporte(reporte)}
-        </p>
-        <span className={estilos.fichaLabel}>Comentario del vecino</span>
-        <p className={estilos.comentario}>
-          {reporte.descripcion || "Sin comentario"}
-        </p>
-        {reporte.fotoUrl ? (
-          <FotoReporte src={reporte.fotoUrl} alt="Foto del reporte" />
-        ) : (
-          <p className={estilos.sinFoto}>Sin foto disponible</p>
-        )}
-      </Tarjeta>
-
-      <div className={estilos.acciones}>
-        <Boton
-          variante="secundario"
-          anchoCompleto
-          to="/mapa"
-          icono={<MapPin size={14} />}
-        >
-          Ver en mapa
-        </Boton>
-        <Boton
-          anchoCompleto
-          icono={<ArrowLeft size={14} />}
-          onClick={() => navigate(-1)}
-        >
-          Volver
-        </Boton>
-      </div>
-
-      <BannerInfo titulo="Información orientativa, no de emergencia">
-        La información es reportada por vecinos y clasificada por una inteligencia
-        artificial que puede equivocarse. TapePorãApp no reemplaza a Defensa
-        Civil ni a los servicios de emergencia.
-      </BannerInfo>
     </div>
   );
 }

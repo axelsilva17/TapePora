@@ -22,15 +22,11 @@
 }
 
 .simbolo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex: 0 0 36px;
   width: 36px;
-  height: 24px;
-  border-radius: var(--radio-item);
-  background-color: rgba(255, 255, 255, 0.13);
-  color: var(--color-texto-sobre-barra-activo);
+  height: 36px;
+  object-fit: contain;
 }
 
 .marca {
@@ -38,9 +34,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--tipografia-20);
-  font-weight: var(--peso-regular);
-  color: var(--color-texto-sobre-barra-activo);
 }
 
 /* ---------- Encabezado con el control de la navegación ---------- */
@@ -97,11 +90,6 @@
   color: var(--color-texto-sobre-barra);
 }
 
-.perfilDetalle {
-  font-size: var(--tipografia-13);
-  color: var(--color-texto-sobre-barra-activo);
-}
-
 /* ---------- Menú ---------- */
 
 .menu {
@@ -148,7 +136,7 @@
 .sesion {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-8);
+  gap: var(--espacio-12);
   margin-top: auto;
 }
 
@@ -157,32 +145,37 @@
   color: var(--color-texto-sobre-barra-activo);
 }
 
-.sesionDetalle {
-  font-size: var(--tipografia-12);
-  color: var(--color-texto-sobre-barra);
-}
-
 .cerrarSesion {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-4);
-  align-self: flex-start;
-  font-size: var(--tipografia-12);
-  color: var(--color-texto-sobre-barra);
+  justify-content: center;
+  gap: var(--espacio-8);
+  width: 100%;
+  padding: var(--espacio-10) var(--espacio-12);
+  border: 1px solid var(--color-texto-sobre-barra);
+  border-radius: var(--radio-item);
+  background-color: transparent;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  color: var(--color-texto-sobre-barra-activo);
   cursor: pointer;
-  transition: color var(--transicion-rapida);
+  transition:
+    background-color var(--transicion-rapida),
+    border-color var(--transicion-rapida),
+    color var(--transicion-rapida);
 }
 
-@media (hover: hover) {
-  .cerrarSesion:hover {
-    color: var(--color-texto-sobre-barra-activo);
-  }
+.cerrarSesion:hover,
+.cerrarSesion:focus-visible {
+  background-color: var(--color-superficie);
+  border-color: var(--color-superficie);
+  color: var(--color-barra-lateral);
+  outline: none;
 }
 
 .cerrarSesion:focus-visible {
   outline: 2px solid var(--color-texto-sobre-barra-activo);
   outline-offset: 2px;
-  border-radius: var(--espacio-4);
 }
 
 /* ---------- Franja superior en anchos menores ---------- */
@@ -219,8 +212,7 @@
     margin-top: 0;
   }
 
-  .sesionNombre,
-  .sesionDetalle {
+  .sesionNombre {
     display: none;
   }
 }

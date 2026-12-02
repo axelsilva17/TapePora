@@ -1,0 +1,199 @@
+/* Animaciones de la gota.
+   Regla: un elemento = un transform. Ninguna animación pisa a otra.
+     span (fuente)      -> flotar            (CopilotoOperativo.module.css)
+     svg raíz           -> entrada / temblor por estado
+     .gp-cuerpo         -> estiramiento del bostezo
+     .gp-ey             -> parpadeo + entrecerrado
+     .gp-ir (pensando)  -> escaneo de pupilas
+     .gp-mira           -> seguimiento del arrastre (propiedad translate, no transform)
+     .gp-sonrisa        -> se oculta al bostezar
+     .gp-boca-ab        -> boca abierta del bostezo
+   El bostezo y el parpadeo viven en el MISMO ciclo de 24 s para no desfasarse. */
+
+.gotaInline {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+}
+
+.gotaInline :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+}
+
+.gotaInline :global(.gp-cuerpo) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: translate(15px, 0);
+}
+
+.gotaInline :global(.gp-ey),
+.gotaInline :global(.gp-sonrisa),
+.gotaInline :global(.gp-boca-ab) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Seguimiento del arrastre: usa la propiedad `translate`, no `transform`,
+   así convive con el escaneo de `.gp-ir` sin pisarlo. */
+.gotaInline :global(.gp-mira) {
+  translate: calc(var(--mx, 0) * 1px) calc(var(--my, 0) * 1px);
+}
+
+/* Reojo: capa propia, un `transform` distinto del `translate` del arrastre. */
+.gotaInline :global(.gp-mirada) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Barrido de brillo: banda dentro del clipPath del cuerpo, oculta en reposo. */
+.gotaInline :global(.gp-brillo) {
+  transform: translateX(-20px);
+  opacity: 0;
+}
+
+/* Estado pensando: ondas en la base y pupilas que escanean. */
+.gotaInline :global(.gota-estado-pensando .gp-o) {
+  fill: none;
+  stroke: #0f5a43;
+  stroke-width: 2;
+  stroke-opacity: 0.35;
+}
+
+.gotaInline :global(.gota-estado-pensando .gp-o2) {
+  animation-delay: 0.25s;
+}
+
+.gotaInline :global(.gota-estado-pensando .gp-o3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes gpBrota {
+  0% { transform: translateY(6px) scale(0.96); }
+  55% { transform: translateY(-4px) scale(1.03); }
+  100% { transform: none; }
+}
+
+@keyframes gpTemblor {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-2px); }
+  40% { transform: translateX(2px); }
+  60% { transform: translateX(-1.5px); }
+  80% { transform: translateX(1.5px); }
+}
+
+@keyframes gpCuerpo {
+  0%, 87%, 96%, 100% { transform: translate(15px, 0) scaleY(1); }
+  91%, 93% { transform: translate(15px, 0) scaleY(1.04); }
+}
+
+@keyframes gpOjos {
+  0%, 1.6%, 2.4%, 26.6%, 27.4%, 51.6%, 52.4%, 76.6%, 77.4%, 87%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  2%, 27%, 52%, 77% { transform: scaleY(0.08); }
+  90%, 93% { transform: scaleY(0.2); }
+}
+
+@keyframes gpSonrisa {
+  0%, 87%, 96%, 100% { opacity: 1; }
+  89%, 94% { opacity: 0; }
+}
+
+@keyframes gpBoca {
+  0%, 87%, 96%, 100% { opacity: 0; transform: scale(0.3); }
+  90%, 93% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gpOnda {
+  0%, 100% { stroke-opacity: 0.12; }
+  40% { stroke-opacity: 0.7; }
+}
+
+@keyframes gpEscaneo {
+  0%, 100% { transform: translate(-2.2px, -2.6px); }
+  50% { transform: translate(2.2px, -2.6px); }
+}
+
+/* Barrido especular: cruce rápido cada 9 s. */
+@keyframes gpBrillo {
+  0%, 76% { transform: translateX(-20px); opacity: 0; }
+  79% { transform: translateX(-20px); opacity: 1; }
+  89% { transform: translateX(160px); opacity: 1; }
+  91%, 100% { transform: translateX(160px); opacity: 0; }
+}
+
+/* Reojo: mira al costado que sortea JS (--reojo-x), sostiene y vuelve. */
+@keyframes gpReojo {
+  0%, 100% { transform: translateX(0); }
+  22%, 62% { transform: translateX(var(--reojo-x, 2.4px)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gotaInline :global(svg.gp-estado-reposo),
+  .gotaInline :global(svg.gp-estado-pensando),
+  .gotaInline :global(svg.gp-estado-sugerencias) {
+    animation: gpBrota 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  .gotaInline :global(svg.gp-estado-error) {
+    animation: gpTemblor 0.45s ease-in-out 2;
+  }
+
+  .gotaInline :global(.gp-cuerpo) {
+    animation: gpCuerpo 24s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gp-ey) {
+    animation: gpOjos 24s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gp-sonrisa) {
+    animation: gpSonrisa 24s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gp-boca-ab) {
+    animation: gpBoca 24s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gota-estado-pensando .gp-o) {
+    animation: gpOnda 1.5s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gota-estado-pensando .gp-ir) {
+    animation: gpEscaneo 3s ease-in-out infinite;
+  }
+
+  .gotaInline :global(.gp-brillo) {
+    animation: gpBrillo 9s ease-in-out infinite;
+  }
+
+  /* El reojo se dispara desde JS agregando .copiloto-reojo al contenedor.
+     Nunca en `pensando`: ahí las pupilas ya escanean y se leería como un tic. */
+  :global(.copiloto-reojo) :global(.gota-estado-reposo .gp-mirada),
+  :global(.copiloto-reojo) :global(.gota-estado-sugerencias .gp-mirada),
+  :global(.copiloto-reojo) :global(.gota-estado-error .gp-mirada) {
+    animation: gpReojo 1.3s ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gotaInline :global(svg),
+  .gotaInline :global(.gp-cuerpo),
+  .gotaInline :global(.gp-ey),
+  .gotaInline :global(.gp-sonrisa),
+  .gotaInline :global(.gp-boca-ab),
+  .gotaInline :global(.gp-o),
+  .gotaInline :global(.gp-ir),
+  .gotaInline :global(.gp-brillo) {
+    animation: none;
+  }
+
+  .gotaInline :global(.gp-mira) {
+    translate: none;
+  }
+}

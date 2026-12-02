@@ -1,7 +1,8 @@
-import { ArrowUpRight, ChevronsLeft, Menu, Waves } from "lucide-react";
+import { ArrowUpRight, ChevronsLeft, Menu } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
+import logo from "../../recursos/imagenes/tapepora-logo.svg";
 import estilos from "./BarraLateralCuadrilla.module.css";
 
 const enlaces = [
@@ -53,9 +54,13 @@ export function BarraLateralCuadrilla({
     <aside id="navegacion-cuadrilla" className={clases}>
       <div className={estilos.encabezado}>
         <div className={estilos.identidad}>
-          <span className={estilos.simbolo} aria-hidden="true">
-            <Waves size={24} strokeWidth={2} />
-          </span>
+          <img
+            className={estilos.simbolo}
+            src={logo}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+          />
           <span className={estilos.marca}>TapePorãApp</span>
         </div>
 
@@ -78,9 +83,6 @@ export function BarraLateralCuadrilla({
 
       <div className={estilos.perfil}>
         <p className={estilos.perfilRol}>CUADRILLA</p>
-        <p className={estilos.perfilDetalle}>
-          {usuario?.detalle ?? "Sin datos de cuadrilla"}
-        </p>
       </div>
 
       <nav className={estilos.menu} aria-label="Secciones de la cuadrilla">
@@ -106,16 +108,13 @@ export function BarraLateralCuadrilla({
         <p className={estilos.sesionNombre}>
           {usuario?.nombre ?? "Sin sesión iniciada"}
         </p>
-        <p className={estilos.sesionDetalle}>
-          {usuario?.detalle ?? "Sin datos de sesión"}
-        </p>
         <button
           type="button"
           className={estilos.cerrarSesion}
           onClick={salir}
         >
           Cerrar sesión
-          <ArrowUpRight size={12} aria-hidden="true" />
+          <ArrowUpRight size={14} aria-hidden="true" />
         </button>
       </div>
     </aside>
