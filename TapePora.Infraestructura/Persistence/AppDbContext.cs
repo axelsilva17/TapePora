@@ -34,4 +34,13 @@ public class AppDbContext : DbContext
 
         modelo.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+
+    // reglas que valen para TODAS las entidades a la vez (así no lo repito en cada Configuracion...cs)
+    protected override void ConfigureConventions(ModelConfigurationBuilder configuracion)
+    {
+        // todas las fechas (con o sin "?") pasan por el convertidor: se leen marcadas como UTC,
+        // así la API las manda con "Z" y el navegador muestra la hora argentina correcta
+        configuracion.Properties<DateTime>().HaveConversion<ConvertidorFechaUtc>();
+        configuracion.Properties<DateTime?>().HaveConversion<ConvertidorFechaUtc>();
+    }
 }

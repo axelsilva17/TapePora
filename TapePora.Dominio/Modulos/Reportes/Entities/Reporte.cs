@@ -19,6 +19,9 @@ public class Reporte : BaseEntity
 
     // el autor del reporte; NULL cuando no hay usuario autenticado asociado
     public Guid? IdUsuarios { get; set; }
+
+    // zona oficial asociada, cuando el COE confirma el corte; NULL = todavía sin zona
+    public Guid? ZonaCortadaId { get; set; }
     
     // el nivel del semáforo que le pone la IA (o el operador si lo corrige).
     // Arranca en SinClasificar porque al crear el reporte todavía nadie lo clasificó

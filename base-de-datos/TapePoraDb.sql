@@ -148,6 +148,7 @@ CREATE TABLE [dbo].[Reportes]
     [UltimoIntentoEn]   DATETIME2(3)     NULL,       -- freno del reintento
 
     [id_usuarios]       UNIQUEIDENTIFIER NULL,       -- autor; NULL = simulador
+    [id_zonas_cortadas] UNIQUEIDENTIFIER NULL,       -- zona oficial asociada, si ya se confirmó
     [CreatedAt]         DATETIME2(3)     NOT NULL CONSTRAINT [DF_Reportes_CreatedAt] DEFAULT (SYSUTCDATETIME()),
 
     CONSTRAINT [PK_Reportes] PRIMARY KEY CLUSTERED ([id_reportes]),
@@ -175,6 +176,7 @@ CREATE INDEX [IX_Reportes_Nivel]              ON [dbo].[Reportes] ([Nivel]);
 CREATE INDEX [IX_Reportes_CreatedAt]          ON [dbo].[Reportes] ([CreatedAt] DESC);
 CREATE INDEX [IX_Reportes_id_usuarios]        ON [dbo].[Reportes] ([id_usuarios]);
 CREATE INDEX [IX_Reportes_id_proveedores_ia]  ON [dbo].[Reportes] ([id_proveedores_ia]);
+CREATE INDEX [IX_Reportes_id_zonas_cortadas]  ON [dbo].[Reportes] ([id_zonas_cortadas]);
 GO
 
 /* ============================================================================
@@ -218,6 +220,15 @@ CREATE INDEX [IX_ZonasCortadas_Estado]                     ON [dbo].[ZonasCortad
 CREATE INDEX [IX_ZonasCortadas_CreatedAt]                  ON [dbo].[ZonasCortadas] ([CreatedAt] DESC);
 CREATE INDEX [IX_ZonasCortadas_id_usuarios]                ON [dbo].[ZonasCortadas] ([id_usuarios]);
 CREATE INDEX [IX_ZonasCortadas_id_usuarios_levantado_por]  ON [dbo].[ZonasCortadas] ([id_usuarios_levantado_por]);
+GO
+
+/* La FK de Reportes -> ZonasCortadas se agrega después de crear ZonasCortadas:
+   Reportes se crea antes en el script y SQL Server exige que la tabla
+   referenciada ya exista al declarar la restricción. */
+ALTER TABLE [dbo].[Reportes]
+    ADD CONSTRAINT [FK_Reportes_ZonasCortadas]
+    FOREIGN KEY ([id_zonas_cortadas]) REFERENCES [dbo].[ZonasCortadas] ([id_zonas_cortadas])
+    ON DELETE NO ACTION;
 GO
 
 /* ============================================================================

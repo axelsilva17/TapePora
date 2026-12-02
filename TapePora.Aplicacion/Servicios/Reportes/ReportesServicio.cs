@@ -136,6 +136,7 @@ public class ReportesServicio : IReportesServicio
             CreatedAt = reporte.CreatedAt,
             TareaId = tarea?.Id,
             TareaEstado = tarea?.Estado,
+            ZonaCortadaId = reporte.ZonaCortadaId,
         };
     }
 }

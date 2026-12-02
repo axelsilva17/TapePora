@@ -1,5 +1,6 @@
 ﻿using TapePora.Aplicacion.Interfaces;
 using TapePora.Dominio.Modulos.ZonasCortadas.Entities;
+using TapePora.Dominio.Modulos.ZonasCortadas.Enums;
 
 namespace TapePora.Infraestructura.Repositorio.ZonasCortadas;
 
@@ -13,6 +14,10 @@ public class RepositorioZonasCortadasEnMemoria : IRepositorioZonasCortadas
 
     public Task<IReadOnlyList<ZonaCortada>> ObtenerTodosAsync(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<ZonaCortada>>(_zonas);
+
+    public Task<IReadOnlyList<ZonaCortada>> ObtenerVigentesAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<ZonaCortada>>(
+            _zonas.Where(zona => zona.Estado == EstadoZonaCortada.Vigente).ToList());
 
     public Task AgregarAsync(ZonaCortada entidad, CancellationToken ct = default)
     {

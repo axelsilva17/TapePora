@@ -19,6 +19,9 @@ public class TareaDto
 
     public string? CuadrillaNombre { get; set; }
 
+    // Zona oficial asociada, si el COE ya confirmó el corte.
+    public Guid? ZonaCortadaId { get; set; }
+
     public string Estado { get; set; } = string.Empty;
 
     // quién asignó la tarea, no el integrante que la trabaja
