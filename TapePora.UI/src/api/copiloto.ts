@@ -19,3 +19,42 @@ export interface GrupoDuplicados {
 export function obtenerDuplicados(): Promise<GrupoDuplicados[]> {
   return obtener<GrupoDuplicados[]>("/copiloto/duplicados");
 }
+
+export interface ZonaCortadaSugerida {
+  descripcion: string;
+  direccion: string | null;
+  lat: number;
+  lng: number;
+  reporteIds: string[];
+  mensaje: string;
+}
+
+export interface BorradorTarea {
+  titulo: string;
+  instrucciones: string;
+  prioridad: string;
+  mensaje: string;
+}
+
+export interface ResumenSituacion {
+  total: number;
+  criticos: number;
+  ultimaHora: number;
+  texto: string;
+  desde: string;
+  hasta: string;
+}
+
+export function obtenerSugerenciasZonaCortada(): Promise<ZonaCortadaSugerida[]> {
+  return obtener<ZonaCortadaSugerida[]>("/copiloto/sugerir-zona-cortada");
+}
+
+export function obtenerBorradorTarea(reporteId: string): Promise<BorradorTarea> {
+  return obtener<BorradorTarea>(`/copiloto/borrador-tarea/${reporteId}`);
+}
+
+export function obtenerResumenSituacion(minutos = 60, zona?: string): Promise<ResumenSituacion> {
+  const params = new URLSearchParams({ minutos: String(minutos) });
+  if (zona) params.set("zona", zona);
+  return obtener<ResumenSituacion>(`/copiloto/resumen?${params.toString()}`);
+}

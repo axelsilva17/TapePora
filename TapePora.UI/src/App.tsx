@@ -15,7 +15,6 @@ import { MapaInvitado } from "./paginas/MapaInvitado";
 import { DetalleReporte } from "./paginas/DetalleReporte";
 import { MisReportes } from "./paginas/MisReportes";
 import { Reportes } from "./paginas/Reportes";
-import { RevisarReporte } from "./paginas/RevisarReporte";
 import { NuevoReporte } from "./paginas/NuevoReporte";
 import { Tareas } from "./paginas/Tareas";
 import { Usuarios } from "./paginas/Usuarios";
@@ -60,10 +59,6 @@ export function App() {
               {/* centro de operaciones del COE: ahora muestra el mapa en vez de "En construcción" */}
               <Route path="/" element={<Mapa />} />
               <Route path="/reportes" element={<Reportes />} />
-              <Route
-                path="/reportes/:id/revisar"
-                element={<RevisarReporte />}
-              />
               <Route path="/zonas-cortadas" element={<ZonasCortadas />} />
               <Route path="/tareas" element={<Tareas />} />
               <Route path="/tareas/nueva" element={<CrearTarea />} />

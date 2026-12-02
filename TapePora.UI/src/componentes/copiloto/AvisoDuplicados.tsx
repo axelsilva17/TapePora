@@ -38,7 +38,7 @@ export function AvisoDuplicados() {
     // <aside> = un bloque "al costado" del contenido principal (un aviso, una nota)
     <aside className={estilos.aviso}>
       <p className={estilos.titulo}>
-        ✨ Copiloto: posibles reportes duplicados
+        ✨ Tiky: posibles reportes duplicados
       </p>
 
       <ul className={estilos.lista}>

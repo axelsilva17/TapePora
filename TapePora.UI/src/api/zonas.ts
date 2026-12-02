@@ -1,5 +1,7 @@
 import { enviar, enviarConMetodo, obtener } from "./cliente";
 
+// `enviar` es POST; para POST custom reusamos `enviar` con ruta.
+
 export interface ZonaCortada {
   id: string;
   descripcion: string;
@@ -33,6 +35,11 @@ export interface CrearZonaCortada {
   tareaId?: string | null;
 }
 
+export interface VincularZonaCortada {
+  reporteId?: string | null;
+  tareaId?: string | null;
+}
+
 export function obtenerZonas(): Promise<ZonaCortada[]> {
   return obtener<ZonaCortada[]>("/zonas");
 }
@@ -47,4 +54,8 @@ export function crearZonaCortada(datos: CrearZonaCortada): Promise<ZonaCortada> 
 
 export function levantarZonaCortada(id: string): Promise<ZonaCortada> {
   return enviarConMetodo<ZonaCortada>(`/zonas/${id}/levantar`, {}, "PATCH");
+}
+
+export function vincularZonaCortada(id: string, datos: VincularZonaCortada): Promise<ZonaCortada> {
+  return enviar<ZonaCortada>(`/zonas/${id}/vincular`, datos);
 }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
-  datosTareaDesdeReporte,
   numeroReporte,
   obtenerReportes,
   ubicacionReporte,
@@ -19,7 +18,10 @@ import {
 } from "../componentes/ui";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import { AvisoDuplicados } from "../componentes/copiloto/AvisoDuplicados";
+import { ReporteWorkspacePanel } from "../componentes/reportes/ReporteWorkspacePanel";
+// Copiloto global vive en AppShell (solo COE).
 import estilos from "./Reportes.module.css";
+import modalEstilos from "./ReporteModal.module.css";
 
 // El backend devuelve el enum en PascalCase; la UI muestra las etiquetas en español.
 const mapaNivel: Record<string, string> = {
@@ -150,6 +152,7 @@ export function Reportes() {
   const [orden, setOrden] = useState<OrdenReportes>("nuevos");
   const [ahora, setAhora] = useState(() => Date.now());
   const [idSeleccionado, setIdSeleccionado] = useState<string | null>(null);
+  const [modalAbierto, setModalAbierto] = useState(false);
   const [cantidadVecinos, setCantidadVecinos] = useState<number | null>(null);
   const cargando = useCargaSimulada();
 
@@ -190,6 +193,16 @@ export function Reportes() {
     const intervalo = window.setInterval(() => setAhora(Date.now()), 60000);
     return () => window.clearInterval(intervalo);
   }, []);
+
+  // Esc cierra el modal.
+  useEffect(() => {
+    if (!modalAbierto) return;
+    function onEscape(evento: KeyboardEvent) {
+      if (evento.key === "Escape") setModalAbierto(false);
+    }
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [modalAbierto]);
 
   const reportesVisibles = useMemo(() => {
     const filtrados = reportes.filter((reporte) => {
@@ -335,9 +348,6 @@ export function Reportes() {
                   <th scope="col" className={estilos.colTarea}>
                     Tarea
                   </th>
-                  <th scope="col" className={estilos.colAcciones}>
-                    Acciones
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -360,12 +370,17 @@ export function Reportes() {
                       }
                       tabIndex={0}
                       aria-current={seleccionado ? "true" : undefined}
-                      onClick={() => setIdSeleccionado(reporte.id)}
+                      aria-expanded={seleccionado ? modalAbierto : undefined}
+                      onClick={() => {
+                        setIdSeleccionado(reporte.id);
+                        setModalAbierto(true);
+                      }}
                       onKeyDown={(evento) => {
                         if (evento.target !== evento.currentTarget) return;
                         if (evento.key === "Enter" || evento.key === " ") {
                           evento.preventDefault();
                           setIdSeleccionado(reporte.id);
+                          setModalAbierto(true);
                         }
                       }}
                     >
@@ -441,48 +456,12 @@ export function Reportes() {
                           </span>
                         )}
                       </td>
-                      <td
-                        className={estilos.accionesFila}
-                        data-label="Acciones"
-                      >
-                        <Link
-                          className={estilos.accion}
-                          to={`/reportes/${reporte.id}`}
-                          aria-label={`Ver detalle del reporte ${reporte.id}`}
-                        >
-                          Ver
-                        </Link>
-                        <Link
-                          className={`${estilos.accion} ${estilos.accionCorregir}`}
-                          to={`/reportes/${reporte.id}/revisar`}
-                          aria-label={`Corregir clasificación del reporte ${reporte.id}`}
-                        >
-                          Corregir
-                        </Link>
-                        {reporte.tareaId ? (
-                          <Link
-                            className={estilos.accion}
-                            to={`/tareas/${reporte.tareaId}`}
-                          >
-                            Ver tarea
-                          </Link>
-                        ) : (
-                          <Link
-                            className={estilos.accion}
-                            to="/tareas/nueva"
-                            state={datosTareaDesdeReporte(reporte)}
-                            aria-label={`Crear tarea a partir del reporte ${reporte.id}`}
-                          >
-                            Crear tarea
-                          </Link>
-                        )}
-                      </td>
                     </tr>
                   );
                 })}
                 {reportesVisibles.length === 0 ? (
                   <tr className={estilos.filaVacia}>
-                    <td colSpan={7} data-label="">
+                    <td colSpan={6} data-label="">
                       No hay reportes que coincidan con los filtros elegidos.
                     </td>
                   </tr>
@@ -531,26 +510,58 @@ export function Reportes() {
             </strong>
           </p>
 
-          <Boton
-            anchoCompleto
-            onClick={() => {
-              if (reporteSeleccionado?.tareaId) {
-                navigate(`/tareas/${reporteSeleccionado.tareaId}`);
-                return;
-              }
-              navigate("/tareas/nueva", {
-                state: reporteSeleccionado
-                  ? datosTareaDesdeReporte(reporteSeleccionado)
-                  : null,
-              });
-            }}
-          >
-            {reporteSeleccionado?.tareaId
-              ? "Ver tarea del reporte"
-              : "Crear tarea para el reporte seleccionado"}
-          </Boton>
         </Tarjeta>
       </div>
+
+      {modalAbierto && reporteSeleccionado ? (
+        <div
+          className={modalEstilos.backdrop}
+          role="presentation"
+          onClick={() => setModalAbierto(false)}
+        >
+          <div
+            className={modalEstilos.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Opciones del reporte"
+            onClick={(evento) => evento.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={modalEstilos.close}
+              aria-label="Cerrar"
+              onClick={() => setModalAbierto(false)}
+            >
+              ✕
+            </button>
+
+            <ReporteWorkspacePanel
+              reporte={reporteSeleccionado}
+              onCambiarReporte={(actualizado) =>
+                setReportes((actual) => actual.map((r) => (r.id === actualizado.id ? actualizado : r)))
+              }
+              onCrearTarea={(reporteId, tarea) =>
+                setReportes((actual) =>
+                  actual.map((r) =>
+                    r.id === reporteId
+                      ? { ...r, tareaId: tarea.id, tareaEstado: tarea.estado }
+                      : r,
+                  ),
+                )
+              }
+            />
+
+            <div className={modalEstilos.pie}>
+              <Link
+                className={modalEstilos.full}
+                to={`/reportes/${reporteSeleccionado.id}`}
+              >
+                Ver detalle completo
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

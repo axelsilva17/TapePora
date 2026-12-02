@@ -22,9 +22,10 @@ public static class InyeccionDependencias
 
     public static IServiceCollection AgregarInfraestructura(this IServiceCollection servicios, IConfiguration configuracion)
     {
+        servicios.AddHttpClient("OpenRouter");
         servicios.AgregarPersistencia(configuracion);
         servicios.AgregarRepositoriosEnMemoria();
-        servicios.AgregarProveedoresVision();
+        servicios.AddSingleton<IOpenRouterServicio, OpenRouterServicio>();
 
         return servicios;
     }
@@ -61,17 +62,4 @@ public static class InyeccionDependencias
         return servicios;
     }
 
-    /// <summary>Registra los proveedores de visión y la cadena ordenada. Pendiente de implementación.</summary>
-    private static IServiceCollection AgregarProveedoresVision(this IServiceCollection servicios)
-    {
-        servicios.AddSingleton<IVisionServicio, GeminiVisionService>();
-        servicios.AddSingleton<IVisionServicio, GroqVisionService>();
-        servicios.AddSingleton<IVisionServicio, MistralVisionService>();
-
-        // La cadena se arma por factory: el contenedor nativo no resuelve IReadOnlyList<T>.
-        servicios.AddSingleton<IVisionServicioCadena>(proveedor =>
-            new CadenaVisionService(proveedor.GetServices<IVisionServicio>().ToList()));
-
-        return servicios;
-    }
 }

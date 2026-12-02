@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using TapePora.API.Servicios;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto;
+using TapePora.Aplicacion.Servicios.Mapa;
 using TapePora.Aplicacion.Servicios.Reportes;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas;
 using TapePora.Aplicacion.Servicios.Usuarios;
@@ -28,6 +29,9 @@ public static class ExtensionesServicios
         servicios.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
                 // el copiloto del COE: cuando alguien pida ICopilotoServicio, le doy un CopilotoServicio
         servicios.AddScoped<ICopilotoServicio, CopilotoServicio>();
+
+        // mapa público: arma los puntos de estado de calle para el invitado
+        servicios.AddScoped<IMapaServicio, MapaServicio>();
 
         return servicios;
     }

@@ -6,10 +6,20 @@
   gap: var(--espacio-16);
 }
 
-.encabezado {
+/* Detalle a la izquierda, operaciones del COE a la derecha. */
+.grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  gap: var(--espacio-16);
+  align-items: start;
+}
+
+.principal,
+.lateral {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-12);
+  gap: var(--espacio-16);
+  min-width: 0;
 }
 
 /* ---------- Fichas ---------- */
@@ -50,7 +60,13 @@
   color: var(--color-texto-principal);
 }
 
-/* ---------- Ubicación y comentario ---------- */
+/* ---------- Foto, ubicación y comentario ---------- */
+
+.media {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
 
 .ubicacion {
   display: flex;
@@ -86,23 +102,19 @@
   color: var(--color-texto-secundario);
 }
 
-/* ---------- Acciones ---------- */
-
-.acciones {
-  display: flex;
-  gap: var(--espacio-10);
-  flex-wrap: wrap;
-}
-
 /* ---------- Responsive ---------- */
+
+/* Debajo de 900px el panel de operaciones deja de ser columna fija:
+   sin esto se comería el ancho de la foto. */
+@media (max-width: 900px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 @media (max-width: 520px) {
   .fichaRow {
     flex-direction: column;
     gap: var(--espacio-12);
-  }
-
-  .acciones {
-    flex-direction: column;
   }
 }
