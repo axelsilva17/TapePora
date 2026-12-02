@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TapePora.Aplicacion.Interfaces;
 
@@ -19,15 +20,19 @@ public class OpenRouterServicio : IOpenRouterServicio
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuracion;
     private readonly ILogger<OpenRouterServicio> _logger;
+    // el "entorno" del servidor: lo uso para saber dónde está la carpeta del proyecto (y adentro, wwwroot/fotos)
+    private readonly IHostEnvironment _entorno;
 
     public OpenRouterServicio(
         IHttpClientFactory httpClientFactory,
         IConfiguration configuracion,
-        ILogger<OpenRouterServicio> logger)
+        ILogger<OpenRouterServicio> logger,
+        IHostEnvironment entorno)
     {
         _httpClientFactory = httpClientFactory;
         _configuracion = configuracion;
         _logger = logger;
+        _entorno = entorno;
     }
 
     public async Task<string?> GenerarAsync(
@@ -45,6 +50,11 @@ public class OpenRouterServicio : IOpenRouterServicio
             return null;
         }
 
+        // la foto llega como "/fotos/abc.jpg", una dirección de MI compu (localhost) que OpenRouter
+        // no puede abrir porque está en internet. La convierto UNA vez (antes de probar los modelos)
+        // en la imagen misma, escrita como texto base64, así la IA la recibe dentro del pedido
+        imagenUrl = await PrepararImagenParaIaAsync(imagenUrl, ct);
+
         var modelos = ObtenerModelos(modelo);
         foreach (var actual in modelos)
         {
@@ -54,9 +64,13 @@ public class OpenRouterServicio : IOpenRouterServicio
                 if (!string.IsNullOrWhiteSpace(texto))
                     return texto;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // si el modelo falla o TARDA DEMASIADO, pruebo el siguiente.
+            // Antes, cuando un modelo se pasaba del tiempo límite, saltaba una TaskCanceledException
+            // que no se atrapaba y la API respondía 500 (sin probar los otros modelos).
+            // Solo dejo pasar la cancelación si la canceló el que pidió (ct), por ejemplo si cerró la página
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "Modelo OpenRouter {Modelo} falló; probando el siguiente.", actual);
+                _logger.LogWarning(ex, "Modelo OpenRouter {Modelo} falló o tardó demasiado; probando el siguiente.", actual);
             }
         }
 
@@ -113,6 +127,49 @@ public class OpenRouterServicio : IOpenRouterServicio
         }
 
         return ExtraerTexto(body);
+    }
+
+    // Convierte la foto del reporte en algo que la IA pueda ver.
+    // - Si ya es una dirección de internet (http/https) o ya es base64 (data:), la dejo igual.
+    // - Si es una foto nuestra ("/fotos/abc.jpg"), leo el archivo de wwwroot/fotos y lo devuelvo como
+    //   "data:image/jpeg;base64,...." (la imagen entera escrita como texto, así viaja dentro del JSON).
+    // - Si no encuentro el archivo, devuelvo null: la IA arma el borrador solo con la descripción.
+    private async Task<string?> PrepararImagenParaIaAsync(string? imagenUrl, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(imagenUrl))
+            return null;
+
+        if (imagenUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || imagenUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || imagenUrl.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return imagenUrl;
+
+        // solo acepto fotos de nuestra carpeta /fotos/ (no cualquier ruta de la compu)
+        if (!imagenUrl.StartsWith("/fotos/", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        // me quedo solo con el nombre del archivo: si alguien mandara "/fotos/../appsettings.json",
+        // GetFileName devuelve "appsettings.json" y lo busco DENTRO de fotos (así no puede salir de la carpeta)
+        var nombreArchivo = Path.GetFileName(imagenUrl);
+        var ruta = Path.Combine(_entorno.ContentRootPath, "wwwroot", "fotos", nombreArchivo);
+
+        if (!File.Exists(ruta))
+        {
+            _logger.LogWarning("No encontré la foto {Ruta}; el borrador se arma sin imagen.", ruta);
+            return null;
+        }
+
+        // el tipo de imagen según la extensión (la IA necesita saber si es jpg, png o webp)
+        var tipo = Path.GetExtension(ruta).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg", // .jpg y .jpeg
+        };
+
+        // leo los bytes de la foto y los paso a texto base64
+        var bytes = await File.ReadAllBytesAsync(ruta, ct);
+        return $"data:{tipo};base64,{Convert.ToBase64String(bytes)}";
     }
 
     private static JsonNode CrearContenido(string usuario, string? imagenUrl)
