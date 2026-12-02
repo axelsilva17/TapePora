@@ -119,7 +119,7 @@ export function obtenerContextoPorRuta(pathname: string): string {
     return "Datos del servidor";
   }
 
-  if (pathname.startsWith("/reportes/") && pathname.endsWith("/revisar")) {
+  if (pathname.startsWith("/reportes/") && pathname !== "/reportes") {
     return "Datos del servidor";
   }
 

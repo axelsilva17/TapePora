@@ -1,12 +1,16 @@
 import { Outlet } from "react-router-dom";
 
+import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { useNavegacionVisible } from "../../hooks/useNavegacionVisible";
+import { CopilotoOperativo } from "../copiloto/CopilotoOperativo";
 import { BarraLateral } from "./BarraLateral";
 import { Cabecera } from "./Cabecera";
 import estilos from "./AppShell.module.css";
 
 export function AppShell() {
   const [navegacionVisible, setNavegacionVisible] = useNavegacionVisible();
+  const { usuario } = useAutenticacion();
+  const esCoe = usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
 
   return (
     <div className={estilos.contenedor}>
@@ -22,6 +26,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      {esCoe ? <CopilotoOperativo /> : null}
     </div>
   );
 }

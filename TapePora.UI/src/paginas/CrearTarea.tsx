@@ -6,6 +6,7 @@ import {
   type DatosTareaDesdeReporte,
 } from "../api/reportes";
 import { obtenerCuadrillas, type CuadrillaDto } from "../api/cuadrillas";
+import { obtenerBorradorTarea } from "../api/copiloto";
 import { crearTarea } from "../api/tareas";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
@@ -61,6 +62,8 @@ export function CrearTarea() {
   const [intentoCuadrillas, setIntentoCuadrillas] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+  const [sugiriendoBorrador, setSugiriendoBorrador] = useState(false);
+  const [mensajeBorrador, setMensajeBorrador] = useState<string | null>(null);
 
   useEffect(() => {
     if (!tieneReporte) return;
@@ -87,6 +90,23 @@ export function CrearTarea() {
       activo = false;
     };
   }, [tieneReporte, intentoCuadrillas]);
+
+  async function sugerirBorrador() {
+    if (!datosReporte || sugiriendoBorrador) return;
+    setSugiriendoBorrador(true);
+    setMensajeBorrador(null);
+
+    try {
+      const borrador = await obtenerBorradorTarea(datosReporte.reporteId);
+      setDescripcion(borrador.titulo);
+      setInstrucciones(borrador.instrucciones);
+      setMensajeBorrador(`Borrador sugerido (${borrador.prioridad}). Revisalo antes de asignar.`);
+    } catch {
+      setMensajeBorrador("Tiky no está disponible.");
+    } finally {
+      setSugiriendoBorrador(false);
+    }
+  }
 
   async function confirmar() {
     if (!datosReporte || guardando) return;
@@ -206,7 +226,7 @@ export function CrearTarea() {
 
           <Boton
             variante="secundario"
-            to={`/reportes/${datosReporte.reporteId}/revisar`}
+            to={`/reportes/${datosReporte.reporteId}`}
             anchoCompleto
           >
             Consultar reporte completo
@@ -219,6 +239,11 @@ export function CrearTarea() {
           </div>
 
           <div className={estilos.campos}>
+            <Boton variante="secundario" disabled={sugiriendoBorrador} onClick={sugerirBorrador}>
+              {sugiriendoBorrador ? "Sugiriendo…" : "Sugerir borrador"}
+            </Boton>
+            {mensajeBorrador ? <p className={estilos.nota} role="status">{mensajeBorrador}</p> : null}
+
             <Campo etiqueta="Descripción" htmlFor="tarea-descripcion">
               <Entrada
                 id="tarea-descripcion"

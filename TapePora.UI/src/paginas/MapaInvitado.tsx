@@ -23,8 +23,9 @@ export function MapaInvitado() {
       </header>
 
       <div className={estilos.contenedorMapa}>
-        {/* Antes acá había una imagen fija del diseño. Ahora muestro el mapa real */}
-        <Mapa />
+        {/* El mismo mapa del COE, en modo público: zonas cortadas y semáforo,
+            sin la ficha del reporte */}
+        <Mapa publico />
       </div>
     </div>
   );

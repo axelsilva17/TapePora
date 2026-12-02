@@ -12,6 +12,7 @@ type Props = {
   onClick?: MouseEventHandler<HTMLElement>;
   disabled?: boolean;
   className?: string;
+  ariaPressed?: boolean;
   children: ReactNode;
 };
 
@@ -24,6 +25,7 @@ export function Boton({
   onClick,
   disabled = false,
   className,
+  ariaPressed,
   children,
 }: Props) {
   const clases = [
@@ -60,6 +62,7 @@ export function Boton({
       className={clases}
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={ariaPressed}
     >
       {contenido}
     </button>
