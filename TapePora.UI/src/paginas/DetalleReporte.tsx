@@ -82,7 +82,8 @@ export function DetalleReporte() {
         <Tarjeta className={estilos.vacio}>
           <p className={estilos.vacioTitulo}>No hay reporte disponible</p>
           <p className={estilos.vacioTexto}>
-            No hay un reporte guardado con ese identificador o no se pudo cargar.
+            No hay un reporte guardado con ese identificador o no se pudo
+            cargar.
           </p>
           <Boton variante="secundario" to="/reportes">
             Volver a reportes
@@ -119,7 +120,9 @@ export function DetalleReporte() {
             </div>
             <div className={estilos.fichaItem}>
               <span className={estilos.fichaLabel}>Seguimiento</span>
-              <span className={estilos.fichaValor}>{seguimientoDe(reporte)}</span>
+              <span className={estilos.fichaValor}>
+                {seguimientoDe(reporte)}
+              </span>
             </div>
             <div className={estilos.fichaItem}>
               <span className={estilos.fichaLabel}>Recibido</span>
@@ -147,7 +150,9 @@ export function DetalleReporte() {
             </p>
             <Boton
               variante="secundario"
-              to="/mapa"
+              // llevo al mapa del COE ("/") diciéndole QUÉ reporte mostrar: /?reporte=<id>.
+              // Antes iba a "/mapa", que es el mapa del INVITADO (sin reportes)
+              to={`/?reporte=${reporte.id}`}
               icono={<MapPin size={14} />}
             >
               Ver en mapa
@@ -155,9 +160,9 @@ export function DetalleReporte() {
           </Tarjeta>
 
           <BannerInfo titulo="Información orientativa, no de emergencia">
-            La información es reportada por vecinos y clasificada con ayuda de una
-            inteligencia artificial que puede equivocarse. TapePorãApp no reemplaza a
-            Defensa Civil ni a los servicios de emergencia.
+            La información es reportada por vecinos y clasificada con ayuda de
+            una inteligencia artificial que puede equivocarse. TapePorãApp no
+            reemplaza a Defensa Civil ni a los servicios de emergencia.
           </BannerInfo>
         </div>
 
