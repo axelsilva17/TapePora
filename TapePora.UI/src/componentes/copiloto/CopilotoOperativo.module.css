@@ -159,7 +159,9 @@
   min-height: 180px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overscroll-behavior: contain;
   resize: none;
   border: 1px solid var(--color-borde);
@@ -265,11 +267,66 @@
   outline-offset: 2px;
 }
 
+/* Pestañas del panel: la barra queda fija y cada panel scrollea por su cuenta. */
+.pestanas {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 0 var(--espacio-8);
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+}
+
+.pestana {
+  min-height: 36px;
+  padding: 0 var(--espacio-12);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radio-pill) var(--radio-pill) 0 0;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .pestana:hover {
+    background: var(--color-primario-suave);
+    color: var(--color-primario);
+  }
+}
+
+.pestana:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
+.pestanaActiva {
+  border-bottom-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
 .contenido {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--espacio-12);
+  min-height: 0;
   padding: var(--espacio-12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* El atributo hidden tiene que ganarle al display: flex de arriba. */
+.contenido[hidden] {
+  display: none;
+}
+
+.contenido:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
 }
 
 .tarjeta {

@@ -1,12 +1,13 @@
 // Casi-duplicados: reportes que podrían ser el mismo hecho aunque no caigan
 // en la regla de 50 m / 2 h. La IA solo PROPONE pares; el operador decide.
-// Igual que el parte de turno: nada se pide al montar, todo es bajo demanda.
+// La pestaña "Parecidos" es el disparador: nada se pide al montar ni en cada
+// render, solo la primera vez que la pestaña se hace visible.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { obtenerParesSimilares, type ParSimilar } from "../../api/copiloto";
-import { Boton, Tarjeta } from "../ui";
+import panelEstilos from "./CopilotoOperativo.module.css";
 import estilos from "./ParesSimilares.module.css";
 
 const MENSAJE_ERROR =
@@ -16,12 +17,14 @@ function clavePar(par: ParSimilar): string {
   return `${par.reporteAId}|${par.reporteBId}`;
 }
 
-export function ParesSimilares() {
+export function ParesSimilares({ visible }: { visible: boolean }) {
   const [pares, setPares] = useState<ParSimilar[] | null>(null);
   const [descartados, setDescartados] = useState<string[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
   const solicitudRef = useRef(0);
+  // La pestaña es el disparador: pedimos una sola vez por montaje.
+  const yaPedidoRef = useRef(false);
 
   async function buscar() {
     if (cargando) return;
@@ -45,6 +48,15 @@ export function ParesSimilares() {
     }
   }
 
+  // Cambiar de pestaña no repite el pedido: el ref lo garantiza.
+  useEffect(() => {
+    if (!visible || yaPedidoRef.current) return;
+    yaPedidoRef.current = true;
+    void buscar();
+    // Solo reacciona a la visibilidad de la pestaña, no a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
   function descartar(par: ParSimilar) {
     setDescartados((actual) =>
       actual.includes(clavePar(par)) ? actual : [...actual, clavePar(par)],
@@ -55,46 +67,50 @@ export function ParesSimilares() {
     ? pares.filter((par) => !descartados.includes(clavePar(par)))
     : [];
 
-  const anuncio = cargando
-    ? "Buscando parecidos…"
-    : error
-      ? MENSAJE_ERROR
-      : pares === null
-        ? ""
-        : visibles.length === 0
-          ? "No encontramos parecidos."
-          : `${visibles.length} ${visibles.length === 1 ? "par" : "pares"} para revisar.`;
+  // La carga se anuncia desde el propio párrafo visible (role="status").
+  const anuncio = error
+    ? MENSAJE_ERROR
+    : pares === null
+      ? ""
+      : visibles.length === 0
+        ? "No encontramos parecidos."
+        : `${visibles.length} ${visibles.length === 1 ? "par" : "pares"} para revisar.`;
+
+  if (!visible) return null;
 
   return (
     <div className={estilos.contenedor}>
-      <div className={estilos.barra}>
-        <Boton variante="secundario" onClick={() => void buscar()} disabled={cargando}>
-          Buscar parecidos
-        </Boton>
-        <p className={estilos.ayuda}>La IA propone; vos decidís.</p>
-      </div>
+      <p className={panelEstilos.meta}>La IA propone; vos decidís.</p>
 
       {cargando ? (
-        <p className={estilos.estado}>Buscando parecidos…</p>
+        <p className={panelEstilos.meta} role="status" aria-live="polite">
+          Buscando parecidos…
+        </p>
       ) : null}
 
       {!cargando && error ? (
         <div className={estilos.bloqueError}>
-          <p className={estilos.error}>{MENSAJE_ERROR}</p>
-          <Boton variante="secundario" onClick={() => void buscar()}>
-            Reintentar
-          </Boton>
+          <p className={panelEstilos.error}>{MENSAJE_ERROR}</p>
+          <div className={panelEstilos.acciones}>
+            <button type="button" onClick={() => void buscar()}>
+              Reintentar
+            </button>
+          </div>
         </div>
       ) : null}
 
       {!cargando && !error && pares !== null && pares.length === 0 ? (
-        <p className={estilos.vacio}>
+        <p className={panelEstilos.vacio}>
           No encontramos parecidos fuera de los duplicados que ya detectamos.
         </p>
       ) : null}
 
-      {!cargando && !error && pares !== null && pares.length > 0 && visibles.length === 0 ? (
-        <p className={estilos.vacio}>
+      {!cargando &&
+      !error &&
+      pares !== null &&
+      pares.length > 0 &&
+      visibles.length === 0 ? (
+        <p className={panelEstilos.vacio}>
           No quedan pares por revisar en esta búsqueda.
         </p>
       ) : null}
@@ -103,43 +119,38 @@ export function ParesSimilares() {
         <ul className={estilos.lista} aria-label="Pares de reportes parecidos">
           {visibles.map((par) => (
             <li key={clavePar(par)}>
-              <Tarjeta className={estilos.par}>
-                <p className={estilos.motivo}>{par.motivo}</p>
-                <div className={estilos.metaFila}>
-                  <span className={estilos.distancia}>
-                    a {Math.round(par.distanciaMetros)} m
-                  </span>
-                  <div className={estilos.enlaces}>
-                    <Link
-                      className={estilos.enlace}
-                      to={`/reportes/${par.reporteAId}`}
-                      aria-label="Ver reporte A"
-                    >
-                      Ver reporte
-                    </Link>
-                    <Link
-                      className={estilos.enlace}
-                      to={`/reportes/${par.reporteBId}`}
-                      aria-label="Ver reporte B"
-                    >
-                      Ver reporte
-                    </Link>
-                    <Boton
-                      variante="secundario"
-                      onClick={() => descartar(par)}
-                    >
-                      Descartar
-                    </Boton>
-                  </div>
+              <article className={panelEstilos.tarjeta}>
+                <p className={panelEstilos.motivo}>{par.motivo}</p>
+                <span className={estilos.distancia}>
+                  a {Math.round(par.distanciaMetros)} m
+                </span>
+                <div className={panelEstilos.acciones}>
+                  <Link
+                    className={estilos.enlace}
+                    to={`/reportes/${par.reporteAId}`}
+                    aria-label="Ver reporte A"
+                  >
+                    Ver reporte
+                  </Link>
+                  <Link
+                    className={estilos.enlace}
+                    to={`/reportes/${par.reporteBId}`}
+                    aria-label="Ver reporte B"
+                  >
+                    Ver reporte
+                  </Link>
+                  <button type="button" onClick={() => descartar(par)}>
+                    Descartar
+                  </button>
                 </div>
-              </Tarjeta>
+              </article>
             </li>
           ))}
         </ul>
       ) : null}
 
       {/* Región viva estable: existe antes de que cambie el estado. */}
-      <span className={estilos.soloLectores} role="status" aria-live="polite">
+      <span className={panelEstilos.sr} role="status" aria-live="polite">
         {anuncio}
       </span>
     </div>

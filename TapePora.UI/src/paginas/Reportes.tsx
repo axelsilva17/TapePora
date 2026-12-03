@@ -18,8 +18,6 @@ import {
 } from "../componentes/ui";
 import { useCargaSimulada } from "../hooks/useCargaSimulada";
 import { AvisoDuplicados } from "../componentes/copiloto/AvisoDuplicados";
-import { ParteTurno } from "../componentes/copiloto/ParteTurno";
-import { ParesSimilares } from "../componentes/copiloto/ParesSimilares";
 import { ReporteWorkspacePanel } from "../componentes/reportes/ReporteWorkspacePanel";
 // Copiloto global vive en AppShell (solo COE).
 import estilos from "./Reportes.module.css";
@@ -264,12 +262,8 @@ export function Reportes() {
         </div>
       </div>
 
-      {/* parte de turno: bajo demanda, nunca al montar (cuota de IA compartida) */}
-      <ParteTurno />
-
       {/* aviso del copiloto: reportes que parecen duplicados (si no hay, no muestra nada) */}
       <AvisoDuplicados />
-      <ParesSimilares />
       <div className={estilos.grilla}>
         <Tarjeta className={estilos.tablaCard}>
           <div className={estilos.filtros}>
