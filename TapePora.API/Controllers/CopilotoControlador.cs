@@ -69,4 +69,27 @@ public class CopilotoControlador : ControllerBase
         var resumen = await _copiloto.ResumirSituacionAsync(minutos, zona, ct);
         return Ok(resumen);
     }
+
+    /// <summary>Redacta el parte del turno con reportes, zonas y tareas de las últimas N horas.</summary>
+    // GET /api/copiloto/parte-turno?horas=8
+    [HttpGet("parte-turno")]
+    [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ParteTurnoDto>> ParteTurno([FromQuery] int horas = 8, CancellationToken ct = default)
+    {
+        var parte = await _copiloto.RedactarParteTurnoAsync(horas, ct);
+        return Ok(parte);
+    }
+
+    /// <summary>Propone pares de reportes que podrían ser el mismo hecho (máximo 10).</summary>
+    // GET /api/copiloto/pares-similares?metros=300&horas=6
+    [HttpGet("pares-similares")]
+    [ProducesResponseType(typeof(IReadOnlyList<ParSimilarDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ParSimilarDto>>> ParesSimilares(
+        [FromQuery] double metros = 300,
+        [FromQuery] int horas = 6,
+        CancellationToken ct = default)
+    {
+        var pares = await _copiloto.DetectarParesSimilaresAsync(metros, horas, ct);
+        return Ok(pares);
+    }
 }

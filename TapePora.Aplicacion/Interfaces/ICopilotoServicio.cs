@@ -16,4 +16,10 @@ public interface ICopilotoServicio
 
     // resume la situación reciente para el tablero del COE.
     Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, CancellationToken ct = default);
+
+    // redacta el parte del turno (solo lectura): números, zonas y tareas de las últimas N horas.
+    Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, CancellationToken ct = default);
+
+    // propone pares de reportes que podrían ser el mismo hecho, fuera de la regla de 50 m / 2 h.
+    Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(double metros = 300, int horas = 6, CancellationToken ct = default);
 }
