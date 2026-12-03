@@ -14,10 +14,12 @@ import {
 } from "react-leaflet";
 
 //useState = sirve para que un componente "recuerde" un dato (como un campo de una clase en C#)
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// Tipo de TypeScript que representa una coordenada: [latitud, longitud]
-import type { LatLngExpression } from "leaflet";
+import type {
+  CircleMarker as CircleMarkerLeaflet,
+  LatLngExpression,
+} from "leaflet";
 
 // Los 3 niveles posibles de clasificación, definidos aquí porque son etiquetas de la UI.
 type NivelCalles = "Se puede pasar" | "Precaución" | "No se puede pasar";
@@ -188,7 +190,14 @@ function MoverAlResultado({
 // componente que vuela hasta el reporte que eligió el operador con "Ver en mapa".
 // Igual que MoverAlResultado: va ADENTRO del <MapContainer> porque usa useMap.
 // reporte = el reporte a mostrar, o null si no vino ninguno por la URL
-function EnfocarReporte({ reporte }: { reporte: Reporte | null }) {
+// marcador = la "manija" (ref) del punto elegido, para poder abrirle el popup
+function EnfocarReporte({
+  reporte,
+  marcador,
+}: {
+  reporte: Reporte | null;
+  marcador: { current: CircleMarkerLeaflet | null };
+}) {
   const mapa = useMap();
 
   // cada vez que cambia el reporte elegido (por ejemplo, cuando terminan de cargar los reportes),
@@ -200,6 +209,11 @@ function EnfocarReporte({ reporte }: { reporte: Reporte | null }) {
     }
 
     mapa.flyTo([reporte.lat, reporte.lng], 17);
+
+    // cuando el mapa TERMINA de volar ("moveend"), le abro el popup al punto elegido.
+    // once = escucho el evento UNA sola vez (si no, se abriría cada vez que muevo el mapa).
+    // ?. = si la manija todavía está vacía (null), no hago nada en vez de romperse
+    mapa.once("moveend", () => marcador.current?.openPopup());
   }, [reporte, mapa]);
 
   // no dibuja nada, solo mueve el mapa
@@ -243,6 +257,11 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
   // Si no vino ninguno o todavía no cargaron los reportes, queda null
   const reporteElegido =
     reportes.find((reporte) => reporte.id === idReporteElegido) ?? null;
+
+  // "manija" para agarrar el punto del reporte elegido en el mapa y poder abrirle el popup.
+  // useRef = guarda algo SIN volver a dibujar la pantalla (a diferencia de useState).
+  // Arranca en null porque el punto todavía no está dibujado
+  const marcadorElegido = useRef<CircleMarkerLeaflet | null>(null);
 
   // useEffect con [] al final = "ejecutá esto UNA sola vez, cuando se abre el mapa" (como un Load)
   useEffect(() => {
@@ -363,7 +382,13 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
               key={reporte.id}
               // el "!" le dice a TypeScript "tranquilo, no es null" (ya lo filtré arriba)
               center={[reporte.lat!, reporte.lng!]}
-              radius={10}
+              // si es el reporte elegido con "Ver en mapa", le pongo la "manija" (ref) para abrir su popup;
+              // a los demás no (undefined = sin ref)
+              ref={
+                reporte.id === idReporteElegido ? marcadorElegido : undefined
+              }
+              // el elegido se dibuja más grande para que se note entre los demás
+              radius={reporte.id === idReporteElegido ? 16 : 10}
               pathOptions={{
                 color: "#FFFFFF", // borde blanco, para que resalte sobre el mapa
                 weight: 2,
@@ -470,7 +495,7 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
           <MoverAlResultado resultado={resultado} />
 
           {/* si vengo de "Ver en mapa", vuelo hasta ese reporte */}
-          <EnfocarReporte reporte={reporteElegido} />
+          <EnfocarReporte reporte={reporteElegido} marcador={marcadorElegido} />
 
           {zonas.map((zona) => (
             <Circle
