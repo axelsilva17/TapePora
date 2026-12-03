@@ -2,13 +2,31 @@ import { useEffect, useState } from "react";
 
 import { obtenerBorradorTarea } from "../../api/copiloto";
 import { obtenerCuadrillas, type CuadrillaDto } from "../../api/cuadrillas";
-import { numeroReporte, ubicacionReporte, actualizarClasificacionReporte, type Reporte } from "../../api/reportes";
+import {
+  numeroReporte,
+  ubicacionReporte,
+  actualizarClasificacionReporte,
+  type Reporte,
+} from "../../api/reportes";
 import { crearTarea, type TareaDto } from "../../api/tareas";
 import { crearZonaCortada } from "../../api/zonas";
-import { AreaTexto, BannerInfo, Boton, Campo, Clasificacion, Entrada, FotoReporte, type ClasificacionValor } from "../ui";
+import {
+  AreaTexto,
+  BannerInfo,
+  Boton,
+  Campo,
+  Clasificacion,
+  Entrada,
+  FotoReporte,
+  type ClasificacionValor,
+} from "../ui";
 import estilos from "./ReporteWorkspacePanel.module.css";
 
-const CLASIFICACIONES: ClasificacionValor[] = ["Se puede pasar", "Precaución", "No se puede pasar"];
+const CLASIFICACIONES: ClasificacionValor[] = [
+  "Se puede pasar",
+  "Precaución",
+  "No se puede pasar",
+];
 
 function nivelUiDe(nivel: string): ClasificacionValor | null {
   if (nivel === "SePuedePasar") return "Se puede pasar";
@@ -29,7 +47,9 @@ export function ReporteWorkspacePanel({
   /** La página de detalle ya muestra foto y comentario en grande: ahí sobra. */
   mostrarFicha?: boolean;
 }) {
-  const [nivelElegido, setNivelElegido] = useState<ClasificacionValor | null>(null);
+  const [nivelElegido, setNivelElegido] = useState<ClasificacionValor | null>(
+    null,
+  );
   const [descripcion, setDescripcion] = useState("");
   const [instrucciones, setInstrucciones] = useState("");
   const [cuadrillaId, setCuadrillaId] = useState("");
@@ -44,7 +64,9 @@ export function ReporteWorkspacePanel({
   const idReporte = reporte?.id ?? null;
 
   useEffect(() => {
-    obtenerCuadrillas().then(setCuadrillas).catch(() => setCuadrillas([]));
+    obtenerCuadrillas()
+      .then(setCuadrillas)
+      .catch(() => setCuadrillas([]));
   }, []);
 
   // Al cambiar de reporte se limpia todo lo cargado: nada queda pegado de otro.
@@ -63,9 +85,13 @@ export function ReporteWorkspacePanel({
 
   const datos = reporte;
   const nivelActual = nivelUiDe(datos.nivel);
-  const cambioClasificacion = nivelElegido !== null && nivelElegido !== nivelActual;
-  const tareaPendiente = !datos.tareaId && Boolean(descripcion.trim() || instrucciones.trim() || cuadrillaId);
-  const zonaPendiente = !datos.zonaCortadaId && !zonaCreada && Boolean(zonaDescripcion.trim());
+  const cambioClasificacion =
+    nivelElegido !== null && nivelElegido !== nivelActual;
+  const tareaPendiente =
+    !datos.tareaId &&
+    Boolean(descripcion.trim() || instrucciones.trim() || cuadrillaId);
+  const zonaPendiente =
+    !datos.zonaCortadaId && !zonaCreada && Boolean(zonaDescripcion.trim());
   const hayCambios = cambioClasificacion || tareaPendiente || zonaPendiente;
 
   function marcarCambio() {
@@ -79,7 +105,9 @@ export function ReporteWorkspacePanel({
       const borrador = await obtenerBorradorTarea(datos.id);
       setDescripcion(borrador.titulo);
       setInstrucciones(borrador.instrucciones);
-      setMensaje(`Borrador sugerido (${borrador.prioridad}). Revisalo antes de guardar.`);
+      setMensaje(
+        `Borrador sugerido (${borrador.prioridad}). Revisalo antes de guardar.`,
+      );
       setMensajeError(false);
     } catch {
       setMensaje("Tiky no está disponible.");
@@ -105,7 +133,10 @@ export function ReporteWorkspacePanel({
 
     if (cambioClasificacion && nivelElegido) {
       try {
-        const actualizado = await actualizarClasificacionReporte(datos.id, nivelElegido);
+        const actualizado = await actualizarClasificacionReporte(
+          datos.id,
+          nivelElegido,
+        );
         onCambiarReporte(actualizado);
         guardadoAlgo = true;
       } catch {
@@ -137,7 +168,9 @@ export function ReporteWorkspacePanel({
       } else {
         try {
           await crearZonaCortada({
-            descripcion: zonaDescripcion.trim() || `Zona cortada - ${ubicacionReporte(datos)}`,
+            descripcion:
+              zonaDescripcion.trim() ||
+              `Zona cortada - ${ubicacionReporte(datos)}`,
             direccion: datos.direccion ?? null,
             lat: datos.lat,
             lng: datos.lng,
@@ -172,16 +205,24 @@ export function ReporteWorkspacePanel({
         <>
           <header className={estilos.encabezado}>
             <div>
-              <span className={estilos.numero}>{numeroReporte(datos.numero)}</span>
+              <span className={estilos.numero}>
+                {numeroReporte(datos.numero)}
+              </span>
               <h2 className={estilos.titulo}>{ubicacionReporte(datos)}</h2>
             </div>
             <span className={estilos.estado}>{datos.estado}</span>
           </header>
 
-          <p className={estilos.descripcion}>{datos.descripcion || "Sin comentario"}</p>
+          <p className={estilos.descripcion}>
+            {datos.descripcion || "Sin comentario"}
+          </p>
 
           <div className={estilos.media}>
-            {datos.fotoUrl ? <FotoReporte src={datos.fotoUrl} alt="Foto del reporte" /> : <p className={estilos.sinFoto}>Sin foto disponible</p>}
+            {datos.fotoUrl ? (
+              <FotoReporte src={datos.fotoUrl} alt="Foto del reporte" />
+            ) : (
+              <p className={estilos.sinFoto}>Sin foto disponible</p>
+            )}
           </div>
         </>
       ) : (
@@ -190,36 +231,90 @@ export function ReporteWorkspacePanel({
 
       <section className={estilos.seccion}>
         <h3 className={estilos.subtitulo}>Clasificación</h3>
-        <div className={estilos.clasificaciones} role="group" aria-label="Clasificación del reporte">
+        <div
+          className={estilos.clasificaciones}
+          role="group"
+          aria-label="Clasificación del reporte"
+        >
           {CLASIFICACIONES.map((c) => (
-            <Boton key={c} variante={nivelElegido === c ? "primario" : "secundario"} ariaPressed={nivelElegido === c} onClick={() => { setNivelElegido(c); marcarCambio(); }}>
+            <Boton
+              key={c}
+              variante={nivelElegido === c ? "primario" : "secundario"}
+              ariaPressed={nivelElegido === c}
+              onClick={() => {
+                setNivelElegido(c);
+                marcarCambio();
+              }}
+            >
               {c}
             </Boton>
           ))}
         </div>
         <p className={estilos.actual}>
-          {nivelActual ? <Clasificacion nivel={nivelActual} /> : "Sin clasificar"}
+          {nivelActual ? (
+            <Clasificacion nivel={nivelActual} />
+          ) : (
+            "Sin clasificar"
+          )}
         </p>
-        {cambioClasificacion ? <p className={estilos.cambio}>Cambio sin guardar</p> : null}
+        {cambioClasificacion ? (
+          <p className={estilos.cambio}>Cambio sin guardar</p>
+        ) : null}
       </section>
 
       <section className={estilos.seccion}>
         <h3 className={estilos.subtitulo}>Tarea</h3>
         {datos.tareaId ? (
-          <Boton variante="secundario" to={`/tareas/${datos.tareaId}`}>Ver tarea {datos.tareaEstado ?? ""}</Boton>
+          <Boton variante="secundario" to={`/tareas/${datos.tareaId}`}>
+            Ver tarea {datos.tareaEstado ?? ""}
+          </Boton>
         ) : (
           <div className={estilos.form}>
-            <Boton variante="secundario" disabled={sugiriendo} onClick={sugerirBorrador}>{sugiriendo ? "Sugiriendo…" : "Sugerir borrador"}</Boton>
+            <Boton
+              variante="secundario"
+              disabled={sugiriendo}
+              onClick={sugerirBorrador}
+            >
+              {sugiriendo ? "Sugiriendo…" : "Sugerir borrador"}
+            </Boton>
             <Campo etiqueta="Descripción" htmlFor={`desc-${datos.id}`}>
-              <Entrada id={`desc-${datos.id}`} value={descripcion} onChange={(e) => { setDescripcion(e.target.value); marcarCambio(); }} placeholder="Descripción" />
+              <Entrada
+                id={`desc-${datos.id}`}
+                value={descripcion}
+                onChange={(e) => {
+                  setDescripcion(e.target.value);
+                  marcarCambio();
+                }}
+                placeholder="Descripción"
+              />
             </Campo>
             <Campo etiqueta="Instrucciones" htmlFor={`inst-${datos.id}`}>
-              <AreaTexto id={`inst-${datos.id}`} value={instrucciones} onChange={(e) => { setInstrucciones(e.target.value); marcarCambio(); }} placeholder="Instrucciones" />
+              <AreaTexto
+                id={`inst-${datos.id}`}
+                value={instrucciones}
+                onChange={(e) => {
+                  setInstrucciones(e.target.value);
+                  marcarCambio();
+                }}
+                placeholder="Instrucciones"
+              />
             </Campo>
             <Campo etiqueta="Cuadrilla" htmlFor={`cuadrilla-${datos.id}`}>
-              <select id={`cuadrilla-${datos.id}`} className={estilos.select} value={cuadrillaId} onChange={(e) => { setCuadrillaId(e.target.value); marcarCambio(); }}>
+              <select
+                id={`cuadrilla-${datos.id}`}
+                className={estilos.select}
+                value={cuadrillaId}
+                onChange={(e) => {
+                  setCuadrillaId(e.target.value);
+                  marcarCambio();
+                }}
+              >
                 <option value="">Sin asignar</option>
-                {cuadrillas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {cuadrillas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
               </select>
             </Campo>
             <p className={estilos.pista}>La tarea se crea al guardar.</p>
@@ -233,8 +328,19 @@ export function ReporteWorkspacePanel({
           <p className={estilos.meta}>Reporte vinculado a zona cortada.</p>
         ) : (
           <div className={estilos.form}>
-            <Campo etiqueta="Descripción zona cortada" htmlFor={`zona-${datos.id}`}>
-              <Entrada id={`zona-${datos.id}`} value={zonaDescripcion} onChange={(e) => { setZonaDescripcion(e.target.value); marcarCambio(); }} placeholder="Descripción zona cortada" />
+            <Campo
+              etiqueta="Descripción zona cortada"
+              htmlFor={`zona-${datos.id}`}
+            >
+              <Entrada
+                id={`zona-${datos.id}`}
+                value={zonaDescripcion}
+                onChange={(e) => {
+                  setZonaDescripcion(e.target.value);
+                  marcarCambio();
+                }}
+                placeholder="Descripción zona cortada"
+              />
             </Campo>
             <p className={estilos.pista}>
               {datos.lat == null || datos.lng == null
@@ -243,13 +349,19 @@ export function ReporteWorkspacePanel({
             </p>
           </div>
         )}
-        <Boton variante="secundario" to="/zonas-cortadas">Ver zonas cortadas</Boton>
+        <Boton variante="secundario" to="/zonas-cortadas">
+          Ver zonas cortadas
+        </Boton>
       </section>
 
       {mostrarFicha ? (
         <section className={estilos.seccion}>
           <h3 className={estilos.subtitulo}>Ubicación</h3>
-          <Boton variante="secundario" to="/mapa">Ver en mapa</Boton>
+          {/* llevo al mapa del COE ("/") diciéndole QUÉ reporte mostrar: /?reporte=<id>.
+              Antes iba a "/mapa", que es el mapa del INVITADO (sin reportes) */}
+          <Boton variante="secundario" to={`/?reporte=${datos.id}`}>
+            Ver en mapa
+          </Boton>
           <p className={estilos.meta}>{ubicacionReporte(datos)}</p>
         </section>
       ) : null}
@@ -260,7 +372,14 @@ export function ReporteWorkspacePanel({
 
       <footer className={estilos.pie}>
         {mensaje ? (
-          <p className={mensajeError ? `${estilos.mensaje} ${estilos.mensajeError}` : estilos.mensaje} role="status">
+          <p
+            className={
+              mensajeError
+                ? `${estilos.mensaje} ${estilos.mensajeError}`
+                : estilos.mensaje
+            }
+            role="status"
+          >
             {mensaje}
           </p>
         ) : (

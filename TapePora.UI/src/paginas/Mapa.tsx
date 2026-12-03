@@ -29,10 +29,19 @@ import estilos from "./Mapa.module.css";
 import { buscarDireccion, type ResultadoDireccion } from "../api/georef";
 
 // traigo la función que pide los reportes REALES a nuestro backend (y el tipo Reporte)
-import { obtenerSugerenciasZonaCortada, type ZonaCortadaSugerida } from "../api/copiloto";
+import {
+  obtenerSugerenciasZonaCortada,
+  type ZonaCortadaSugerida,
+} from "../api/copiloto";
 import { obtenerReportes, type Reporte } from "../api/reportes";
+// useSearchParams = lee los parámetros de la URL (ej: /?reporte=abc123 → "abc123")
+import { useSearchParams } from "react-router-dom";
 import { obtenerPuntosMapaPublico, type PuntoMapaPublico } from "../api/mapa";
-import { crearZonaCortada, obtenerZonasVigentes, type ZonaCortadaPublica } from "../api/zonas";
+import {
+  crearZonaCortada,
+  obtenerZonasVigentes,
+  type ZonaCortadaPublica,
+} from "../api/zonas";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 
 // Centro aproximado de la ciudad de Corrientes: [latitud, longitud]
@@ -176,13 +185,40 @@ function MoverAlResultado({
   );
 }
 
+// componente que vuela hasta el reporte que eligió el operador con "Ver en mapa".
+// Igual que MoverAlResultado: va ADENTRO del <MapContainer> porque usa useMap.
+// reporte = el reporte a mostrar, o null si no vino ninguno por la URL
+function EnfocarReporte({ reporte }: { reporte: Reporte | null }) {
+  const mapa = useMap();
+
+  // cada vez que cambia el reporte elegido (por ejemplo, cuando terminan de cargar los reportes),
+  // vuelo hasta él con zoom 17, bien cerca para que se vea la calle
+  useEffect(() => {
+    // si no hay reporte, o no tiene coordenadas, no hay adónde volar
+    if (reporte === null || reporte.lat === null || reporte.lng === null) {
+      return;
+    }
+
+    mapa.flyTo([reporte.lat, reporte.lng], 17);
+  }, [reporte, mapa]);
+
+  // no dibuja nada, solo mueve el mapa
+  return null;
+}
+
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
 // `publico` = el mapa sin sesión que ve el invitado. Ahí no se muestran reportes:
 // solo las zonas cortadas (moradas) y el semáforo de calles, sin foto, comentario,
 // dirección ni autor.
 export function Mapa({ publico = false }: { publico?: boolean }) {
   const { usuario } = useAutenticacion();
-  const esCoe = usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
+  const esCoe =
+    usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
+
+  // leo los parámetros de la URL (lo que va después del "?"), como un [FromQuery] de C#.
+  // Si vengo de "Ver en mapa", la URL es /?reporte=<id> y acá me queda ese id; si no, queda null
+  const [parametros] = useSearchParams();
+  const idReporteElegido = parametros.get("reporte");
 
   //  lo que el usuario va escribiendo en la caja de búsqueda (arranca vacío)
   const [textoBusqueda, setTextoBusqueda] = useState("");
@@ -199,7 +235,14 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
   // si el endpoint público falla, el invitado vería un mapa vacío sin explicación
   const [errorPublico, setErrorPublico] = useState(false);
   const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
-  const [sugerenciasZona, setSugerenciasZona] = useState<ZonaCortadaSugerida[]>([]);
+  const [sugerenciasZona, setSugerenciasZona] = useState<ZonaCortadaSugerida[]>(
+    [],
+  );
+
+  // busco en la lista el reporte que vino por la URL (como .FirstOrDefault() de LINQ).
+  // Si no vino ninguno o todavía no cargaron los reportes, queda null
+  const reporteElegido =
+    reportes.find((reporte) => reporte.id === idReporteElegido) ?? null;
 
   // useEffect con [] al final = "ejecutá esto UNA sola vez, cuando se abre el mapa" (como un Load)
   useEffect(() => {
@@ -426,6 +469,9 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
           {/* Le paso el resultado de la búsqueda como prop, así mueve el mapa y pone el punto violeta */}
           <MoverAlResultado resultado={resultado} />
 
+          {/* si vengo de "Ver en mapa", vuelo hasta ese reporte */}
+          <EnfocarReporte reporte={reporteElegido} />
+
           {zonas.map((zona) => (
             <Circle
               key={zona.id}
@@ -478,8 +524,12 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
                           lng: sugerencia.lng,
                           reporteId: sugerencia.reporteIds[0] ?? null,
                         });
-                        setSugerenciasZona((actual) => actual.filter((x) => x !== sugerencia));
-                        obtenerZonasVigentes().then(setZonas).catch(() => undefined);
+                        setSugerenciasZona((actual) =>
+                          actual.filter((x) => x !== sugerencia),
+                        );
+                        obtenerZonasVigentes()
+                          .then(setZonas)
+                          .catch(() => undefined);
                       }}
                     >
                       Aceptar
