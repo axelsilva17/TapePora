@@ -84,12 +84,10 @@ public class CopilotoServicio : ICopilotoServicio
                 Lng = grupo.Lng,
                 Direccion = grupo.Reportes.Select(r => r.Direccion).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)),
                 ReporteIds = grupo.Reportes.Select(r => r.Id).ToList(),
-                Descripcion = grupo.Reportes.Select(r => r.Descripcion).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim()
-                    ?? "Zona cortada sugerida por copiloto",
+                Descripcion = ArmarDescripcionZona(grupo),
                 Mensaje = $"{grupo.Reportes.Count} reportes graves en una misma zona. ¿Crear zona cortada oficial?",
             };
 
-            sugerencia.Descripcion = await MejorarDescripcionZonaAsync(grupo, sugerencia.Descripcion, ct);
             sugerencias.Add(sugerencia);
         }
 
@@ -205,30 +203,26 @@ public class CopilotoServicio : ICopilotoServicio
         return resultado;
     }
 
-    private async Task<string> MejorarDescripcionZonaAsync(GrupoDuplicadosDto grupo, string fallback, CancellationToken ct)
+    // La descripción se arma con los datos que ya tenemos del grupo, sin IA:
+    // es determinística, no gasta cuota y el operador la puede editar antes de guardar.
+    private static string ArmarDescripcionZona(GrupoDuplicadosDto grupo)
     {
-        const string sistema =
-            "Sos copiloto de COE. Devolvé SOLO JSON válido {\"descripcion\":\"...\"}. " +
-            "No inventes; usá los reportes. Sugerí una descripción corta de zona cortada oficial.";
+        var direccion = grupo.Reportes
+            .Select(r => r.Direccion)
+            .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
+        var detalle = grupo.Reportes
+            .Select(r => r.Descripcion)
+            .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
 
-        var usuario = JsonSerializer.Serialize(new
-        {
-            reportes = grupo.Reportes.Select(r => new { r.Descripcion, r.Nivel, r.Direccion, r.CreatedAt }),
-        });
+        var donde = string.IsNullOrWhiteSpace(direccion)
+            ? "una zona sin dirección registrada"
+            : direccion;
+        var encabezado = $"{grupo.Reportes.Count} reportes críticos en {donde}";
+        var frase = string.IsNullOrWhiteSpace(detalle)
+            ? encabezado
+            : $"{encabezado}. {char.ToUpperInvariant(detalle[0])}{detalle[1..]}";
 
-        var json = await _openRouter.GenerarAsync(sistema, usuario, json: true, ct: ct);
-        if (string.IsNullOrWhiteSpace(json))
-            return fallback;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(ExtraerJson(json));
-            return ObtenerString(doc.RootElement, "descripcion", "Descripcion") ?? fallback;
-        }
-        catch
-        {
-            return fallback;
-        }
+        return frase;
     }
 
     private static string ExtraerJson(string texto)
