@@ -1,4 +1,4 @@
-// Parte de turno del COE: la pestaña "Parte" del copiloto es el disparador.
+// Parte de turno del COE: la pestaña "Turno" del copiloto es el disparador.
 // No pide nada al montar ni en cada render: el primer pedido ocurre cuando la
 // pestaña se hace visible y después solo con "Actualizar" o al cambiar la ventana.
 // Cada pedido es una llamada de IA y la cuota de OpenRouter es compartida.

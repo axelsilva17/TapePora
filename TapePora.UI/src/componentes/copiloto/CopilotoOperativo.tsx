@@ -28,8 +28,8 @@ const PANEL_MIN_WIDTH = 280;
 const PANEL_MIN_HEIGHT = 180;
 
 const PESTANAS = [
-  { id: "resumen", etiqueta: "Resumen" },
-  { id: "parte", etiqueta: "Parte" },
+  { id: "resumen", etiqueta: "Situación" },
+  { id: "parte", etiqueta: "Turno" },
   { id: "parecidos", etiqueta: "Parecidos" },
 ] as const;
 
