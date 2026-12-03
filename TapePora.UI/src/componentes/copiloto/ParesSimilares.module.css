@@ -1,0 +1,137 @@
+/* Casi-duplicados: trigger bajo demanda + tarjetas de pares sugeridos. */
+
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin-bottom: var(--espacio-16);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+.ayuda {
+  font-size: var(--tipografia-12);
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Tarjetas de pares ---------- */
+
+.lista {
+  display: grid;
+  gap: var(--espacio-8);
+}
+
+.par {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+  padding: var(--espacio-12);
+  border-width: 1px;
+  border-color: var(--color-borde);
+  box-shadow: none;
+}
+
+.motivo {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  line-height: 1.45;
+  color: var(--color-texto-principal);
+}
+
+.metaFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-8);
+}
+
+.distancia {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--espacio-8);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie-informativa);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  line-height: 1.6;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+  margin-inline-start: auto;
+}
+
+.enlace {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  color: var(--color-primario);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: var(--radio-pill);
+}
+
+.enlace:hover {
+  text-decoration-thickness: 2px;
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* ---------- Estados ---------- */
+
+.estado {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.vacio {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.bloqueError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+.error {
+  font-size: var(--tipografia-13);
+  color: var(--color-peligro);
+}
+
+/* ---------- Utilidad ---------- */
+
+.soloLectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 639px) {
+  .enlaces {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+}

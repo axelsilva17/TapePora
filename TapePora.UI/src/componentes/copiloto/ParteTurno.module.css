@@ -1,0 +1,189 @@
+/* Parte de turno del COE: trigger bajo demanda + sección inline debajo. */
+
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-12);
+  margin-bottom: var(--espacio-16);
+}
+
+/* ---------- Sección desplegada ---------- */
+
+.seccion {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+  padding: var(--espacio-16);
+  border: 1px solid var(--color-borde);
+  border-inline-start: 3px solid var(--color-primario);
+  border-radius: var(--radio-item);
+  background-color: var(--color-superficie);
+  animation: var(--animacion-aparecer) var(--transicion-media);
+}
+
+/* El atributo hidden tiene que ganarle al display: flex de arriba. */
+.seccion[hidden] {
+  display: none;
+}
+
+.cabeceraSeccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+.tituloSeccion {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.grupoVentana {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-8);
+  margin-inline-start: auto;
+}
+
+.etiquetaVentana {
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.selector {
+  height: 36px;
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie);
+  font: inherit;
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-principal);
+  cursor: pointer;
+}
+
+.selector:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.selector:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Fila de datos ---------- */
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--espacio-8);
+  margin: 0;
+}
+
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espacio-8) var(--espacio-12);
+  border-radius: var(--radio-item);
+  background-color: var(--color-superficie-informativa);
+}
+
+.dato dt {
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-bold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.dato dd {
+  margin: 0;
+  font-size: var(--tipografia-20);
+  font-weight: var(--peso-bold);
+  line-height: 1.2;
+  color: var(--color-texto-principal);
+}
+
+/* ---------- Texto del parte ---------- */
+
+.texto {
+  margin: 0;
+  max-width: 78ch;
+  font-size: var(--tipografia-14);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  color: var(--color-texto-principal);
+  white-space: pre-wrap;
+}
+
+.nota {
+  font-size: var(--tipografia-12);
+  color: var(--color-alerta);
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+/* ---------- Estados ---------- */
+
+.estado {
+  font-size: var(--tipografia-13);
+  color: var(--color-texto-secundario);
+}
+
+.bloqueError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+.error {
+  font-size: var(--tipografia-13);
+  color: var(--color-peligro);
+}
+
+.errorCopia {
+  font-size: var(--tipografia-12);
+  color: var(--color-peligro);
+}
+
+/* ---------- Utilidad ---------- */
+
+.soloLectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Adaptación a anchos menores ---------- */
+
+@media (max-width: 639px) {
+  .grupoVentana {
+    margin-inline-start: 0;
+  }
+
+  .datos {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+}
