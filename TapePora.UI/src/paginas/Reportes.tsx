@@ -3,12 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 
 import {
   numeroReporte,
-  obtenerReportes,
-  ubicacionReporte,
+  obtenerReportesPaginados,
   type Reporte,
+  type PaginacionReporte,
 } from "../api/reportes";
 import { obtenerCantidadVecinos } from "../api/usuarios";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
+import { UbicacionReporte } from "../componentes/reportes/UbicacionReporte";
 import {
   Boton,
   Clasificacion,
@@ -31,7 +32,17 @@ const mapaNivel: Record<string, string> = {
   NoSePuedePasar: "No se puede pasar",
 };
 
+// Fecha corta para filas parejas: "03/12 20:38". La fecha completa va en el tooltip.
 function formatearFecha(iso: string): string {
+  return new Date(iso).toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatearFechaCompleta(iso: string): string {
   return new Date(iso).toLocaleString("es-AR", {
     day: "2-digit",
     month: "2-digit",
@@ -65,12 +76,8 @@ function formatearEspera(minutos: number | null): string {
 }
 
 type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
-type FiltroTarea =
-  | "Todas"
-  | "Sin tarea"
-  | "Asignada"
-  | "En camino"
-  | "Resuelta";
+// Pestañas de tarea: por defecto se ve lo que requiere acción; lo resuelto se atenúa.
+type FiltroTarea = "Todas" | "Requieren acción" | "Asignadas" | "Resueltas";
 type OrdenReportes = "nuevos" | "antiguos";
 
 function normalizarEstadoTarea(
@@ -93,33 +100,32 @@ function normalizarEstadoTarea(
   return null;
 }
 
-function etiquetaTarea(estado: unknown): string {
+// Etiqueta de tarea: solo se muestra cuando hay algo que decir.
+// "Sin tarea" → guion; el semáforo queda reservado para la clasificación.
+function etiquetaTarea(estado: unknown): string | null {
   const normalizado = normalizarEstadoTarea(estado);
   if (normalizado === "Libre") return "Asignada";
   if (normalizado === "EnCamino") return "En camino";
   if (normalizado === "Resuelto") return "Resuelta";
-  return "Sin tarea";
+  return null;
 }
 
-function coincideFiltroTarea(estado: unknown, filtro: FiltroTarea): boolean {
+function esTareaResuelta(estado: unknown): boolean {
+  return normalizarEstadoTarea(estado) === "Resuelto";
+}
+
+function coincideFiltroTarea(reporte: Reporte, filtro: FiltroTarea): boolean {
   if (filtro === "Todas") return true;
-  const etiqueta = etiquetaTarea(estado);
-  return etiqueta === filtro;
+  const normalizado = normalizarEstadoTarea(reporte.tareaEstado);
+  const tieneTarea = Boolean(reporte.tareaId);
+  if (filtro === "Resueltas") return normalizado === "Resuelto";
+  if (filtro === "Asignadas") return tieneTarea && normalizado !== "Resuelto";
+  // Requieren acción: todavía no está resuelta.
+  return normalizado !== "Resuelto";
 }
 
-function claseEstadoReporte(estado: Reporte["estado"]): string {
-  if (estado === "Pendiente") return estilos.badgePendiente;
-  if (estado === "Clasificado") return estilos.badgeClasificado;
-  if (estado === "Error") return estilos.badgeError;
-  return estilos.badgeNeutro;
-}
-
-function claseEstadoTarea(estado: unknown): string {
-  const normalizado = normalizarEstadoTarea(estado);
-  if (normalizado === "Libre") return estilos.badgeTareaLibre;
-  if (normalizado === "EnCamino") return estilos.badgeTareaEnCamino;
-  if (normalizado === "Resuelto") return estilos.badgeTareaResuelta;
-  return estilos.badgeNeutro;
+function contarPorTarea(filtro: FiltroTarea, reportes: Reporte[]): number {
+  return reportes.filter((reporte) => coincideFiltroTarea(reporte, filtro)).length;
 }
 
 const opcionesClasificacion: FiltroClasificacion[] = [
@@ -132,11 +138,29 @@ const opcionesClasificacion: FiltroClasificacion[] = [
 
 const opcionesTarea: FiltroTarea[] = [
   "Todas",
-  "Sin tarea",
-  "Asignada",
-  "En camino",
-  "Resuelta",
+  "Requieren acción",
+  "Asignadas",
+  "Resueltas",
 ];
+
+// Tarea: etiqueta solo cuando hay algo que decir; sin tarea → guion.
+function CeldaTarea({ reporte }: { reporte: Reporte }) {
+  const etiqueta = etiquetaTarea(reporte.tareaEstado);
+  if (!reporte.tareaId || !etiqueta) {
+    return (
+      <span className={estilos.tareaVacia} title="Sin tarea">
+        —
+      </span>
+    );
+  }
+  if (etiqueta === "Resuelta") {
+    return <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>Resuelta</span>;
+  }
+  if (etiqueta === "Asignada") {
+    return <span className={`${estilos.badge} ${estilos.badgeNeutro}`}>Asignada</span>;
+  }
+  return <span className={estilos.tareaSimple}>En camino</span>;
+}
 
 const opcionesOrden: { valor: OrdenReportes; etiqueta: string }[] = [
   { valor: "nuevos", etiqueta: "Más nuevos primero" },
@@ -146,6 +170,13 @@ const opcionesOrden: { valor: OrdenReportes; etiqueta: string }[] = [
 export function Reportes() {
   const navigate = useNavigate();
   const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [paginaReportes, setPaginaReportes] = useState<PaginacionReporte>({
+    items: [],
+    total: 0,
+    pagina: 1,
+    porPagina: 20,
+    totalPaginas: 1,
+  });
   const [clasificacionActiva, setClasificacionActiva] =
     useState<FiltroClasificacion>("Todos");
   const [tareaActiva, setTareaActiva] = useState<FiltroTarea>("Todas");
@@ -159,34 +190,45 @@ export function Reportes() {
   useEffect(() => {
     let activo = true;
 
-    obtenerReportes()
+    obtenerReportesPaginados(paginaReportes.pagina, paginaReportes.porPagina)
       .then((lista) => {
-        if (activo) setReportes(lista);
+        if (activo) {
+          setReportes(lista?.items ?? []);
+          setPaginaReportes((ant) => ({
+            ...ant,
+            items: lista?.items ?? [],
+            total: lista?.total ?? 0,
+            pagina: lista?.pagina ?? 1,
+            porPagina: lista?.porPagina ?? paginaReportes.porPagina,
+            totalPaginas: Math.ceil((lista?.total ?? 0) / (lista?.porPagina ?? paginaReportes.porPagina)) || 1,
+          }));
+        }
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error("Error al cargar reportes paginados:", error);
         // Sin datos: se muestra la tabla vacía y el resumen en cero.
+        setReportes([]);
+        setPaginaReportes((ant) => ({
+          ...ant,
+          items: [],
+          total: 0,
+          pagina: 1,
+          totalPaginas: 1,
+        }));
       });
-
-    return () => {
-      activo = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let activo = true;
 
     obtenerCantidadVecinos()
       .then((cantidad) => {
         if (activo) setCantidadVecinos(cantidad);
       })
-      .catch(() => {
-        // Sin datos: se muestra el marcador de posición.
+      .catch((error) => {
+        console.error("Error al obtener vecinos:", error);
       });
 
     return () => {
       activo = false;
     };
-  }, []);
+  }, [paginaReportes.pagina, paginaReportes.porPagina]);
 
   // Refresca la espera cada minuto sin recargar los reportes.
   useEffect(() => {
@@ -205,14 +247,12 @@ export function Reportes() {
   }, [modalAbierto]);
 
   const reportesVisibles = useMemo(() => {
-    const filtrados = reportes.filter((reporte) => {
+    const datos = reportes || [];
+    const filtrados = datos.filter((reporte) => {
       const nivelUi = mapaNivel[reporte.nivel] ?? reporte.nivel;
       const coincideClasificacion =
         clasificacionActiva === "Todos" || nivelUi === clasificacionActiva;
-      const coincideTarea = coincideFiltroTarea(
-        reporte.tareaEstado,
-        tareaActiva,
-      );
+      const coincideTarea = coincideFiltroTarea(reporte, tareaActiva);
 
       return coincideClasificacion && coincideTarea;
     });
@@ -228,20 +268,20 @@ export function Reportes() {
     });
   }, [clasificacionActiva, tareaActiva, orden, reportes]);
 
-  const resumen = useMemo(
-    () => ({
-      total: reportes.length,
-      pendientes: reportes.filter((reporte) => reporte.estado === "Pendiente")
+  const resumen = useMemo(() => {
+    const items = paginaReportes?.items || [];
+    return {
+      total: paginaReportes?.total ?? 0,
+      pendientes: items.filter((reporte) => reporte.estado === "Pendiente")
         .length,
-      sePuedePasar: reportes.filter(
+      sePuedePasar: items.filter(
         (reporte) => mapaNivel[reporte.nivel] === "Se puede pasar",
       ).length,
-      precaucion: reportes.filter(
+      precaucion: items.filter(
         (reporte) => mapaNivel[reporte.nivel] === "Precaución",
       ).length,
-    }),
-    [reportes],
-  );
+    };
+  }, [paginaReportes]);
 
   const reporteSeleccionado =
     reportes.find((reporte) => reporte.id === idSeleccionado) ?? null;
@@ -266,11 +306,15 @@ export function Reportes() {
       <AvisoDuplicados />
       <div className={estilos.grilla}>
         <Tarjeta className={estilos.tablaCard}>
+          {/* Filtros como desplegables: no compiten por la fila. */}
           <div className={estilos.filtros}>
             <div className={estilos.filtro}>
-              <label htmlFor="filtro-clasificacion">Clasificación</label>
+              <label className={estilos.filtroTitulo} htmlFor="filtro-clasificacion">
+                Clasificación
+              </label>
               <select
                 id="filtro-clasificacion"
+                className={estilos.filtroSelect}
                 value={clasificacionActiva}
                 onChange={(evento) =>
                   setClasificacionActiva(
@@ -287,9 +331,12 @@ export function Reportes() {
             </div>
 
             <div className={estilos.filtro}>
-              <label htmlFor="filtro-tarea">Tarea</label>
+              <label className={estilos.filtroTitulo} htmlFor="filtro-tarea">
+                Tarea
+              </label>
               <select
                 id="filtro-tarea"
+                className={estilos.filtroSelect}
                 value={tareaActiva}
                 onChange={(evento) =>
                   setTareaActiva(evento.target.value as FiltroTarea)
@@ -297,16 +344,19 @@ export function Reportes() {
               >
                 {opcionesTarea.map((opcion) => (
                   <option key={opcion} value={opcion}>
-                    {opcion}
+                    {`${opcion} (${contarPorTarea(opcion, reportes)})`}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className={estilos.filtro}>
-              <label htmlFor="filtro-orden">Orden</label>
+              <label className={estilos.filtroTitulo} htmlFor="filtro-orden">
+                Orden
+              </label>
               <select
                 id="filtro-orden"
+                className={estilos.filtroSelect}
                 value={orden}
                 onChange={(evento) =>
                   setOrden(evento.target.value as OrdenReportes)
@@ -342,9 +392,6 @@ export function Reportes() {
                   <th scope="col" className={estilos.colLlegada}>
                     Llegada
                   </th>
-                  <th scope="col" className={estilos.colEstado}>
-                    Estado
-                  </th>
                   <th scope="col" className={estilos.colTarea}>
                     Tarea
                   </th>
@@ -357,16 +404,23 @@ export function Reportes() {
                   const esperaMinutos = reporte.tareaId
                     ? null
                     : minutosDesde(reporte.createdAt, ahora);
+                  // "Esperando X" vuelve ámbar solo después de umbral (24 h).
                   const esperaCritica =
-                    esperaMinutos !== null && esperaMinutos >= 60;
+                    esperaMinutos !== null && esperaMinutos >= 1440;
 
                   return (
                     <tr
                       key={reporte.id}
                       className={
-                        seleccionado
-                          ? `${estilos.fila} ${estilos.filaSeleccionada}`
-                          : estilos.fila
+                        [
+                          estilos.fila,
+                          seleccionado ? estilos.filaSeleccionada : "",
+                          esTareaResuelta(reporte.tareaEstado)
+                            ? estilos.filaResuelta
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")
                       }
                       tabIndex={0}
                       aria-current={seleccionado ? "true" : undefined}
@@ -393,12 +447,7 @@ export function Reportes() {
                         {numeroReporte(reporte.numero)}
                       </td>
                       <td data-label="Dirección">
-                        <span
-                          className={estilos.direccion}
-                          title={ubicacionReporte(reporte)}
-                        >
-                          {ubicacionReporte(reporte)}
-                        </span>
+                        <UbicacionReporte reporte={reporte} />
                       </td>
                       <td data-label="Clasificación">
                         {nivelUi === "Sin clasificar" ? (
@@ -415,7 +464,10 @@ export function Reportes() {
                       </td>
                       <td data-label="Llegada">
                         <div className={estilos.llegada}>
-                          <span className={estilos.fecha}>
+                          <span
+                            className={estilos.fecha}
+                            title={formatearFechaCompleta(reporte.createdAt)}
+                          >
                             {formatearFecha(reporte.createdAt)}
                           </span>
                           {esperaMinutos !== null ? (
@@ -427,41 +479,21 @@ export function Reportes() {
                               }
                             >
                               {esperaMinutos < 1
-                                ? "Recién llegado"
-                                : `Esperando ${formatearEspera(esperaMinutos)}`}
+                                ? "esperando recién llegado"
+                                : `esperando ${formatearEspera(esperaMinutos)}`}
                             </span>
                           ) : null}
                         </div>
                       </td>
-                      <td data-label="Estado">
-                        <span
-                          className={`${estilos.badge} ${claseEstadoReporte(reporte.estado)}`}
-                        >
-                          {reporte.estado}
-                        </span>
-                      </td>
                       <td data-label="Tarea">
-                        {reporte.tareaId ? (
-                          <Link
-                            className={`${estilos.badge} ${estilos.badgeLink} ${claseEstadoTarea(reporte.tareaEstado)}`}
-                            to={`/tareas/${reporte.tareaId}`}
-                          >
-                            {etiquetaTarea(reporte.tareaEstado)}
-                          </Link>
-                        ) : (
-                          <span
-                            className={`${estilos.badge} ${estilos.badgeNeutro}`}
-                          >
-                            Sin tarea
-                          </span>
-                        )}
+                        <CeldaTarea reporte={reporte} />
                       </td>
                     </tr>
                   );
                 })}
                 {reportesVisibles.length === 0 ? (
                   <tr className={estilos.filaVacia}>
-                    <td colSpan={6} data-label="">
+                    <td colSpan={5} data-label="">
                       No hay reportes que coincidan con los filtros elegidos.
                     </td>
                   </tr>
@@ -470,10 +502,6 @@ export function Reportes() {
             </table>
           </div>
 
-          <p className={estilos.pieTabla}>
-            {reportes.length} reportes registrados · {resumen.pendientes}{" "}
-            pendientes de clasificar
-          </p>
         </Tarjeta>
 
         <Tarjeta className={estilos.panel}>
@@ -500,15 +528,6 @@ export function Reportes() {
               <dd className={estilos.resumenValor}>{cantidadVecinos ?? "—"}</dd>
             </div>
           </dl>
-
-          <p className={estilos.seleccion} title={idSeleccionado ?? undefined}>
-            Seleccionado:{" "}
-            <strong>
-              {reporteSeleccionado
-                ? numeroReporte(reporteSeleccionado.numero)
-                : "—"}
-            </strong>
-          </p>
 
         </Tarjeta>
       </div>

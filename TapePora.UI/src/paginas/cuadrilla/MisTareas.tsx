@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { numeroReporte } from "../../api/reportes";
 import { cambiarEstadoTarea, obtenerTareasMias, type TareaDto } from "../../api/tareas";
@@ -47,15 +48,16 @@ function TarjetaTarea({
       </div>
       {tarea.instrucciones ? <p className={estilos.ubicacion}>{tarea.instrucciones}</p> : null}
       <p className={estilos.meta}>Creada: {formatearFecha(tarea.createdAt)}</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div className={estilos.accionesTarea}>
         {siguiente ? (
           <Boton anchoCompleto onClick={() => onAvanzar(tarea.id, siguiente)} disabled={ocupada}>
             {siguiente === "EnCamino" ? "Marcar en camino" : "Marcar resuelta"}
           </Boton>
         ) : null}
-        <Boton variante="secundario" to={`/cuadrilla/tareas/${tarea.id}`} anchoCompleto>
+        {/* Acción secundaria como enlace: un solo botón por tarjeta. */}
+        <Link className={estilos.enlaceTexto} to={`/cuadrilla/tareas/${tarea.id}`}>
           Ver detalle
-        </Boton>
+        </Link>
       </div>
     </Tarjeta>
   );
@@ -171,9 +173,12 @@ export function MisTareas() {
                 Todavía no hay tareas resueltas.
               </p>
             ) : (
-              resueltas.map((tarea) => (
-                <TarjetaTarea key={tarea.id} tarea={tarea} onAvanzar={avanzar} ocupada={accionId !== null} />
-              ))
+              // Lo resuelto se atenúa: el foco queda en lo pendiente.
+              <div className={estilos.listaAtenuada}>
+                {resueltas.map((tarea) => (
+                  <TarjetaTarea key={tarea.id} tarea={tarea} onAvanzar={avanzar} ocupada={accionId !== null} />
+                ))}
+              </div>
             )}
           </section>
         </div>

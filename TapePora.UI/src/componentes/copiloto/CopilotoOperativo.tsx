@@ -13,6 +13,7 @@ import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { Gota, type GotaEstado } from "./Gota";
 import { ParesSimilares } from "./ParesSimilares";
 import { ParteTurno } from "./ParteTurno";
+import { PrioridadesTurno } from "./PrioridadesTurno";
 import estilos from "./CopilotoOperativo.module.css";
 
 type Sugerencia = ZonaCortadaSugerida & { id: string };
@@ -932,6 +933,8 @@ export function CopilotoOperativo() {
             tabIndex={0}
             hidden={pestana !== "resumen"}
           >
+            <PrioridadesTurno visible={pestana === "resumen"} />
+
             <article className={estilos.tarjeta}>
               <span className={estilos.tipo}>Resumen de la última hora</span>
               <p className={estilos.motivo}>{resumen?.texto ?? "Sin datos recientes."}</p>

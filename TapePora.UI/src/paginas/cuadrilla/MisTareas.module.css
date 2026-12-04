@@ -56,6 +56,14 @@
   color: var(--color-texto-principal);
 }
 
+/* Lo resuelto se atenúa: se ve qué requiere acción. */
+.listaAtenuada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  opacity: 0.6;
+}
+
 /* ---------- Tarjeta de tarea ---------- */
 
 .tarjetaTarea {
@@ -63,11 +71,30 @@
   flex-direction: column;
   gap: var(--espacio-12);
   background-color: var(--color-superficie);
-  border: 2px solid var(--color-menta);
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio-item);
   padding: var(--espacio-16);
-  box-shadow: 0 4px 16px rgba(6,61,46,0.08);
-  transition: box-shadow var(--transicion-rapida);
+}
+
+/* Acciones de la tarjeta: un botón principal, el resto enlaces de texto. */
+.accionesTarea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-8);
+}
+
+.enlaceTexto {
+  color: var(--color-primario);
+  font-size: var(--tipografia-13);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.enlaceTexto:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .identificador {

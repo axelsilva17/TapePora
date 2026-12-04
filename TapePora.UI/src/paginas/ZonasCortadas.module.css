@@ -66,13 +66,14 @@
   white-space: nowrap;
 }
 
+/* Solo lo que requiere acción lleva color; lo levantado queda neutro. */
 .estadoVigente {
-  background-color: #f3e5f5;
-  color: #7b1fa2;
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
 }
 
 .estadoLevantada {
-  background-color: #eef2f1;
+  background-color: var(--color-neutro-suave);
   color: var(--color-texto-secundario);
 }
 

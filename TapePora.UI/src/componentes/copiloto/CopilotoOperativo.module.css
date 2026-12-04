@@ -442,7 +442,7 @@
 .acciones .aceptar {
   background: var(--color-primario);
   border-color: var(--color-primario);
-  color: #fff;
+  color: var(--primitiva-blanco);
 }
 
 .resizeHandle {

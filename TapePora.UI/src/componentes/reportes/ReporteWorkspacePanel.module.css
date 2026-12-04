@@ -29,16 +29,6 @@
   line-height: 1.25;
 }
 
-.estado {
-  flex: 0 0 auto;
-  padding: 4px 8px;
-  border-radius: var(--radio-pill);
-  background: var(--color-alerta-suave);
-  color: var(--color-alerta);
-  font-size: var(--tipografia-11);
-  font-weight: var(--peso-semibold);
-}
-
 .descripcion {
   margin: 0;
   color: var(--color-texto-secundario);
@@ -60,12 +50,12 @@
   text-align: center;
 }
 
+/* Chunking: secciones con más espacio, sin apilar todo con líneas divisorias. */
 .seccion {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-8);
-  padding-top: var(--espacio-12);
-  border-top: 1px solid var(--color-borde);
+  padding-top: var(--espacio-16);
 }
 
 .subtitulo {
@@ -80,8 +70,34 @@
   gap: var(--espacio-8);
 }
 
-.actual {
-  margin: 0;
+/* El nivel elegido pinta con el mismo semáforo de la lista.
+   Doble clase para ganarle a .primario/.secundario del botón. */
+.seccion .nivelTransitable {
+  background-color: var(--color-exito);
+  border-color: var(--color-exito);
+  color: var(--color-superficie);
+}
+
+.seccion .nivelPrecaucion {
+  background-color: var(--color-alerta);
+  border-color: var(--color-alerta);
+  color: var(--color-texto-principal);
+}
+
+.seccion .nivelCortada {
+  background-color: var(--color-peligro);
+  border-color: var(--color-peligro);
+  color: var(--color-superficie);
+}
+
+@media (hover: hover) {
+  .seccion .nivelTransitable:hover,
+  .seccion .nivelPrecaucion:hover,
+  .seccion .nivelCortada:hover {
+    filter: brightness(0.94);
+    /* Tres clases: le gana al :hover de .primario del botón. */
+    background-color: inherit;
+  }
 }
 
 .form {
@@ -132,13 +148,48 @@
   color: var(--color-alerta);
 }
 
-/* El Guardar cierra el panel: separado del resto por una línea. */
+/* El Guardar cierra el panel: separado por espacio, sin línea. */
 .pie {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-8);
-  padding-top: var(--espacio-12);
-  border-top: 1px solid var(--color-borde);
+  padding-top: var(--espacio-16);
+}
+
+/* Enlaces de texto: acción secundaria sin peso de botón. */
+.enlaceTexto {
+  color: var(--color-primario);
+  font-size: var(--tipografia-13);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.enlaceTexto:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Desplegable de zona cortada. */
+.detalle {
+  border-radius: var(--radio-item);
+}
+
+.summary {
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-bold);
+  cursor: pointer;
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.zonaProminente {
+  padding: var(--espacio-12);
+  border: 1px solid var(--color-borde);
 }
 
 /* Solo cuando el panel no repite la ficha: la página ya trae el título. */

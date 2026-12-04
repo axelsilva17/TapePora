@@ -146,6 +146,12 @@
   background-color: var(--color-superficie-informativa);
 }
 
+/* Lo resuelto se atenúa: se ve qué requiere acción. */
+.filaResuelta td {
+  color: var(--color-texto-secundario);
+  opacity: 0.6;
+}
+
 .fila:focus-visible {
   outline: 2px solid var(--color-primario);
   outline-offset: -2px;

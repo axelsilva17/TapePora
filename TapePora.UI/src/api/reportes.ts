@@ -143,6 +143,59 @@ export function datosTareaDesdeReporte(
   };
 }
 
+// Respuesta paginada del backend
+export interface PaginacionReporte {
+  items: Reporte[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  totalPaginas: number;
+}
+
+// Trae TODOS los reportes con paginación: hace GET /api/reportes?pagina=1&porPagina=20.
+// Funciona con backend paginado (PaginacionReporte) y con backend sin paginación (array crudo).
+export async function obtenerReportesPaginados(pagina = 1, porPagina = 20): Promise<PaginacionReporte> {
+  const params = new URLSearchParams({
+    pagina: String(pagina),
+    porPagina: String(porPagina),
+  });
+  const raw = await obtener<any>(`/reportes?${params.toString()}`);
+
+  // Backend no paginado: devuelve array crudo. Hacemos paginación client-side.
+  if (Array.isArray(raw)) {
+    const start = (pagina - 1) * porPagina;
+    const end = start + porPagina;
+    return {
+      items: raw.slice(start, end),
+      total: raw.length,
+      pagina,
+      porPagina,
+      totalPaginas: Math.ceil(raw.length / porPagina) || 1,
+    };
+  }
+
+  // Backend paginado: normalizamos con valores por defecto seguros
+  return {
+    items: Array.isArray(raw?.items) ? raw.items : [],
+    total: typeof raw?.total === "number" ? raw.total : 0,
+    pagina: typeof raw?.pagina === "number" ? raw.pagina : pagina,
+    porPagina: typeof raw?.porPagina === "number" ? raw.porPagina : porPagina,
+    totalPaginas:
+      typeof raw?.totalPaginas === "number"
+        ? raw.totalPaginas
+        : Math.ceil((raw?.total ?? 0) / porPagina) || 1,
+  };
+}
+
+// Trae los reportes del usuario autenticado con paginación
+export function obtenerMisReportesPaginados(pagina = 1, porPagina = 20): Promise<PaginacionReporte> {
+  const params = new URLSearchParams({
+    pagina: String(pagina),
+    porPagina: String(porPagina),
+  });
+  return obtener<PaginacionReporte>(`/reportes/mios?${params.toString()}`);
+}
+
 // Sube la foto del reporte al backend (POST /api/reportes/foto) y devuelve la dirección donde quedó.
 // File = el archivo que eligió el vecino en el <input type="file">
 export async function subirFoto(foto: File): Promise<string> {

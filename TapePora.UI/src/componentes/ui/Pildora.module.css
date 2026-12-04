@@ -25,33 +25,17 @@
 }
 
 /* ---------- Estado de tarea ---------- */
-/* Cinco tratamientos distintos con los tokens existentes:
-   contorno vacío -> disponible -> asignada -> en movimiento -> resuelta. */
+/* Un solo tratamiento neutro para todos los estados: el texto distingue.
+   El semáforo de color queda reservado para la clasificación de la calle. */
 
-.estadoSinAsignar {
-  border: 1px solid var(--color-borde);
-  color: var(--color-texto-secundario);
-}
-
-.estadoLibre {
-  border: 1px solid var(--color-menta);
-  background-color: var(--color-superficie-informativa);
-  color: var(--color-texto-principal);
-}
-
-.estadoAsignada {
-  background-color: var(--color-alerta-suave);
-  color: var(--color-alerta);
-}
-
-.estadoEnCamino {
-  background-color: var(--color-menta);
-  color: var(--color-texto-principal);
-}
-
+.estadoSinAsignar,
+.estadoLibre,
+.estadoAsignada,
+.estadoEnCamino,
 .estadoResuelto {
-  background-color: var(--color-primario);
-  color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-neutro-suave);
+  color: var(--color-texto-secundario);
 }
 
 /* ---------- Clasificación ---------- */

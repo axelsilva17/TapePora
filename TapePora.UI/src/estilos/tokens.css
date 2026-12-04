@@ -40,6 +40,7 @@
   --color-fondo-item-activo: rgba(255, 255, 255, 0.12);
   --color-fondo-item-hover: rgba(255, 255, 255, 0.08);
   --color-borde: var(--primitiva-verde-200);
+  --color-neutro-suave: #eef2f1;
   --color-exito: var(--primitiva-verde-700);
   --color-exito-suave: var(--primitiva-verde-100);
   --color-alerta: var(--primitiva-dorado-700);

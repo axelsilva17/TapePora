@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { obtenerBorradorTarea } from "../../api/copiloto";
 import { obtenerCuadrillas, type CuadrillaDto } from "../../api/cuadrillas";
@@ -8,6 +9,10 @@ import {
   actualizarClasificacionReporte,
   type Reporte,
 } from "../../api/reportes";
+import {
+  coordenadasReporte,
+  direccionReporte,
+} from "./UbicacionReporte";
 import { crearTarea, type TareaDto } from "../../api/tareas";
 import { crearZonaCortada } from "../../api/zonas";
 import {
@@ -15,7 +20,6 @@ import {
   BannerInfo,
   Boton,
   Campo,
-  Clasificacion,
   Entrada,
   FotoReporte,
   type ClasificacionValor,
@@ -27,6 +31,13 @@ const CLASIFICACIONES: ClasificacionValor[] = [
   "Precaución",
   "No se puede pasar",
 ];
+
+// Mismo estado = mismo color que en la lista (semáforo solo para clasificación).
+const colorNivel: Record<ClasificacionValor, keyof typeof estilos> = {
+  "Se puede pasar": "nivelTransitable",
+  "Precaución": "nivelPrecaucion",
+  "No se puede pasar": "nivelCortada",
+};
 
 function nivelUiDe(nivel: string): ClasificacionValor | null {
   if (nivel === "SePuedePasar") return "Se puede pasar";
@@ -85,6 +96,9 @@ export function ReporteWorkspacePanel({
 
   const datos = reporte;
   const nivelActual = nivelUiDe(datos.nivel);
+  // La zona cortada es sobre todo relevante cuando no se puede pasar.
+  const esNoSePuedePasar =
+    nivelActual === "No se puede pasar" || nivelElegido === "No se puede pasar";
   const cambioClasificacion =
     nivelElegido !== null && nivelElegido !== nivelActual;
   const tareaPendiente =
@@ -208,14 +222,15 @@ export function ReporteWorkspacePanel({
               <span className={estilos.numero}>
                 {numeroReporte(datos.numero)}
               </span>
-              <h2 className={estilos.titulo}>{ubicacionReporte(datos)}</h2>
+              {/* Título: ID o dirección, nunca coordenadas. */}
+              <h2 className={estilos.titulo}>{direccionReporte(datos)}</h2>
             </div>
-            <span className={estilos.estado}>{datos.estado}</span>
           </header>
 
-          <p className={estilos.descripcion}>
-            {datos.descripcion || "Sin comentario"}
-          </p>
+          {/* "Sin comentario" se oculta cuando no hay texto. */}
+          {datos.descripcion?.trim() ? (
+            <p className={estilos.descripcion}>{datos.descripcion.trim()}</p>
+          ) : null}
 
           <div className={estilos.media}>
             {datos.fotoUrl ? (
@@ -230,17 +245,20 @@ export function ReporteWorkspacePanel({
       )}
 
       <section className={estilos.seccion}>
-        <h3 className={estilos.subtitulo}>Clasificación</h3>
+        <h3 className={estilos.subtitulo} id="clasificacion-titulo">Clasificación</h3>
         <div
           className={estilos.clasificaciones}
           role="group"
-          aria-label="Clasificación del reporte"
+          aria-labelledby="clasificacion-titulo"
         >
           {CLASIFICACIONES.map((c) => (
             <Boton
               key={c}
               variante={nivelElegido === c ? "primario" : "secundario"}
               ariaPressed={nivelElegido === c}
+              className={
+                nivelElegido === c ? estilos[colorNivel[c]] : undefined
+              }
               onClick={() => {
                 setNivelElegido(c);
                 marcarCambio();
@@ -250,13 +268,10 @@ export function ReporteWorkspacePanel({
             </Boton>
           ))}
         </div>
-        <p className={estilos.actual}>
-          {nivelActual ? (
-            <Clasificacion nivel={nivelActual} />
-          ) : (
-            "Sin clasificar"
-          )}
-        </p>
+        {/* No se repite la clasificación: los botones muestran cuál está elegida. */}
+        {!nivelActual && !nivelElegido ? (
+          <p className={estilos.pista}>Sin clasificar todavía.</p>
+        ) : null}
         {cambioClasificacion ? (
           <p className={estilos.cambio}>Cambio sin guardar</p>
         ) : null}
@@ -265,9 +280,10 @@ export function ReporteWorkspacePanel({
       <section className={estilos.seccion}>
         <h3 className={estilos.subtitulo}>Tarea</h3>
         {datos.tareaId ? (
-          <Boton variante="secundario" to={`/tareas/${datos.tareaId}`}>
-            Ver tarea {datos.tareaEstado ?? ""}
-          </Boton>
+          // Copy claro: no se mezcla "Libre" de tarea con estado de cuadrilla.
+          <Link className={estilos.enlaceTexto} to={`/tareas/${datos.tareaId}`}>
+            Ver tarea
+          </Link>
         ) : (
           <div className={estilos.form}>
             <Boton
@@ -322,8 +338,16 @@ export function ReporteWorkspacePanel({
         )}
       </section>
 
-      <section className={estilos.seccion}>
-        <h3 className={estilos.subtitulo}>Zona cortada</h3>
+      {/* Zona cortada en desplegable, cerrado por defecto; se destaca cuando no se puede pasar. */}
+      <details
+        className={
+          esNoSePuedePasar
+            ? `${estilos.seccion} ${estilos.detalle} ${estilos.zonaProminente}`
+            : `${estilos.seccion} ${estilos.detalle}`
+        }
+        open={esNoSePuedePasar}
+      >
+        <summary className={estilos.summary}>Zona cortada</summary>
         {datos.zonaCortadaId || zonaCreada ? (
           <p className={estilos.meta}>Reporte vinculado a zona cortada.</p>
         ) : (
@@ -349,20 +373,24 @@ export function ReporteWorkspacePanel({
             </p>
           </div>
         )}
-        <Boton variante="secundario" to="/zonas-cortadas">
+        <Link className={estilos.enlaceTexto} to="/zonas-cortadas">
           Ver zonas cortadas
-        </Boton>
-      </section>
+        </Link>
+      </details>
 
       {mostrarFicha ? (
         <section className={estilos.seccion}>
           <h3 className={estilos.subtitulo}>Ubicación</h3>
+          {/* Coordenadas una sola vez; la dirección va en el título. */}
+          <p className={estilos.meta}>
+            {coordenadasReporte(datos) ?? "Sin coordenadas"}
+          </p>
           {/* llevo al mapa del COE ("/") diciéndole QUÉ reporte mostrar: /?reporte=<id>.
-              Antes iba a "/mapa", que es el mapa del INVITADO (sin reportes) */}
-          <Boton variante="secundario" to={`/?reporte=${datos.id}`}>
+              Antes iba a "/mapa", que es el mapa del INVITADO (sin reportes).
+              Como acción secundaria va como enlace de texto: el botón es Guardar. */}
+          <Link className={estilos.enlaceTexto} to={`/?reporte=${datos.id}`}>
             Ver en mapa
-          </Boton>
-          <p className={estilos.meta}>{ubicacionReporte(datos)}</p>
+          </Link>
         </section>
       ) : null}
 

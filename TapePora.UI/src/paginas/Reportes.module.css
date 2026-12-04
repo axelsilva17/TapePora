@@ -38,29 +38,37 @@
   gap: var(--espacio-10);
 }
 
-.filtro label {
+.filtroTitulo {
   color: var(--color-texto-secundario);
   font-size: var(--tipografia-11);
   font-weight: var(--peso-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.filtro select {
-  height: 36px;
-  min-width: 180px;
-  padding: 0 var(--espacio-12);
+/* Desplegable de filtro: una sola línea, sin competir con la tabla. */
+.filtroSelect {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 var(--espacio-10);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-pill);
+  border-radius: var(--radio-item);
   background-color: var(--color-superficie);
+  color: var(--color-texto-principal);
   font: inherit;
   font-size: var(--tipografia-13);
-  color: var(--color-texto-principal);
+  cursor: pointer;
+  transition: border-color var(--transicion-rapida);
 }
 
-.filtro select:focus-visible {
+.filtroSelect:hover {
   border-color: var(--color-primario);
-  outline: 2px solid var(--color-superficie-informativa);
+}
+
+.filtroSelect:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 /* ---------- Tabla ---------- */
@@ -104,11 +112,7 @@
 }
 
 .colLlegada {
-  width: 136px;
-}
-
-.colEstado {
-  width: 120px;
+  width: 150px;
 }
 
 .colTarea {
@@ -156,30 +160,27 @@
 
 .llegada {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espacio-6);
 }
 
 .fecha {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
+/* "Esperando X": texto simple, sin color hasta pasar umbral. */
 .espera {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: var(--radio-pill);
-  background-color: var(--color-alerta-suave);
-  color: var(--color-alerta);
+  color: var(--color-texto-secundario);
   font-size: var(--tipografia-11);
-  font-weight: var(--peso-semibold);
   line-height: 1.4;
   white-space: nowrap;
 }
 
 .esperaAlerta {
-  background-color: var(--color-alerta);
-  color: #fff;
+  color: var(--color-alerta);
+  font-weight: var(--peso-semibold);
 }
 
 .badge {
@@ -210,50 +211,33 @@
   outline-offset: 2px;
 }
 
+.badgeLink {
+  text-decoration: none;
+}
+
 .badgeNeutro {
-  background-color: #eef2f1;
+  background-color: var(--color-neutro-suave);
   color: var(--color-texto-secundario);
 }
 
-.badgePendiente {
-  background-color: var(--color-alerta-suave);
-  color: var(--color-alerta);
+/* Sin tarea: guion suave, no es una etiqueta. */
+.tareaVacia {
+  color: var(--color-texto-secundario);
 }
 
-.badgeClasificado {
-  background-color: var(--color-exito-suave);
-  color: var(--color-exito);
+/* En camino: texto simple, sin etiqueta de color. */
+.tareaSimple {
+  color: var(--color-texto-secundario);
 }
 
-.badgeError {
-  background-color: var(--color-peligro-suave);
-  color: var(--color-peligro);
-}
-
-.badgeTareaLibre {
-  background-color: #e8f1ff;
-  color: #1d4ed8;
-}
-
-.badgeTareaEnCamino {
-  background-color: var(--color-alerta-suave);
-  color: var(--color-alerta);
-}
-
-.badgeTareaResuelta {
-  background-color: var(--color-exito-suave);
-  color: var(--color-exito);
+/* Lo resuelto se atenúa: se ve qué requiere acción. */
+.filaResuelta {
+  opacity: 0.55;
 }
 
 .filaVacia td {
   height: 96px;
   text-align: center;
-  color: var(--color-texto-secundario);
-}
-
-.pieTabla {
-  margin-top: var(--espacio-12);
-  font-size: var(--tipografia-12);
   color: var(--color-texto-secundario);
 }
 
@@ -299,15 +283,6 @@
 .resumenValor {
   font-size: var(--tipografia-24);
   font-weight: var(--peso-bold);
-  color: var(--color-texto-principal);
-}
-
-.seleccion {
-  font-size: var(--tipografia-13);
-  color: var(--color-texto-secundario);
-}
-
-.seleccion strong {
   color: var(--color-texto-principal);
 }
 
@@ -426,11 +401,6 @@
 
   .filtro {
     justify-content: space-between;
-  }
-
-  .filtro select {
-    min-width: 0;
-    flex: 1;
   }
 }
 
