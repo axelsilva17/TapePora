@@ -7,6 +7,7 @@ import {
   Circle,
   CircleMarker,
   MapContainer,
+  Polyline, // una línea de varios puntos (la uso para marcar la cuadra cortada). Equivale a L.polyline
   Popup,
   TileLayer,
   useMap,
@@ -38,7 +39,7 @@ import {
 import { obtenerReportes, type Reporte } from "../api/reportes";
 // useSearchParams = lee los parámetros de la URL (ej: /?reporte=abc123 → "abc123")
 import { useSearchParams } from "react-router-dom";
-import { obtenerPuntosMapaPublico, type PuntoMapaPublico } from "../api/mapa";
+import { obtenerCuadra, obtenerPuntosMapaPublico, type Cuadra, type PuntoMapaPublico } from "../api/mapa";
 import {
   crearZonaCortada,
   obtenerZonasVigentes,
@@ -218,6 +219,79 @@ function EnfocarReporte({
 
   // no dibuja nada, solo mueve el mapa
   return null;
+}
+
+// Una zona cortada en el mapa. Primero se dibuja el círculo de siempre y le pido al backend
+// la CUADRA de la calle (OpenStreetMap). Cuando llega, cambio el círculo por una línea gruesa
+// sobre la calle: así el conductor (invitado) ve qué cuadra está cortada y puede desviarse.
+// Si no encuentra la cuadra (o OpenStreetMap no responde), queda el círculo.
+function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
+  // la cuadra que devolvió el backend (null = todavía no llegó o no la encontró)
+  const [cuadra, setCuadra] = useState<Cuadra | null>(null);
+
+  // pido la cuadra cuando aparece la zona (o si cambian sus coordenadas)
+  useEffect(() => {
+    // "activo" evita guardar la respuesta si la zona ya se sacó del mapa mientras esperaba
+    let activo = true;
+
+    obtenerCuadra(zona.lat, zona.lng)
+      .then((encontrada) => {
+        // solo la uso si tiene al menos 2 puntos (una línea necesita 2)
+        if (activo && encontrada.puntos.length >= 2) setCuadra(encontrada);
+      })
+      // 404 o error: no hago nada, queda el círculo
+      .catch(() => {});
+
+    return () => {
+      activo = false;
+    };
+  }, [zona.lat, zona.lng]);
+
+  // el contenido de la ventanita es el mismo para la línea y para el círculo
+  const ventanita = (
+    <Popup>
+      <strong>Zona cortada</strong>
+      <br />
+      {/* si conozco la calle por OpenStreetMap la muestro, si no, la dirección cargada */}
+      {cuadra?.calle ?? zona.direccion?.trim() ?? "Sin dirección"}
+      <br />
+      {zona.descripcion}
+    </Popup>
+  );
+
+  // ya llegó la cuadra: dibujo una línea gruesa sobre la calle (L.polyline del resumen de Axel)
+  if (cuadra) {
+    return (
+      <Polyline
+        positions={cuadra.puntos}
+        pathOptions={{
+          color: COLOR_ZONA_CORTADA,
+          weight: 12, // bien gruesa para que tape la calle y se note desde lejos
+          opacity: 0.85,
+          lineCap: "butt", // puntas rectas: la línea termina justo en la esquina
+        }}
+      >
+        {ventanita}
+      </Polyline>
+    );
+  }
+
+  // mientras tanto (o si no hay cuadra), el círculo de siempre
+  return (
+    <Circle
+      center={[zona.lat, zona.lng]}
+      radius={90}
+      pathOptions={{
+        color: COLOR_ZONA_CORTADA,
+        fillColor: COLOR_ZONA_CORTADA,
+        // Más presencia que antes: al 18% se veía grisácea sobre el mapa.
+        fillOpacity: 0.3,
+        weight: 2,
+      }}
+    >
+      {ventanita}
+    </Circle>
+  );
 }
 
 // Componente de la página del mapa (lo exporto para usarlo en App.tsx)
@@ -497,27 +571,9 @@ export function Mapa({ publico = false }: { publico?: boolean }) {
           {/* si vengo de "Ver en mapa", vuelo hasta ese reporte */}
           <EnfocarReporte reporte={reporteElegido} marcador={marcadorElegido} />
 
+          {/* cada zona cortada se dibuja como su cuadra (o como círculo si no se encuentra la calle) */}
           {zonas.map((zona) => (
-            <Circle
-              key={zona.id}
-              center={[zona.lat, zona.lng]}
-              radius={90}
-              pathOptions={{
-                color: COLOR_ZONA_CORTADA,
-                fillColor: COLOR_ZONA_CORTADA,
-                // Más presencia que antes: al 18% se veía grisácea sobre el mapa.
-                fillOpacity: 0.3,
-                weight: 2,
-              }}
-            >
-              <Popup>
-                <strong>Zona cortada</strong>
-                <br />
-                {zona.direccion?.trim() || "Sin dirección"}
-                <br />
-                {zona.descripcion}
-              </Popup>
-            </Circle>
+            <ZonaCortadaEnMapa key={zona.id} zona={zona} />
           ))}
 
           {esCoe

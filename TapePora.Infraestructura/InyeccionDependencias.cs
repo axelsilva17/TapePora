@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Infraestructura.Ia;
+using TapePora.Infraestructura.Mapa;
 using TapePora.Infraestructura.Persistence;
 using TapePora.Infraestructura.Repositorio.Reportes;
 using TapePora.Infraestructura.Repositorio.TareasCuadrillas;
@@ -26,6 +27,13 @@ public static class InyeccionDependencias
         servicios.AgregarPersistencia(configuracion);
         servicios.AgregarRepositoriosEnMemoria();
         servicios.AddSingleton<IOpenRouterServicio, OpenRouterServicio>();
+
+        // cuadras de las zonas cortadas: le pregunta las calles a OpenStreetMap (Overpass).
+        // Le pongo un "User-Agent" (quién soy) porque Overpass lo pide a las apps que lo usan
+        servicios.AddHttpClient("Overpass", cliente =>
+            cliente.DefaultRequestHeaders.UserAgent.ParseAdd("TapePora/1.0 (proyecto educativo)"));
+        // Singleton porque guarda en memoria las cuadras ya buscadas (y no depende de nada por pedido)
+        servicios.AddSingleton<ICuadrasServicio, CuadrasOverpassServicio>();
 
         return servicios;
     }
