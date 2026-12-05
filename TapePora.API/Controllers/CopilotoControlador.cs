@@ -80,6 +80,16 @@ public class CopilotoControlador : ControllerBase
         return Ok(parte);
     }
 
+    /// <summary>Prioridades del turno por reglas; la IA solo redacta `motivo` en una sola llamada. Fallback por reglas.</summary>
+    // GET /api/copiloto/prioridades-turno
+    [HttpGet("prioridades-turno")]
+    [ProducesResponseType(typeof(IReadOnlyList<PrioridadTurnoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PrioridadTurnoDto>>> PrioridadesTurno(CancellationToken ct = default)
+    {
+        var prioridades = await _copiloto.ObtenerPrioridadesTurnoAsync(ct);
+        return Ok(prioridades);
+    }
+
     /// <summary>Propone pares de reportes que podrían ser el mismo hecho (máximo 10).</summary>
     // GET /api/copiloto/pares-similares?metros=300&horas=6
     [HttpGet("pares-similares")]

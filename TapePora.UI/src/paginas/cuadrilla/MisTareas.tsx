@@ -2,7 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { numeroReporte } from "../../api/reportes";
-import { cambiarEstadoTarea, obtenerTareasMias, type TareaDto } from "../../api/tareas";
+import {
+  cambiarEstadoTarea,
+  marcarParadaVisitada,
+  obtenerOrdenVisita,
+  obtenerTareasMias,
+  TURNO_ORDEN_VISITA,
+  type OrdenVisitaDto,
+  type ParadaVisitaDto,
+  type TareaDto,
+} from "../../api/tareas";
 import { EncabezadoPagina } from "../../componentes/layout/EncabezadoPagina";
 import {
   BannerInfo,
@@ -69,6 +78,13 @@ export function MisTareas() {
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
   const [accionId, setAccionId] = useState<string | null>(null);
+  // Orden de visita persistido (COE guarda; cuadrilla lee y marca visitada).
+  const [ordenVisita, setOrdenVisita] = useState<OrdenVisitaDto | null>(null);
+  const [cargandoOrden, setCargandoOrden] = useState(false);
+  const [errorOrden, setErrorOrden] = useState<string | null>(null);
+  const [errorMarcar, setErrorMarcar] = useState<string | null>(null);
+  const [accionParada, setAccionParada] = useState<string | null>(null);
+  const [intentoOrden, setIntentoOrden] = useState(0);
 
   async function avanzar(id: string, estado: "EnCamino" | "Resuelto") {
     if (accionId) return;
@@ -106,6 +122,72 @@ export function MisTareas() {
     };
   }, [intento]);
 
+  // Cuadrilla propia: derivada de las tareas asignadas (no se inventa id).
+  const cuadrillaId = tareas.find((t) => t.cuadrillaId)?.cuadrillaId ?? null;
+
+  // Cargar orden de visita guardado por el COE para esta cuadrilla + turno.
+  useEffect(() => {
+    if (!cuadrillaId) {
+      setOrdenVisita(null);
+      setErrorOrden(null);
+      return;
+    }
+
+    let activo = true;
+    setCargandoOrden(true);
+    setErrorOrden(null);
+
+    obtenerOrdenVisita(cuadrillaId, TURNO_ORDEN_VISITA)
+      .then((orden) => {
+        if (activo) setOrdenVisita(orden);
+      })
+      .catch(() => {
+        if (!activo) return;
+        setOrdenVisita(null);
+        setErrorOrden("No se pudo cargar el orden de visita. Intentá nuevamente.");
+      })
+      .finally(() => {
+        if (activo) setCargandoOrden(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [cuadrillaId, intentoOrden]);
+
+  const tareaPorId = new Map(tareas.map((t) => [t.id, t] as const));
+
+  async function marcarVisitada(parada: ParadaVisitaDto) {
+    if (!ordenVisita || accionParada) return;
+    const clave = `${parada.reporteId}:${parada.tareaId}`;
+    setAccionParada(clave);
+    setErrorMarcar(null);
+    try {
+      const actualizada = await marcarParadaVisitada(
+        ordenVisita.cuadrillaId,
+        ordenVisita.turno,
+        parada.reporteId,
+        parada.tareaId,
+      );
+      setOrdenVisita((actual) =>
+        actual
+          ? {
+              ...actual,
+              paradas: actual.paradas.map((p) =>
+                p.reporteId === parada.reporteId && p.tareaId === parada.tareaId
+                  ? { ...p, visitado: actualizada.visitado }
+                  : p,
+              ),
+            }
+          : actual,
+      );
+    } catch {
+      setErrorMarcar("No se pudo marcar la parada como visitada. Intentá nuevamente.");
+    } finally {
+      setAccionParada(null);
+    }
+  }
+
   if (cargando) return <EsqueletoPagina variante="tarjetas" />;
 
   const pendientes = tareas.filter((tarea) => tarea.estado !== "Resuelto");
@@ -121,6 +203,89 @@ export function MisTareas() {
           Las tareas asignadas aparecen acá con su estado actual.
         </p>
       </Tarjeta>
+
+      <section className={estilos.ordenVisita} aria-labelledby="orden-visita-titulo">
+        <h2 id="orden-visita-titulo" className={estilos.tituloColumna}>
+          Orden de visita
+        </h2>
+        {!cuadrillaId ? (
+          <p className={estilos.descripcionCuadrilla}>
+            No hay una cuadrilla con tareas asignadas para cargar un orden de
+            visita.
+          </p>
+        ) : cargandoOrden ? (
+          <p className={estilos.descripcionCuadrilla} role="status">
+            Cargando orden de visita…
+          </p>
+        ) : errorOrden ? (
+          <Tarjeta className={estilos.tarjetaCuadrilla}>
+            <BannerInfo titulo="No se pudo cargar el orden de visita">
+              {errorOrden}
+            </BannerInfo>
+            <Boton
+              variante="secundario"
+              onClick={() => setIntentoOrden((valor) => valor + 1)}
+            >
+              Reintentar
+            </Boton>
+          </Tarjeta>
+        ) : ordenVisita === null ? (
+          <p className={estilos.descripcionCuadrilla}>
+            El centro de operaciones todavía no guardó un orden de visita para
+            tu cuadrilla.
+          </p>
+        ) : ordenVisita.paradas.length === 0 ? (
+          <p className={estilos.descripcionCuadrilla}>
+            El orden guardado no tiene paradas.
+          </p>
+        ) : (
+          <>
+            <p className={estilos.meta}>
+              {ordenVisita.paradas.filter((p) => p.visitado).length} de{" "}
+              {ordenVisita.paradas.length} visitadas
+            </p>
+            <ol className={estilos.listaOrden}>
+              {ordenVisita.paradas.map((parada) => {
+                const tarea = tareaPorId.get(parada.tareaId);
+                const clave = `${parada.reporteId}:${parada.tareaId}`;
+                return (
+                  <li key={clave} className={estilos.itemOrden}>
+                    <div className={estilos.datosParada}>
+                      <p className={estilos.identificador}>
+                        {tarea
+                          ? numeroReporte(tarea.reporteNumero)
+                          : "Reporte sin datos"}
+                      </p>
+                      {tarea?.descripcion ? (
+                        <p className={estilos.tituloTarea}>{tarea.descripcion}</p>
+                      ) : null}
+                      {parada.nombreCalle ? (
+                        <p className={estilos.meta}>{parada.nombreCalle}</p>
+                      ) : null}
+                    </div>
+                    {parada.visitado ? (
+                      <span className={estilos.visitada}>Visitada</span>
+                    ) : (
+                      <Boton
+                        variante="secundario"
+                        disabled={accionParada !== null}
+                        onClick={() => marcarVisitada(parada)}
+                      >
+                        {accionParada === clave ? "Marcando…" : "Marcar visitada"}
+                      </Boton>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+        {errorMarcar ? (
+          <p className={estilos.errorMarcar} role="alert">
+            {errorMarcar}
+          </p>
+        ) : null}
+      </section>
 
       {error ? (
         <Tarjeta className={estilos.tarjetaCuadrilla}>

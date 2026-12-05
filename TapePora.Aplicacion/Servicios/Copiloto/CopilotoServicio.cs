@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
@@ -14,6 +15,7 @@ public class CopilotoServicio : ICopilotoServicio
     private const string NivelSinClasificar = "SinClasificar";
     // en TareaDto.Estado el único estado cerrado es "Resuelto"; el resto cuenta como abierta
     private const string EstadoTareaResuelta = "Resuelto";
+    private const int MaximaPrioridadesTurno = 5;
 
     private readonly IReportesServicio _reportes;
     private readonly IOpenRouterServicio _openRouter;
@@ -296,6 +298,79 @@ public class CopilotoServicio : ICopilotoServicio
         return parte;
     }
 
+    public async Task<IReadOnlyList<PrioridadTurnoDto>> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default)
+    {
+        var ahoraMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        // los tres servicios comparten el DbContext del request: las consultas van en serie.
+        var reportes = await _reportes.ObtenerTodosAsync(ct);
+        var tareas = await _tareas.ObtenerTodosAsync(ct);
+
+        var prioridades = new List<PrioridadTurnoDto>();
+
+        // Reportes sin tarea: los críticos primero (peso 0), luego el resto (peso 2).
+        foreach (var reporte in reportes)
+        {
+            if (reporte.TareaId is not null)
+                continue;
+
+            var critica = string.Equals(reporte.Nivel, NivelCritico, StringComparison.Ordinal);
+            var desde = FechaMs(reporte.CreatedAt);
+            var motivoRegla = $"Sin tarea asignada · espera {EsperaTexto(desde, ahoraMs)}";
+            var id = reporte.Id.ToString();
+
+            prioridades.Add(new PrioridadTurnoDto
+            {
+                Clave = $"reporte-{id}",
+                Titulo = $"{NumeroReporte(reporte.Numero)} · {NivelTexto(reporte.Nivel)}",
+                Motivo = motivoRegla,
+                Critica = critica,
+                Ruta = $"/reportes/{id}",
+                Peso = critica ? 0 : 2,
+                Desde = desde,
+                MotivoRegla = motivoRegla,
+                MotivoIa = null,
+            });
+        }
+
+        // Tareas abiertas sin cuadrilla (peso 1).
+        foreach (var tarea in tareas)
+        {
+            if (string.Equals(tarea.Estado, EstadoTareaResuelta, StringComparison.Ordinal) || tarea.CuadrillaId is not null)
+                continue;
+
+            var desde = FechaMs(tarea.CreatedAt);
+            var motivoRegla = $"Sin cuadrilla · espera {EsperaTexto(desde, ahoraMs)}";
+            var id = tarea.Id.ToString();
+
+            prioridades.Add(new PrioridadTurnoDto
+            {
+                Clave = $"tarea-{id}",
+                Titulo = $"Tarea de {NumeroReporte(tarea.ReporteNumero)}",
+                Motivo = motivoRegla,
+                Critica = false,
+                Ruta = $"/tareas/{id}",
+                Peso = 1,
+                Desde = desde,
+                MotivoRegla = motivoRegla,
+                MotivoIa = null,
+            });
+        }
+
+        // La IA no filtra ni reordena: se aplica después de elegir y ordenar por reglas.
+        var ordenadas = prioridades
+            .OrderBy(p => p.Peso)
+            .ThenBy(p => p.Desde)
+            .Take(MaximaPrioridadesTurno)
+            .ToList();
+
+        if (ordenadas.Count == 0)
+            return Array.Empty<PrioridadTurnoDto>();
+
+        await RedactarMotivosConIaAsync(ordenadas, ct);
+        return ordenadas;
+    }
+
     public async Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(
         double metros = 300,
         int horas = 6,
@@ -440,6 +515,125 @@ public class CopilotoServicio : ICopilotoServicio
             .OrderBy(p => p.DistanciaMetros)
             .Take(10)
             .ToList();
+    }
+
+    // Una sola llamada para toda la lista. La IA no recibe reportes crudos ni datos sensibles;
+    // solo `clave` + `motivo` por reglas, y solo puede devolver un `motivo` reescrito por `clave`.
+    private async Task RedactarMotivosConIaAsync(IReadOnlyList<PrioridadTurnoDto> prioridades, CancellationToken ct)
+    {
+        if (prioridades.Count == 0)
+            return;
+
+        const string sistema =
+            "Sos redactor de motivos de prioridades de un COE. La lista y el orden ya están decididos por reglas; no los modifiques. " +
+            "Devolvé SOLO JSON válido con un array de objetos {\"clave\":\"...\",\"motivo\":\"...\"}. " +
+            "Un objeto por cada clave recibida, sin agregar ni quitar claves. Reescribí únicamente el motivo en español claro, " +
+            "una oración breve, sin inventar datos, sin agregar hechos y sin decidir prioridad. Conservá los datos del motivo original.";
+
+        var usuario = JsonSerializer.Serialize(prioridades.Select(p => new
+        {
+            p.Clave,
+            motivo = p.MotivoRegla,
+        }));
+
+        string? json;
+        try
+        {
+            json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // OpenRouter caído, sin cuota o con error: queda el motivo por reglas.
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+
+        var clavesValidas = prioridades.Select(p => p.Clave).ToHashSet(StringComparer.Ordinal);
+        var motivosIa = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        try
+        {
+            using var doc = JsonDocument.Parse(ExtraerArregloJson(json));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                    continue;
+                if (!item.TryGetProperty("clave", out var claveProp) || claveProp.ValueKind != JsonValueKind.String)
+                    continue;
+                if (!item.TryGetProperty("motivo", out var motivoProp) || motivoProp.ValueKind != JsonValueKind.String)
+                    continue;
+
+                var clave = claveProp.GetString();
+                var motivo = motivoProp.GetString();
+                if (string.IsNullOrWhiteSpace(clave) || string.IsNullOrWhiteSpace(motivo) || !clavesValidas.Contains(clave))
+                    continue;
+
+                var motivoNormalizado = LimitarPalabras(motivo.Replace('\r', ' ').Replace('\n', ' ').Trim(), 20);
+                if (!string.IsNullOrWhiteSpace(motivoNormalizado))
+                    motivosIa[clave] = motivoNormalizado;
+            }
+        }
+        catch (JsonException)
+        {
+            // respuesta inválida de IA: fallback por reglas
+            return;
+        }
+
+        foreach (var prioridad in prioridades)
+        {
+            if (!motivosIa.TryGetValue(prioridad.Clave, out var motivoIa))
+                continue;
+
+            prioridad.Motivo = motivoIa;
+            prioridad.MotivoIa = motivoIa;
+        }
+    }
+
+    private static long FechaMs(DateTime fecha)
+    {
+        var dto = fecha.Kind switch
+        {
+            DateTimeKind.Utc => new DateTimeOffset(fecha, TimeSpan.Zero),
+            DateTimeKind.Local => new DateTimeOffset(fecha),
+            _ => new DateTimeOffset(DateTime.SpecifyKind(fecha, DateTimeKind.Utc)),
+        };
+
+        return dto.ToUnixTimeMilliseconds();
+    }
+
+    private static string EsperaTexto(long desdeMs, long ahoraMs)
+    {
+        var minutos = Math.Max(0, (ahoraMs - desdeMs) / 60000);
+        if (minutos < 60)
+            return $"{minutos.ToString(CultureInfo.InvariantCulture)} min";
+
+        var horas = minutos / 60;
+        var resto = minutos % 60;
+        return resto == 0
+            ? $"{horas.ToString(CultureInfo.InvariantCulture)} h"
+            : $"{horas.ToString(CultureInfo.InvariantCulture)} h {resto.ToString(CultureInfo.InvariantCulture)} min";
+    }
+
+    private static string NumeroReporte(int? numero)
+    {
+        var valor = numero is > 0 ? numero.Value : 0;
+        return $"R-{valor.ToString("000", CultureInfo.InvariantCulture)}";
+    }
+
+    private static string NivelTexto(string nivel)
+    {
+        return nivel switch
+        {
+            "SePuedePasar" => "Se puede pasar",
+            "Precaucion" => "Precaución",
+            NivelCritico => "No se puede pasar",
+            _ => "Sin clasificar",
+        };
     }
 
     // Texto del parte armado por reglas: se usa cuando no hay IA o la respuesta no sirve.

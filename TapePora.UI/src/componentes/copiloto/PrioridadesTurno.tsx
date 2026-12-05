@@ -1,10 +1,13 @@
 // Prioridades del turno: contenido de la pestaña "Situación" del copiloto.
-// El orden lo calculan reglas del COE (sin IA): qué atender primero y por qué.
-// La explicación con IA se suma cuando el backend exponga ese dato.
+// El orden lo calculan reglas del COE (nunca la IA): qué atender primero.
+// `motivo` viene del backend (`GET /api/copiloto/prioridades-turno`): IA si hay
+// respuesta válida, si no regla. Si el endpoint falla, caemos al cálculo local
+// con reglas (`calcular`) usando `obtenerReportes` + `obtenerTareas`.
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { obtenerPrioridadesTurno, type PrioridadTurno } from "../../api/copiloto";
 import {
   nivelParaClasificacion,
   numeroReporte,
@@ -16,16 +19,6 @@ import panelEstilos from "./CopilotoOperativo.module.css";
 import estilos from "./PrioridadesTurno.module.css";
 
 const MAXIMA = 5;
-
-type Prioridad = {
-  clave: string;
-  titulo: string;
-  motivo: string;
-  critica: boolean;
-  ruta: string;
-  peso: number;
-  desde: number;
-};
 
 function fechaMs(iso: string): number {
   const ms = new Date(iso).getTime();
@@ -46,33 +39,41 @@ function nivelTexto(nivel: string): string {
 
 // Lista corta y determinística: críticos sin tarea, tareas sin cuadrilla y
 // reportes que llevan más tiempo esperando. Nunca decide: solo ordena.
-function calcular(reportes: Reporte[], tareas: TareaDto[]): Prioridad[] {
-  const prioridades: Prioridad[] = [];
+// Fallback por reglas cuando el endpoint del backend no está disponible:
+// mismo cálculo de siempre, con `motivo` por reglas (sin IA).
+function calcular(reportes: Reporte[], tareas: TareaDto[]): PrioridadTurno[] {
+  const prioridades: PrioridadTurno[] = [];
 
   for (const reporte of reportes) {
     if (reporte.tareaId) continue;
     const critica = reporte.nivel === "NoSePuedePasar";
+    const motivo = `Sin tarea asignada · espera ${esperaTexto(reporte.createdAt)}`;
     prioridades.push({
       clave: `reporte-${reporte.id}`,
       titulo: `${numeroReporte(reporte.numero)} · ${nivelTexto(reporte.nivel)}`,
-      motivo: `Sin tarea asignada · espera ${esperaTexto(reporte.createdAt)}`,
+      motivo,
       critica,
       ruta: `/reportes/${reporte.id}`,
       peso: critica ? 0 : 2,
       desde: fechaMs(reporte.createdAt),
+      motivoRegla: motivo,
+      motivoIa: null,
     });
   }
 
   for (const tarea of tareas) {
     if (tarea.estado === "Resuelto" || tarea.cuadrillaId) continue;
+    const motivo = `Sin cuadrilla · espera ${esperaTexto(tarea.createdAt)}`;
     prioridades.push({
       clave: `tarea-${tarea.id}`,
       titulo: `Tarea de ${numeroReporte(tarea.reporteNumero)}`,
-      motivo: `Sin cuadrilla · espera ${esperaTexto(tarea.createdAt)}`,
+      motivo,
       critica: false,
       ruta: `/tareas/${tarea.id}`,
       peso: 1,
       desde: fechaMs(tarea.createdAt),
+      motivoRegla: motivo,
+      motivoIa: null,
     });
   }
 
@@ -82,7 +83,7 @@ function calcular(reportes: Reporte[], tareas: TareaDto[]): Prioridad[] {
 }
 
 export function PrioridadesTurno({ visible }: { visible: boolean }) {
-  const [items, setItems] = useState<Prioridad[] | null>(null);
+  const [items, setItems] = useState<PrioridadTurno[] | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
 
@@ -98,6 +99,21 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
     setError(false);
 
     try {
+      // 1) Backend: reglas eligen qué entra y el orden; el `motivo` viene
+      //    redactado por IA si hay respuesta válida, si no por reglas.
+      //    No decidimos acá; mostramos `motivo` tal cual.
+      try {
+        const prioridades = await obtenerPrioridadesTurno();
+        if (solicitudRef.current !== solicitud) return;
+        if (!Array.isArray(prioridades)) throw new Error("Respuesta inválida");
+        setItems(prioridades);
+        return;
+      } catch {
+        // Si el endpoint falla, caemos al cálculo local con reglas.
+        if (solicitudRef.current !== solicitud) return;
+      }
+
+      // 2) Fallback por reglas (sin IA): mismo cálculo de siempre.
       const [reportes, tareas] = await Promise.allSettled([
         obtenerReportes(),
         obtenerTareas(),
@@ -202,8 +218,8 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
       ) : null}
 
       <p className={panelEstilos.meta}>
-        Orden calculado con reglas del COE; la explicación con IA todavía no está
-        disponible.
+        El orden lo calculan reglas del COE; la IA no decide prioridades, solo
+        puede redactar el motivo.
       </p>
 
       {/* Región viva estable: existe antes de que cambie el estado. */}

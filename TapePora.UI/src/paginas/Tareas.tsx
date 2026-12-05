@@ -8,7 +8,12 @@ import {
   numeroReporte,
   obtenerReportesPaginados,
 } from "../api/reportes";
-import { obtenerTareas, type TareaDto } from "../api/tareas";
+import {
+  guardarOrdenVisita,
+  obtenerTareas,
+  TURNO_ORDEN_VISITA,
+  type TareaDto,
+} from "../api/tareas";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
 import {
   BannerInfo,
@@ -155,6 +160,9 @@ export function Tareas() {
   const [cuadrillaElegida, setCuadrillaElegida] = useState("");
   const [orden, setOrden] = useState<Parada[] | null>(null);
   const [anuncioOrden, setAnuncioOrden] = useState("");
+  const [guardandoOrden, setGuardandoOrden] = useState(false);
+  const [ordenGuardada, setOrdenGuardada] = useState(false);
+  const [errorGuardarOrden, setErrorGuardarOrden] = useState<string | null>(null);
   const [porPagina, setPorPagina] = useState(20);
 
   // Cargar tareas
@@ -222,6 +230,8 @@ export function Tareas() {
     setCuadrillaElegida(id);
     setOrden(null);
     setAnuncioOrden("");
+    setOrdenGuardada(false);
+    setErrorGuardarOrden(null);
   }
 
   // Determinístico y sin IA: arranca por la parada más urgente y desde ahí
@@ -229,6 +239,9 @@ export function Tareas() {
   // No se inventa ubicación: las paradas sin coordenadas reales van al final y no generan distancia.
   function sugerirOrden() {
     if (!cuadrillaElegida) return;
+
+    setOrdenGuardada(false);
+    setErrorGuardarOrden(null);
 
     // Map de reportes reales por id (incluye coordenadas reales del reporte).
     const porId = new Map<string | null, ReporteResumen>();
@@ -295,6 +308,39 @@ export function Tareas() {
 
     setOrden(ruta);
     setAnuncioOrden(`Orden listo: ${ruta.length} paradas.`);
+  }
+
+  // Guarda la sugerencia mostrada como orden de visita persistido (COE).
+  // No inventa calles ni coordenadas: nombreCalle queda null; visitado arranca en false.
+  async function guardarOrden() {
+    if (!cuadrillaElegida || !orden || orden.length === 0 || guardandoOrden) return;
+
+    setGuardandoOrden(true);
+    setErrorGuardarOrden(null);
+
+    try {
+      const paradas = orden.map((parada, indice) => ({
+        reporteId: parada.tarea.reporteId,
+        tareaId: parada.tarea.id,
+        orden: indice + 1,
+        nombreCalle: null,
+        visitado: false,
+      }));
+
+      const guardada = await guardarOrdenVisita({
+        cuadrillaId: cuadrillaElegida,
+        turno: TURNO_ORDEN_VISITA,
+        paradas,
+      });
+
+      setOrdenGuardada(true);
+      setAnuncioOrden(`Orden guardado: ${guardada.paradas.length} paradas.`);
+    } catch {
+      setOrdenGuardada(false);
+      setErrorGuardarOrden("No se pudo guardar el orden. Intentá nuevamente.");
+    } finally {
+      setGuardandoOrden(false);
+    }
   }
 
   const distanciaTotal = orden
@@ -496,10 +542,33 @@ export function Tareas() {
                   ))}
                 </ol>
                 <div className={estilos.acciones}>
-                  <Boton variante="secundario" onClick={() => setOrden(null)}>
+                  <Boton
+                    onClick={guardarOrden}
+                    disabled={guardandoOrden}
+                  >
+                    {guardandoOrden ? "Guardando…" : "Guardar orden"}
+                  </Boton>
+                  <Boton
+                    variante="secundario"
+                    onClick={() => {
+                      setOrden(null);
+                      setOrdenGuardada(false);
+                      setErrorGuardarOrden(null);
+                    }}
+                  >
                     Descartar
                   </Boton>
                 </div>
+                {ordenGuardada ? (
+                  <p className={estilos.meta} role="status">
+                    Orden guardado. La cuadrilla ya puede verlo.
+                  </p>
+                ) : null}
+                {errorGuardarOrden ? (
+                  <p className={estilos.error} role="alert">
+                    {errorGuardarOrden}
+                  </p>
+                ) : null}
                 <p className={estilos.nota}>
                   Empieza por la parada más urgente y sigue por la más cercana.
                   La distancia no sigue calles: es una guía, no una ruta.

@@ -89,6 +89,25 @@ export function obtenerParteTurno(horas = 8): Promise<ParteTurno> {
   return obtener<ParteTurno>(`/copiloto/parte-turno?${params.toString()}`);
 }
 
+// Prioridad del turno. Las reglas eligen qué entra y el orden; la IA solo redacta `motivo`.
+// Coincide con PrioridadTurnoDto.cs de C#
+export interface PrioridadTurno {
+  clave: string;
+  titulo: string;
+  motivo: string; // listo para mostrar: IA si hay respuesta válida; si no, `motivoRegla`
+  critica: boolean;
+  ruta: string;
+  peso: number;
+  desde: number; // milisegundos Unix
+  motivoRegla: string; // motivo original generado por reglas; siempre presente
+  motivoIa: string | null; // motivo redactado por IA; null si se usa fallback por reglas
+}
+
+// Pide las prioridades del turno (máximo 5): GET /api/copiloto/prioridades-turno (solo COE y admin)
+export function obtenerPrioridadesTurno(): Promise<PrioridadTurno[]> {
+  return obtener<PrioridadTurno[]>("/copiloto/prioridades-turno");
+}
+
 // Pide los pares que se parecen: GET /api/copiloto/pares-similares?metros=300&horas=6
 export function obtenerParesSimilares(
   metros = 300,

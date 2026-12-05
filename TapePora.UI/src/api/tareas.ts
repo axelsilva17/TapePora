@@ -80,3 +80,66 @@ export function obtenerTareasMias(): Promise<TareaDto[]> {
 export function obtenerHistorialTarea(id: string): Promise<HistorialTareaDto[]> {
   return obtener<HistorialTareaDto[]>(`/tareas/${id}/historial`);
 }
+
+// --- Orden de visita persistido (COE guarda, cuadrilla lee y marca visitada) ---
+// Contratos C#: ParadaVisitaDto / OrdenVisitaDto / MarcarParadaVisitadaDto.
+// No se inventa nombreCalle: si no hay dato real, queda null.
+// No hay enum de turno en el backend (solo se exige no vacío): usamos un turno único.
+
+export interface ParadaVisitaDto {
+  reporteId: string;
+  tareaId: string;
+  orden: number;
+  nombreCalle?: string | null;
+  visitado: boolean;
+}
+
+export interface OrdenVisitaDto {
+  cuadrillaId: string;
+  turno: string;
+  paradas: ParadaVisitaDto[];
+}
+
+/** Turno único compartido COE ↔ cuadrilla. El backend no define valores; no se inventa una lista. */
+export const TURNO_ORDEN_VISITA = "General";
+
+/** COE: guarda la sugerencia de orden por cuadrilla + turno. POST /tareas/orden-visita */
+export function guardarOrdenVisita(orden: OrdenVisitaDto): Promise<OrdenVisitaDto> {
+  return enviar<OrdenVisitaDto>("/tareas/orden-visita", orden);
+}
+
+/**
+ * Cuadrilla: lee el orden guardado. GET /tareas/orden-visita/{cuadrillaId}?turno=
+ * Devuelve null si el backend responde 404 (no hay orden); propaga el resto de errores.
+ */
+export async function obtenerOrdenVisita(
+  cuadrillaId: string,
+  turno: string,
+): Promise<OrdenVisitaDto | null> {
+  try {
+    return await obtener<OrdenVisitaDto>(
+      `/tareas/orden-visita/${cuadrillaId}?turno=${encodeURIComponent(turno)}`,
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "Error 404") return null;
+    throw error;
+  }
+}
+
+/**
+ * Cuadrilla: marca una parada como visitada.
+ * PATCH /tareas/orden-visita/{cuadrillaId}/turno/{turno}/paradas/{reporteId}/{tareaId}/visitada
+ * El endpoint no recibe cuerpo; visitado=true lo fija el backend.
+ */
+export function marcarParadaVisitada(
+  cuadrillaId: string,
+  turno: string,
+  reporteId: string,
+  tareaId: string,
+): Promise<ParadaVisitaDto> {
+  return enviarConMetodo<ParadaVisitaDto>(
+    `/tareas/orden-visita/${cuadrillaId}/turno/${encodeURIComponent(turno)}/paradas/${reporteId}/${tareaId}/visitada`,
+    null,
+    "PATCH",
+  );
+}

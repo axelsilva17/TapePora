@@ -22,4 +22,7 @@ public interface ICopilotoServicio
 
     // propone pares de reportes que podrían ser el mismo hecho, fuera de la regla de 50 m / 2 h.
     Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(double metros = 300, int horas = 6, CancellationToken ct = default);
+
+    // prioridades del turno: lista y orden por reglas; la IA solo redacta `motivo`, sin persistir.
+    Task<IReadOnlyList<PrioridadTurnoDto>> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default);
 }

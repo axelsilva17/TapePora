@@ -2,8 +2,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios;
 using TapePora.Infraestructura.Ia;
 using TapePora.Infraestructura.Mapa;
+using TapePora.Infraestructura.Persistencia;
 using TapePora.Infraestructura.Persistence;
 using TapePora.Infraestructura.Repositorio.Reportes;
 using TapePora.Infraestructura.Repositorio.TareasCuadrillas;
@@ -27,6 +29,10 @@ public static class InyeccionDependencias
         servicios.AgregarPersistencia(configuracion);
         servicios.AgregarRepositoriosEnMemoria();
         servicios.AddSingleton<IOpenRouterServicio, OpenRouterServicio>();
+
+        // OrdenVisita: tabla cruda separada del contexto EF principal.
+        servicios.AddScoped<IOrdenVisitaStore, OrdenVisitaStore>();
+        servicios.AddScoped<IOrdenVisitaServicio, OrdenVisitaServicio>();
 
         // cuadras de las zonas cortadas: le pregunta las calles a OpenStreetMap (Overpass).
         // Le pongo un "User-Agent" (quién soy) porque Overpass lo pide a las apps que lo usan

@@ -132,8 +132,59 @@
   gap: var(--espacio-12);
 }
 
+/* ---------- Orden de visita persistido ---------- */
+
+.ordenVisita {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.listaOrden {
+  list-style: decimal;
+  margin: 0;
+  padding: 0 0 0 var(--espacio-24);
+}
+
+.itemOrden {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+  padding: var(--espacio-12) 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.itemOrden:first-child {
+  border-top: 0;
+}
+
+.datosParada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  min-width: 0;
+}
+
+.visitada {
+  flex: none;
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  color: var(--color-exito);
+}
+
+.errorMarcar {
+  font-size: var(--tipografia-13);
+  color: var(--color-peligro);
+}
+
 @media (max-width: 639px) {
   .tituloCuadrilla {
     font-size: var(--tipografia-18);
+  }
+
+  .itemOrden {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
