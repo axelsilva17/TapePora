@@ -12,8 +12,16 @@ namespace TapePora.Infraestructura.Mapa;
 // Así el conductor que entra como invitado ve qué cuadra está cortada y puede desviarse.
 public class CuadrasOverpassServicio : ICuadrasServicio
 {
-    // dirección del servicio gratis de OpenStreetMap para consultar calles
-    private const string UrlOverpass = "https://overpass-api.de/api/interpreter";
+    // servidores gratis de OpenStreetMap ("Overpass") para consultar calles.
+    // Son públicos y a veces alguno está caído o saturado (responde 502/504),
+    // así que los pruebo EN ORDEN hasta que uno conteste (igual que la lista de modelos de OpenRouter)
+    private static readonly string[] UrlsOverpass =
+    {
+        "https://overpass-api.de/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+    };
     // busco calles a menos de 150 metros del punto (alcanza para encontrar la calle y sus esquinas)
     private const int RadioBusquedaMetros = 150;
     // si la calle más cercana está a más de 60 metros, no la marco (sería otra calle, no la de la zona)
@@ -73,21 +81,37 @@ public class CuadrasOverpassServicio : ICuadrasServicio
             "[highway~\"^(primary|secondary|tertiary|residential|unclassified|living_street|trunk|pedestrian)$\"];" +
             "out geom;";
 
+        // pruebo cada servidor; el primero que conteste bien gana
+        foreach (var url in UrlsOverpass)
+        {
+            var calles = await ConsultarServidorAsync(url, consulta, ct);
+            if (calles is not null)
+                return calles;
+        }
+
+        // ninguno contestó: devuelvo null (el mapa deja el círculo y la próxima vez se reintenta)
+        return null;
+    }
+
+    // Manda la consulta a UN servidor de Overpass y lee las calles.
+    // Devuelve null si ese servidor falló o tardó demasiado (así se prueba el siguiente)
+    private async Task<List<Calle>?> ConsultarServidorAsync(string url, string consulta, CancellationToken ct)
+    {
         var cliente = _httpClientFactory.CreateClient("Overpass");
 
         try
         {
-            // le doy como máximo 45 segundos (es un servicio gratis y a veces está lento)
+            // le doy como máximo 30 segundos a cada servidor (son gratis y a veces están lentos)
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(45));
+            cts.CancelAfter(TimeSpan.FromSeconds(30));
 
             // Overpass recibe la consulta como un formulario con el campo "data"
             using var formulario = new FormUrlEncodedContent(new Dictionary<string, string> { ["data"] = consulta });
-            using var respuesta = await cliente.PostAsync(UrlOverpass, formulario, cts.Token);
+            using var respuesta = await cliente.PostAsync(url, formulario, cts.Token);
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Overpass respondió {Estado}", respuesta.StatusCode);
+                _logger.LogWarning("Overpass {Url} respondió {Estado}; pruebo el siguiente", url, respuesta.StatusCode);
                 return null;
             }
 
@@ -123,8 +147,8 @@ public class CuadrasOverpassServicio : ICuadrasServicio
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            // se cortó internet, Overpass tardó más de 45 s, o vino algo raro: no rompo la API
-            _logger.LogWarning(ex, "No pude consultar las calles en OpenStreetMap");
+            // se cortó internet, el servidor tardó más de 30 s, o vino algo raro: no rompo la API
+            _logger.LogWarning(ex, "Overpass {Url} no respondió; pruebo el siguiente", url);
             return null;
         }
     }
