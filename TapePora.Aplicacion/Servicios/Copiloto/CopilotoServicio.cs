@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+using TapePora.Aplicacion.Servicios.DTOs;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 
 namespace TapePora.Aplicacion.Servicios.Copiloto;
@@ -16,22 +17,27 @@ public class CopilotoServicio : ICopilotoServicio
     // en TareaDto.Estado el único estado cerrado es "Resuelto"; el resto cuenta como abierta
     private const string EstadoTareaResuelta = "Resuelto";
     private const int MaximaPrioridadesTurno = 5;
+    // memoria Tiky recuperada como contexto: NO reordena ni filtra; tope de recall.
+    private const int MaximaMemoriaTurno = 5;
 
     private readonly IReportesServicio _reportes;
     private readonly IOpenRouterServicio _openRouter;
     private readonly IZonasServicio _zonas;
     private readonly ITareasServicio _tareas;
+    private readonly ITikyMemoriaServicio _memoria;
 
     public CopilotoServicio(
         IReportesServicio reportes,
         IOpenRouterServicio openRouter,
         IZonasServicio zonas,
-        ITareasServicio tareas)
+        ITareasServicio tareas,
+        ITikyMemoriaServicio memoria)
     {
         _reportes = reportes;
         _openRouter = openRouter;
         _zonas = zonas;
         _tareas = tareas;
+        _memoria = memoria;
     }
 
     public async Task<IReadOnlyList<GrupoDuplicadosDto>> DetectarDuplicadosAsync(CancellationToken ct = default)
@@ -192,22 +198,57 @@ public class CopilotoServicio : ICopilotoServicio
             "Sos copiloto operativo de un COE. Resumí en español claro, una sola oración, sin inventar datos. " +
             "No tomes decisiones; solo informá.";
 
-        var usuario = JsonSerializer.Serialize(new
+        // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
+        // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior.
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+
+        string usuario;
+        if (memoria.Count == 0)
         {
-            minutos,
-            zona,
-            total = resultado.Total,
-            criticos = resultado.Criticos,
-            reportes = recientes.Take(20).Select(r => new
+            usuario = JsonSerializer.Serialize(new
             {
-                r.Descripcion,
-                r.Nivel,
-                r.Direccion,
-                r.CreatedAt,
-                r.TareaEstado,
-                r.ZonaCortadaId,
-            }),
-        });
+                minutos,
+                zona,
+                total = resultado.Total,
+                criticos = resultado.Criticos,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+            });
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                minutos,
+                zona,
+                total = resultado.Total,
+                criticos = resultado.Criticos,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
 
         var texto = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: false, modelo: null, ct);
         if (!string.IsNullOrWhiteSpace(texto))
@@ -264,28 +305,69 @@ public class CopilotoServicio : ICopilotoServicio
             "Sos copiloto de COE. Redactá el parte de turno en español, máximo 10 líneas, sin inventar datos, " +
             "usando solo los números y reportes provistos. No des órdenes; informá.";
 
-        var usuario = JsonSerializer.Serialize(new
+        // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
+        // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+
+        string usuario;
+        if (memoria.Count == 0)
         {
-            horas,
-            desde,
-            hasta,
-            total = parte.Total,
-            criticos = parte.Criticos,
-            sinClasificar = parte.SinClasificar,
-            zonasVigentes = parte.ZonasVigentes,
-            tareasAbiertas = parte.TareasAbiertas,
-            tareasSinAsignar = parte.TareasSinAsignar,
-            reportes = recientes.Take(20).Select(r => new
+            usuario = JsonSerializer.Serialize(new
             {
-                r.Descripcion,
-                r.Nivel,
-                r.Direccion,
-                r.CreatedAt,
-                r.TareaEstado,
-                r.ZonaCortadaId,
-            }),
-            instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
-        });
+                horas,
+                desde,
+                hasta,
+                total = parte.Total,
+                criticos = parte.Criticos,
+                sinClasificar = parte.SinClasificar,
+                zonasVigentes = parte.ZonasVigentes,
+                tareasAbiertas = parte.TareasAbiertas,
+                tareasSinAsignar = parte.TareasSinAsignar,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+            });
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                horas,
+                desde,
+                hasta,
+                total = parte.Total,
+                criticos = parte.Criticos,
+                sinClasificar = parte.SinClasificar,
+                zonasVigentes = parte.ZonasVigentes,
+                tareasAbiertas = parte.TareasAbiertas,
+                tareasSinAsignar = parte.TareasSinAsignar,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
 
         var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
         var textoIa = ExtraerTextoParte(json);
@@ -298,7 +380,7 @@ public class CopilotoServicio : ICopilotoServicio
         return parte;
     }
 
-    public async Task<IReadOnlyList<PrioridadTurnoDto>> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default)
+    public async Task<PrioridadesTurnoRespuesta> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default)
     {
         var ahoraMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
@@ -364,11 +446,46 @@ public class CopilotoServicio : ICopilotoServicio
             .Take(MaximaPrioridadesTurno)
             .ToList();
 
-        if (ordenadas.Count == 0)
-            return Array.Empty<PrioridadTurnoDto>();
+        // Recall de memoria Tiky: se agrega como contexto, NUNCA reordena ni filtra `ordenadas`.
+        // Fallback sin memoria: si la memoria falla o no hay nada, sigue exactamente como antes (memoriaCount=0).
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        var memoriaCount = memoria.Count;
 
-        await RedactarMotivosConIaAsync(ordenadas, ct);
-        return ordenadas;
+        if (ordenadas.Count > 0)
+            await RedactarMotivosConIaAsync(ordenadas, memoria, ct);
+
+        return new PrioridadesTurnoRespuesta
+        {
+            Prioridades = ordenadas,
+            MemoriaUsada = memoriaCount > 0,
+            MemoriaCount = memoriaCount,
+        };
+    }
+
+    public Task<TikyMemoriaDto?> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default)
+        => _memoria.mem_save(memoria, ct);
+
+    public Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
+        string? query = null,
+        string? scope = null,
+        string? type = null,
+        string? topicKey = null,
+        string? session = null,
+        int topK = 10,
+        CancellationToken ct = default)
+        => _memoria.mem_search(query, scope, type, topicKey, session, topK, ct);
+
+    // Recall de memoria Tiky para el turno. No toca el orden. Cualquier fallo -> lista vacía (fallback sin memoria).
+    private async Task<IReadOnlyList<TikyMemoriaDto>> RecuperarMemoriaTurnoAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await _memoria.mem_search(query: null, scope: null, type: null, topicKey: null, session: null, topK: MaximaMemoriaTurno, ct: ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return Array.Empty<TikyMemoriaDto>();
+        }
     }
 
     public async Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(
@@ -519,7 +636,10 @@ public class CopilotoServicio : ICopilotoServicio
 
     // Una sola llamada para toda la lista. La IA no recibe reportes crudos ni datos sensibles;
     // solo `clave` + `motivo` por reglas, y solo puede devolver un `motivo` reescrito por `clave`.
-    private async Task RedactarMotivosConIaAsync(IReadOnlyList<PrioridadTurnoDto> prioridades, CancellationToken ct)
+    private async Task RedactarMotivosConIaAsync(
+        IReadOnlyList<PrioridadTurnoDto> prioridades,
+        IReadOnlyList<TikyMemoriaDto> memoria,
+        CancellationToken ct)
     {
         if (prioridades.Count == 0)
             return;
@@ -530,11 +650,33 @@ public class CopilotoServicio : ICopilotoServicio
             "Un objeto por cada clave recibida, sin agregar ni quitar claves. Reescribí únicamente el motivo en español claro, " +
             "una oración breve, sin inventar datos, sin agregar hechos y sin decidir prioridad. Conservá los datos del motivo original.";
 
-        var usuario = JsonSerializer.Serialize(prioridades.Select(p => new
+        var claves = prioridades.Select(p => new
         {
             p.Clave,
             motivo = p.MotivoRegla,
-        }));
+        });
+
+        // memoria Tiky como contexto adicional, sin reordenar. Si no hay memoria, payload idéntico al anterior.
+        string usuario;
+        if (memoria.Count == 0)
+        {
+            usuario = JsonSerializer.Serialize(claves);
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                prioridades = claves,
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
 
         string? json;
         try

@@ -103,9 +103,21 @@ export interface PrioridadTurno {
   motivoIa: string | null; // motivo redactado por IA; null si se usa fallback por reglas
 }
 
-// Pide las prioridades del turno (máximo 5): GET /api/copiloto/prioridades-turno (solo COE y admin)
-export function obtenerPrioridadesTurno(): Promise<PrioridadTurno[]> {
-  return obtener<PrioridadTurno[]>("/copiloto/prioridades-turno");
+// Respuesta de GET /api/copiloto/prioridades-turno.
+// El backend ahora envuelve la lista: `{ prioridades, memoriaUsada, memoriaCount }`.
+// `prioridades` es la lista sin reordenar. `memoriaUsada` indica si se usó
+// memoria; `memoriaCount` cuántos recuerdos. No se inventa texto extra.
+export interface PrioridadesTurnoRespuesta {
+  prioridades: PrioridadTurno[]; // lista sin reordenar
+  memoriaUsada: boolean; // si el backend usó memoria
+  memoriaCount: number; // cuántos recuerdos se usaron
+}
+
+// Pide las prioridades del turno (máximo 5): GET /api/copiloto/prioridades-turno (solo COE y admin).
+// Mantiene compatibilidad: si llega un array crudo, se devuelve tal cual;
+// la validación de `prioridades` y el fallback local `calcular` viven en el consumidor.
+export function obtenerPrioridadesTurno(): Promise<PrioridadesTurnoRespuesta | PrioridadTurno[]> {
+  return obtener<PrioridadesTurnoRespuesta | PrioridadTurno[]>("/copiloto/prioridades-turno");
 }
 
 // Pide los pares que se parecen: GET /api/copiloto/pares-similares?metros=300&horas=6

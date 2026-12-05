@@ -72,6 +72,17 @@
   animation-delay: 0.5s;
 }
 
+/* Pensando + mirar arriba: pupilas levantadas sin pisar `gpEscaneo`.
+   Regla del archivo: un elemento = un transform. `gpEscaneo` (no-preference)
+   sigue corriendo sin cambios sobre `transform`; este `translateY` es el
+   mismo offset -2.6px que sostiene la mirada cuando la animación se apaga
+   (prefers-reduced-motion). `.gp-mira` sigue usando `translate`, separado. */
+.gotaInline :global(.gota-estado-pensando .gp-ir) {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(-2.6px);
+}
+
 @keyframes gpBrota {
   0% { transform: translateY(6px) scale(0.96); }
   55% { transform: translateY(-4px) scale(1.03); }

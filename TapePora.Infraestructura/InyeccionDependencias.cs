@@ -34,6 +34,10 @@ public static class InyeccionDependencias
         servicios.AddScoped<IOrdenVisitaStore, OrdenVisitaStore>();
         servicios.AddScoped<IOrdenVisitaServicio, OrdenVisitaServicio>();
 
+        // Tiky memoria: SQLite separado (tiky-memory.db), SQL crudo, NO EF, NO DB principal, NO migraciones.
+        servicios.AddSingleton<ITikyMemoriaStore, TikyMemoriaStore>();
+        servicios.AddScoped<ITikyMemoriaServicio, TikyMemoriaServicio>();
+
         // cuadras de las zonas cortadas: le pregunta las calles a OpenStreetMap (Overpass).
         // Le pongo un "User-Agent" (quién soy) porque Overpass lo pide a las apps que lo usan
         servicios.AddHttpClient("Overpass", cliente =>

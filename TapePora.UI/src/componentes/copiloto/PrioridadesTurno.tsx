@@ -7,7 +7,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { obtenerPrioridadesTurno, type PrioridadTurno } from "../../api/copiloto";
+import {
+  obtenerPrioridadesTurno,
+  type PrioridadTurno,
+  type PrioridadesTurnoRespuesta,
+} from "../../api/copiloto";
 import {
   nivelParaClasificacion,
   numeroReporte,
@@ -86,6 +90,9 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
   const [items, setItems] = useState<PrioridadTurno[] | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
+  // Memoria del backend: se expone tal cual, sin añadir texto obligatorio.
+  const [memoriaUsada, setMemoriaUsada] = useState(false);
+  const [memoriaCount, setMemoriaCount] = useState(0);
 
   // Cada pedido lleva un número: si llega una respuesta vieja, la ignoramos.
   const solicitudRef = useRef(0);
@@ -97,19 +104,45 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
     solicitudRef.current = solicitud;
     setCargando(true);
     setError(false);
+    setMemoriaUsada(false);
+    setMemoriaCount(0);
 
     try {
       // 1) Backend: reglas eligen qué entra y el orden; el `motivo` viene
       //    redactado por IA si hay respuesta válida, si no por reglas.
-      //    No decidimos acá; mostramos `motivo` tal cual.
+      //    No decidimos acá; mostramos `motivo` tal cual. No reordenamos.
       try {
-        const prioridades = await obtenerPrioridadesTurno();
+        const respuesta = await obtenerPrioridadesTurno();
         if (solicitudRef.current !== solicitud) return;
-        if (!Array.isArray(prioridades)) throw new Error("Respuesta inválida");
-        setItems(prioridades);
+
+        // Compatibilidad: si llega un array crudo, usarlo tal cual.
+        // Si viene `{ prioridades, memoriaUsada, memoriaCount }`, leer campos.
+        let lista: unknown;
+        let usoMemoria = false;
+        let conteoMemoria = 0;
+
+        if (Array.isArray(respuesta)) {
+          lista = respuesta;
+        } else if (respuesta && typeof respuesta === "object") {
+          const r = respuesta as Partial<PrioridadesTurnoRespuesta>;
+          lista = r.prioridades;
+          usoMemoria = r.memoriaUsada === true;
+          conteoMemoria =
+            typeof r.memoriaCount === "number" && Number.isFinite(r.memoriaCount)
+              ? r.memoriaCount
+              : 0;
+        }
+
+        // Si `prioridades` no es array, respuesta inválida -> fallback local `calcular`.
+        if (!Array.isArray(lista)) throw new Error("Respuesta inválida");
+
+        // No reordenamos: respetamos el orden del backend.
+        setItems(lista as PrioridadTurno[]);
+        setMemoriaUsada(usoMemoria);
+        setMemoriaCount(conteoMemoria);
         return;
       } catch {
-        // Si el endpoint falla, caemos al cálculo local con reglas.
+        // Si el endpoint falla o responde inválido, caemos al cálculo local con reglas.
         if (solicitudRef.current !== solicitud) return;
       }
 
@@ -123,17 +156,26 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
       // Si fallan las dos fuentes no hay nada que ordenar: mostramos el error.
       if (reportes.status === "rejected" && tareas.status === "rejected") {
         setError(true);
+        setMemoriaUsada(false);
+        setMemoriaCount(0);
         return;
       }
 
+      // Fallback por reglas (sin IA): mismo cálculo de siempre; sin memoria.
       setItems(
         calcular(
           reportes.status === "fulfilled" ? reportes.value : [],
           tareas.status === "fulfilled" ? tareas.value : [],
         ),
       );
+      setMemoriaUsada(false);
+      setMemoriaCount(0);
     } catch {
-      if (solicitudRef.current === solicitud) setError(true);
+      if (solicitudRef.current === solicitud) {
+        setError(true);
+        setMemoriaUsada(false);
+        setMemoriaCount(0);
+      }
     } finally {
       if (solicitudRef.current === solicitud) setCargando(false);
     }
@@ -159,14 +201,12 @@ export function PrioridadesTurno({ visible }: { visible: boolean }) {
   if (!visible) return null;
 
   return (
-    <article className={panelEstilos.tarjeta}>
+    <article
+      className={panelEstilos.tarjeta}
+      data-memoria-usada={memoriaUsada ? "true" : "false"}
+      data-memoria-count={memoriaCount}
+    >
       <span className={panelEstilos.tipo}>Prioridades del turno</span>
-
-      {cargando ? (
-        <p className={panelEstilos.meta} role="status" aria-live="polite">
-          Calculando prioridades…
-        </p>
-      ) : null}
 
       {!cargando && error ? (
         <div className={estilos.bloqueError}>

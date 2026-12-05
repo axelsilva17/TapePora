@@ -18,6 +18,10 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+    <!-- Memoria Tiky: SQLite separado (tiky-memory.db) con SQL crudo, NO EF Core, NO la DB principal. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <!-- CVE-2025-6965 / GHSA-2m69-gcr7-jv3q: SQLitePCLRaw.lib.e_sqlite3 <=2.1.11 (SQLite <3.50.2); se fija la version con SQLite patcheado. -->
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>

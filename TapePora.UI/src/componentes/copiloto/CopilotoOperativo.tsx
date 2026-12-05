@@ -1050,6 +1050,9 @@ export function CopilotoOperativo() {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
+        {estado === "pensando" ? (
+          <span className={estilos.pensandoFlotante} aria-hidden="true">Pensando...</span>
+        ) : null}
         <Gota estado={estado} className={estilos.gota} />
         {estado === "sugerencias" && pendientes > 0 ? (
           <span key={`badge-${estado}-${pendientes}`} className={estilos.badge} aria-hidden="true">{pendientes}</span>

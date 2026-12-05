@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.API.Controllers;
 
@@ -80,14 +81,17 @@ public class CopilotoControlador : ControllerBase
         return Ok(parte);
     }
 
-    /// <summary>Prioridades del turno por reglas; la IA solo redacta `motivo` en una sola llamada. Fallback por reglas.</summary>
+    /// <summary>
+    /// Prioridades del turno por reglas; la IA solo redacta `motivo` en una sola llamada. Fallback por reglas.
+    /// Envuelto en `PrioridadesTurnoRespuesta`: lista SIN reordenar + memoria Tiky (memoriaUsada/memoriaCount).
+    /// </summary>
     // GET /api/copiloto/prioridades-turno
     [HttpGet("prioridades-turno")]
-    [ProducesResponseType(typeof(IReadOnlyList<PrioridadTurnoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<PrioridadTurnoDto>>> PrioridadesTurno(CancellationToken ct = default)
+    [ProducesResponseType(typeof(PrioridadesTurnoRespuesta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PrioridadesTurnoRespuesta>> PrioridadesTurno(CancellationToken ct = default)
     {
-        var prioridades = await _copiloto.ObtenerPrioridadesTurnoAsync(ct);
-        return Ok(prioridades);
+        var respuesta = await _copiloto.ObtenerPrioridadesTurnoAsync(ct);
+        return Ok(respuesta);
     }
 
     /// <summary>Propone pares de reportes que podrían ser el mismo hecho (máximo 10).</summary>
@@ -101,5 +105,43 @@ public class CopilotoControlador : ControllerBase
     {
         var pares = await _copiloto.DetectarParesSimilaresAsync(metros, horas, ct);
         return Ok(pares);
+    }
+
+    /// <summary>
+    /// mem_save: guarda memoria Tiky (upsert por topic_key) en SQLite separado tiky-memory.db.
+    /// No cambia rutas ni auth; usa la policy existente del controller. Fallback sin memoria: 503 si no se pudo guardar.
+    /// </summary>
+    // POST tiky-memoria (también /api/copiloto/tiky-memoria)
+    [HttpPost("tiky-memoria")]
+    [HttpPost("/tiky-memoria")]
+    [ProducesResponseType(typeof(TikyMemoriaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<TikyMemoriaDto>> GuardarMemoriaTiky([FromBody] TikyMemoriaDto memoria, CancellationToken ct = default)
+    {
+        var guardada = await _copiloto.mem_save(memoria, ct);
+        if (guardada is null)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, "Memoria Tiky no disponible.");
+
+        return Ok(guardada);
+    }
+
+    /// <summary>
+    /// mem_search: recall de memoria Tiky. FTS5 con fallback LIKE + filtros + top_k. Fallback sin memoria: lista vacía.
+    /// </summary>
+    // GET tiky-memoria/buscar (también /api/copiloto/tiky-memoria/buscar)
+    [HttpGet("tiky-memoria/buscar")]
+    [HttpGet("/tiky-memoria/buscar")]
+    [ProducesResponseType(typeof(IReadOnlyList<TikyMemoriaDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TikyMemoriaDto>>> BuscarMemoriaTiky(
+        [FromQuery] string? query = null,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? type = null,
+        [FromQuery(Name = "topic_key")] string? topicKey = null,
+        [FromQuery] string? session = null,
+        [FromQuery(Name = "top_k")] int topK = 10,
+        CancellationToken ct = default)
+    {
+        var resultados = await _copiloto.mem_search(query, scope, type, topicKey, session, topK, ct);
+        return Ok(resultados);
     }
 }

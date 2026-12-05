@@ -512,6 +512,12 @@ export function Login() {
                   onChange={(evento) =>
                     actualizarAcceso("nombreUsuario", evento.target.value)
                   }
+                  onKeyDown={(evento) => {
+                    if (evento.key === "Enter") {
+                      evento.preventDefault();
+                      void ingresar();
+                    }
+                  }}
                   autoComplete="username"
                   className={
                     erroresAcceso.nombreUsuario ? estilos.controlError : undefined
@@ -537,6 +543,12 @@ export function Login() {
                   onChange={(evento) =>
                     actualizarAcceso("contrasena", evento.target.value)
                   }
+                  onKeyDown={(evento) => {
+                    if (evento.key === "Enter") {
+                      evento.preventDefault();
+                      void ingresar();
+                    }
+                  }}
                   autoComplete="current-password"
                   className={
                     erroresAcceso.contrasena ? estilos.controlError : undefined
