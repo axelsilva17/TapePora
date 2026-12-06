@@ -54,6 +54,11 @@ public static class InyeccionDependencias
         var proveedor = configuracion[ClaveProveedor] ?? ProveedorPostgres;
         var cadenaConexion = configuracion.GetConnectionString("DefaultConnection");
 
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
+            throw new InvalidOperationException(
+                "Falta la cadena de conexión (ConnectionStrings:DefaultConnection). " +
+                "Configurala con User Secrets en local o con la variable de entorno ConnectionStrings__DefaultConnection en el deploy.");
+
         servicios.AddDbContext<AppDbContext>(opciones =>
         {
             if (string.Equals(proveedor, ProveedorSqlServer, StringComparison.OrdinalIgnoreCase))

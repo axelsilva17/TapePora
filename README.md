@@ -59,6 +59,18 @@ clasificación manual. Con tiempo límite (~10 s), corte temporal tras 3 fallos-
 - **Frontend:**Html, Css, JavaScript, React, Vite, Leaflet
 - **IA:** APIs gratuitas de terceros (Gemini, Groq, Mistral/OpenRouter)
 
+## Configuración local (secretos)
+
+El repositorio no incluye secretos. La cadena de conexión, la clave JWT y la clave de la semilla se configuran con User Secrets en local y con variables de entorno en el deploy.
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<cadena>" --project TapePora.API
+dotnet user-secrets set "Jwt:Key" "<clave>" --project TapePora.API
+dotnet user-secrets set "Semilla:Clave" "<clave-demo>" --project TapePora.API
+```
+
+En producción, usá las variables `ConnectionStrings__DefaultConnection`, `Jwt__Key` y `Semilla__Clave`.
+Los nombres esperados están en `TapePora.API/appsettings.Example.json`.
 
 ## Equipo
 
