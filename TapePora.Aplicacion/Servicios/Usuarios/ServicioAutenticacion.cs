@@ -20,9 +20,9 @@ public class ServicioAutenticacion : IServicioAutenticacion
     {
         var nombreUsuario = (dto.NombreUsuario ?? string.Empty).Trim().ToLowerInvariant();
         var usuario = await _repositorio.ObtenerPorNombreUsuarioAsync(nombreUsuario, ct);
-
-        if (usuario is null || usuario.Rol != rol)
-            return null;
+        
+        if (usuario is null || usuario.Rol != rol || !usuario.Activo)
+        return null;
 
         if (!_claves.Verificar(dto.Clave ?? string.Empty, usuario.ClaveHash))
             return null;
@@ -50,9 +50,12 @@ public class ServicioAutenticacion : IServicioAutenticacion
     }
 
     private static UsuarioDto Mapear(Usuario usuario) => new()
-    {
-        Id = usuario.Id,
-        NombreUsuario = usuario.NombreUsuario,
-        Rol = usuario.Rol.ToString(),
-    };
+{
+    Id = usuario.Id,
+    NombreUsuario = usuario.NombreUsuario,
+    NombreCompleto = usuario.NombreCompleto,
+    Rol = usuario.Rol.ToString(),
+    Activo = usuario.Activo,
+    CuadrillaId = usuario.CuadrillaId,
+};
 }

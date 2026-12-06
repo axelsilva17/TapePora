@@ -33,3 +33,36 @@ export async function enviarConMetodo<T>(
   if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
   return respuesta.json() as Promise<T>;
 }
+/** Error con el mensaje que manda el backend ({ mensaje }) y el status HTTP. */
+export class ErrorApi extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** PATCH/PUT/DELETE cuya respuesta no trae cuerpo (204). Conserva el mensaje del servidor. */
+export async function enviarSinRespuesta(
+  ruta: string,
+  metodo: "PATCH" | "PUT" | "DELETE",
+  cuerpo?: unknown,
+): Promise<void> {
+  const respuesta = await fetch(`${API_URL}${ruta}`, {
+    method: metodo,
+    headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    credentials: "include",
+  });
+  if (!respuesta.ok) {
+    let mensaje = `Error ${respuesta.status}`;
+    try {
+      const datos = await respuesta.json();
+      if (datos?.mensaje) mensaje = datos.mensaje;
+    } catch {
+      /* sin cuerpo JSON */
+    }
+    throw new ErrorApi(mensaje, respuesta.status);
+  }
+}

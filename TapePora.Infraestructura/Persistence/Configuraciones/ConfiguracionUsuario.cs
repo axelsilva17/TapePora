@@ -19,27 +19,29 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
             .IsRequired()
             .HasMaxLength(100);
 
-
         mapeo.HasIndex(usuario => usuario.NombreUsuario)
             .IsUnique();
 
         mapeo.Property(usuario => usuario.ClaveHash)
             .IsRequired()
             .HasMaxLength(256);
-        
+
         mapeo.Property(usuario => usuario.Rol)
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(50);
-                    // la cuadrilla del usuario: en el script la columna se llama "id_cuadrillas"
-             mapeo.Property(usuario => usuario.CuadrillaId)
+
+        // columnas NombreCompleto y Activo del script SQL
+        mapeo.Property(usuario => usuario.NombreCompleto)
+            .HasColumnName("NombreCompleto")
+            .HasMaxLength(150);
+
+        mapeo.Property(usuario => usuario.Activo)
+            .HasColumnName("Activo")
+            .IsRequired();
+
+        // la cuadrilla del usuario: en el script la columna se llama "id_cuadrillas"
+        mapeo.Property(usuario => usuario.CuadrillaId)
             .HasColumnName("id_cuadrillas");
     }
-
-
-
-
-
-
-
 }

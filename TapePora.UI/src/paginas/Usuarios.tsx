@@ -2,20 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Pencil, Plus, UserCheck, UserX } from "lucide-react";
 
-import { obtenerUsuarios, type UsuarioLista } from "../api/usuarios";
+import { ErrorApi } from "../api/cliente";
+import { obtenerCuadrillas, type CuadrillaDto } from "../api/cuadrillas";
+import {
+  actualizarUsuario,
+  crearUsuario,
+  desactivarUsuario,
+  obtenerUsuarios,
+  reactivarUsuario,
+  type UsuarioLista,
+} from "../api/usuarios";
 import { EncabezadoPagina } from "../componentes/layout/EncabezadoPagina";
-import { BannerInfo, EsqueletoPagina } from "../componentes/ui";
+import { EsqueletoPagina } from "../componentes/ui";
 import { useAutenticacion } from "../contexto/ContextoAutenticacion";
 
 import "./Usuarios.css";
 
-/** Roles que guarda el servidor; las etiquetas son las que ya usa esta pantalla. */
-const ROLES_CONOCIDOS = [
-  "Persona",
-  "OperadorCoe",
-  "Cuadrilla",
-  "Administrador",
-] as const;
+const ROLES_CONOCIDOS = ["Persona", "OperadorCoe", "Cuadrilla", "Administrador"] as const;
 
 const ETIQUETAS_ROL: Record<string, string> = {
   Persona: "Persona",
@@ -28,17 +31,13 @@ function etiquetaRol(rol: string): string {
   return ETIQUETAS_ROL[rol] ?? rol;
 }
 
-/**
- * Vista local: el endpoint solo expone id, nombreUsuario y rol. El nombre
- * mostrado reutiliza nombreUsuario y el estado se asume activo hasta que haya
- * un endpoint que informe la baja.
- */
 interface UsuarioLocal {
   id: string;
   nombre: string;
   username: string;
   rol: string;
   activo: boolean;
+  cuadrillaId: string | null;
 }
 
 interface FormularioUsuario {
@@ -47,9 +46,12 @@ interface FormularioUsuario {
   username: string;
   password: string;
   rol: string;
+  cuadrillaId: string;
 }
 
-type Errores = Partial<Record<"nombre" | "username" | "password", string>>;
+type Errores = Partial<
+  Record<"username" | "password" | "cuadrilla" | "general", string>
+>;
 
 const formularioVacio: FormularioUsuario = {
   id: null,
@@ -57,29 +59,35 @@ const formularioVacio: FormularioUsuario = {
   username: "",
   password: "",
   rol: "OperadorCoe",
+  cuadrillaId: "",
 };
 
-function desdeServidor(lista: UsuarioLista[]): UsuarioLocal[] {
-  return lista.map(({ id, nombreUsuario, rol }) => ({
-    id,
-    nombre: nombreUsuario,
-    username: nombreUsuario,
-    rol,
-    activo: true,
-  }));
+function aLocal(u: UsuarioLista): UsuarioLocal {
+  return {
+    id: u.id,
+    nombre: u.nombreCompleto?.trim() || u.nombreUsuario,
+    username: u.nombreUsuario,
+    rol: u.rol,
+    activo: u.activo ?? true,
+    cuadrillaId: u.cuadrillaId ?? null,
+  };
 }
 
-function nuevoIdLocal(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+function mensajeDeError(err: unknown, porDefecto: string): string {
+  if (err instanceof ErrorApi) return err.message;
+  if (err instanceof Error) {
+    if (err.message.includes("409")) return "Ese usuario ya existe.";
+    if (err.message.includes("400")) return "Revisá los datos ingresados.";
+    if (err.message.includes("403")) return "No tenés permiso para hacer esto.";
   }
-  return `local-${Date.now()}`;
+  return porDefecto;
 }
 
 export function Usuarios() {
   const { usuario } = useAutenticacion();
   const rolSesion = usuario?.rol ?? null;
   const [usuarios, setUsuarios] = useState<UsuarioLocal[]>([]);
+  const [cuadrillas, setCuadrillas] = useState<CuadrillaDto[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtroRol, setFiltroRol] = useState("Todos");
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null);
@@ -87,6 +95,8 @@ export function Usuarios() {
   const [usuarioADesactivar, setUsuarioADesactivar] = useState<UsuarioLocal | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [avisoAccion, setAvisoAccion] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     if (rolSesion && rolSesion !== "Administrador") return;
@@ -97,7 +107,7 @@ export function Usuarios() {
     obtenerUsuarios()
       .then((lista) => {
         if (!activo) return;
-        setUsuarios(desdeServidor(Array.isArray(lista) ? lista : []));
+        setUsuarios((Array.isArray(lista) ? lista : []).map(aLocal));
         setError("");
       })
       .catch((fallo: unknown) => {
@@ -113,6 +123,15 @@ export function Usuarios() {
         if (activo) setCargando(false);
       });
 
+    // Las cuadrillas solo sirven para el selector; si fallan no bloquean la pantalla.
+    obtenerCuadrillas()
+      .then((lista) => {
+        if (activo) setCuadrillas(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => {
+        if (activo) setCuadrillas([]);
+      });
+
     return () => {
       activo = false;
     };
@@ -120,8 +139,6 @@ export function Usuarios() {
 
   const esEdicion = formulario !== null && formulario.id !== null;
 
-  // El filtro se arma con los roles que devolvió el servidor (y los que surgen
-  // de los cambios locales), no con una lista fija de demostración.
   const rolesDisponibles = useMemo(() => {
     const roles = usuarios.map((u) => u.rol);
     if (filtroRol !== "Todos") roles.push(filtroRol);
@@ -135,7 +152,6 @@ export function Usuarios() {
 
   const usuariosFiltrados = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase("es-AR");
-
     return usuarios.filter(
       (u) =>
         (texto.length === 0 ||
@@ -148,17 +164,20 @@ export function Usuarios() {
   // ---------- Formulario ----------
   const abrirCrear = () => {
     setErrores({});
+    setAvisoAccion("");
     setFormulario({ ...formularioVacio });
   };
 
-  const abrirEditar = (usuario: UsuarioLocal) => {
+  const abrirEditar = (u: UsuarioLocal) => {
     setErrores({});
+    setAvisoAccion("");
     setFormulario({
-      id: usuario.id,
-      nombre: usuario.nombre,
-      username: usuario.username,
+      id: u.id,
+      nombre: u.nombre === u.username ? "" : u.nombre,
+      username: u.username,
       password: "",
-      rol: usuario.rol,
+      rol: u.rol,
+      cuadrillaId: u.cuadrillaId ?? "",
     });
   };
 
@@ -175,71 +194,100 @@ export function Usuarios() {
 
   const validar = (f: FormularioUsuario): Errores => {
     const nuevos: Errores = {};
-    if (!f.nombre.trim()) nuevos.nombre = "El nombre es obligatorio";
 
     if (!f.username.trim()) {
       nuevos.username = "El usuario es obligatorio";
     } else if (/\s/.test(f.username)) {
       nuevos.username = "El usuario no puede tener espacios";
-    } else if (usuarios.some((u) => u.username === f.username && u.id !== f.id)) {
+    } else if (
+      usuarios.some(
+        (u) => u.username.toLowerCase() === f.username.trim().toLowerCase() && u.id !== f.id,
+      )
+    ) {
       nuevos.username = "Ese usuario ya existe";
     }
 
     if (f.id === null && f.password.length < 6) {
       nuevos.password = "La contraseña debe tener al menos 6 caracteres";
     }
+    if (f.id !== null && f.password && f.password.length < 6) {
+      nuevos.password = "La nueva contraseña debe tener al menos 6 caracteres";
+    }
+    if (f.rol === "Cuadrilla" && !f.cuadrillaId) {
+      nuevos.cuadrilla = "Elegí la cuadrilla a la que pertenece";
+    }
     return nuevos;
   };
 
-  const guardar = (e: FormEvent<HTMLFormElement>) => {
+  const guardar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!formulario) return;
+    if (!formulario || guardando) return;
 
     const nuevos = validar(formulario);
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) return;
 
-    if (formulario.id !== null) {
-      setUsuarios(
-        usuarios.map((u) =>
-          u.id === formulario.id
-            ? {
-                ...u,
-                nombre: formulario.nombre,
-                username: formulario.username,
-                rol: formulario.rol,
-              }
-            : u,
-        ),
-      );
-    } else {
-      setUsuarios([
-        ...usuarios,
-        {
-          id: nuevoIdLocal(),
-          nombre: formulario.nombre,
-          username: formulario.username,
+    const cuadrillaId = formulario.rol === "Cuadrilla" ? formulario.cuadrillaId : null;
+    const nombreCompleto = formulario.nombre.trim() || null;
+
+    setGuardando(true);
+    try {
+      if (formulario.id !== null) {
+        const actualizado = await actualizarUsuario(formulario.id, {
+          nombreUsuario: formulario.username.trim(),
+          nombreCompleto,
           rol: formulario.rol,
-          activo: true,
-        },
-      ]);
+          cuadrillaId,
+          nuevaContrasena: formulario.password || null,
+        });
+        setUsuarios((previos) =>
+          previos.map((u) => (u.id === actualizado.id ? aLocal(actualizado) : u)),
+        );
+      } else {
+        const creado = await crearUsuario({
+          nombreUsuario: formulario.username.trim(),
+          nombreCompleto,
+          contrasena: formulario.password,
+          rol: formulario.rol,
+          cuadrillaId,
+        });
+        setUsuarios((previos) => [...previos, aLocal(creado)]);
+      }
+      cerrarFormulario();
+    } catch (err) {
+      setErrores({
+        general: mensajeDeError(err, "No se pudo guardar el usuario en el servidor."),
+      });
+    } finally {
+      setGuardando(false);
     }
-    cerrarFormulario();
   };
 
   // ---------- Desactivar / reactivar ----------
-  const confirmarDesactivar = () => {
+  const confirmarDesactivar = async () => {
     if (!usuarioADesactivar) return;
-    setUsuarios(
-      usuarios.map((u) =>
-        u.id === usuarioADesactivar.id ? { ...u, activo: false } : u,
-      ),
-    );
-    setUsuarioADesactivar(null);
+    const objetivo = usuarioADesactivar;
+    try {
+      await desactivarUsuario(objetivo.id);
+      setUsuarios((previos) =>
+        previos.map((u) => (u.id === objetivo.id ? { ...u, activo: false } : u)),
+      );
+      setAvisoAccion("");
+    } catch (err) {
+      setAvisoAccion(mensajeDeError(err, "No se pudo desactivar el usuario."));
+    } finally {
+      setUsuarioADesactivar(null);
+    }
   };
 
-  const reactivar = (id: string) => {
-    setUsuarios(usuarios.map((u) => (u.id === id ? { ...u, activo: true } : u)));
+  const reactivar = async (id: string) => {
+    try {
+      await reactivarUsuario(id);
+      setUsuarios((previos) => previos.map((u) => (u.id === id ? { ...u, activo: true } : u)));
+      setAvisoAccion("");
+    } catch (err) {
+      setAvisoAccion(mensajeDeError(err, "No se pudo reactivar el usuario."));
+    }
   };
 
   const encabezado = <EncabezadoPagina titulo="Gestión de Usuarios" />;
@@ -280,12 +328,12 @@ export function Usuarios() {
     <>
       {encabezado}
 
-      <BannerInfo titulo="Cambios locales">
-        La creación, edición y desactivación de usuarios todavía no se guardan
-        en el servidor.
-      </BannerInfo>
+      {avisoAccion && (
+        <p className="usuarios-campo__error" role="alert">
+          {avisoAccion}
+        </p>
+      )}
 
-      {/* Buscador, filtro y botón nuevo */}
       <div className="usuarios-barra">
         <input
           type="text"
@@ -315,7 +363,6 @@ export function Usuarios() {
         </button>
       </div>
 
-      {/* Tabla */}
       <div className="usuarios-tarjeta">
         <table className="usuarios-tabla">
           <thead>
@@ -386,13 +433,18 @@ export function Usuarios() {
         </table>
       </div>
 
-      {/* Modal crear / editar */}
       {formulario && (
         <div className="usuarios-modal-fondo">
           <form onSubmit={guardar} className="usuarios-modal">
             <h2 className="usuarios-modal__titulo">
               {esEdicion ? "Editar usuario" : "Nuevo usuario"}
             </h2>
+
+            {errores.general && (
+              <p className="usuarios-campo__error" role="alert">
+                {errores.general}
+              </p>
+            )}
 
             <label className="usuarios-campo">
               <span className="usuarios-campo__etiqueta">Nombre completo</span>
@@ -402,7 +454,6 @@ export function Usuarios() {
                 onChange={cambiarCampo}
                 className="usuarios-input"
               />
-              {errores.nombre && <span className="usuarios-campo__error">{errores.nombre}</span>}
             </label>
 
             <label className="usuarios-campo">
@@ -418,21 +469,22 @@ export function Usuarios() {
               )}
             </label>
 
-            {!esEdicion && (
-              <label className="usuarios-campo">
-                <span className="usuarios-campo__etiqueta">Contraseña inicial</span>
-                <input
-                  type="password"
-                  name="password"
-                  value={formulario.password}
-                  onChange={cambiarCampo}
-                  className="usuarios-input"
-                />
-                {errores.password && (
-                  <span className="usuarios-campo__error">{errores.password}</span>
-                )}
-              </label>
-            )}
+            <label className="usuarios-campo">
+              <span className="usuarios-campo__etiqueta">
+                {esEdicion ? "Nueva contraseña (opcional)" : "Contraseña inicial"}
+              </span>
+              <input
+                type="password"
+                name="password"
+                value={formulario.password}
+                onChange={cambiarCampo}
+                className="usuarios-input"
+                autoComplete="new-password"
+              />
+              {errores.password && (
+                <span className="usuarios-campo__error">{errores.password}</span>
+              )}
+            </label>
 
             <label className="usuarios-campo">
               <span className="usuarios-campo__etiqueta">Rol</span>
@@ -450,6 +502,28 @@ export function Usuarios() {
               </select>
             </label>
 
+            {formulario.rol === "Cuadrilla" && (
+              <label className="usuarios-campo">
+                <span className="usuarios-campo__etiqueta">Cuadrilla</span>
+                <select
+                  name="cuadrillaId"
+                  value={formulario.cuadrillaId}
+                  onChange={cambiarCampo}
+                  className="usuarios-input"
+                >
+                  <option value="">Elegí una cuadrilla...</option>
+                  {cuadrillas.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+                {errores.cuadrilla && (
+                  <span className="usuarios-campo__error">{errores.cuadrilla}</span>
+                )}
+              </label>
+            )}
+
             <div className="usuarios-modal__botones">
               <button
                 type="button"
@@ -458,15 +532,18 @@ export function Usuarios() {
               >
                 Cancelar
               </button>
-              <button type="submit" className="usuarios-boton usuarios-boton--primario">
-                Guardar
+              <button
+                type="submit"
+                className="usuarios-boton usuarios-boton--primario"
+                disabled={guardando}
+              >
+                {guardando ? "Guardando..." : "Guardar"}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Modal confirmar desactivación */}
       {usuarioADesactivar && (
         <div className="usuarios-modal-fondo">
           <div className="usuarios-modal usuarios-modal--chico">
