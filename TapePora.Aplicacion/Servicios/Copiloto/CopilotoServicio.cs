@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+using TapePora.Aplicacion.Servicios.DTOs;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 
 namespace TapePora.Aplicacion.Servicios.Copiloto;
@@ -11,14 +13,31 @@ public class CopilotoServicio : ICopilotoServicio
     private const double DistanciaMaximaMetros = 50; // a menos de 50 metros...
     private static readonly TimeSpan TiempoMaximo = TimeSpan.FromHours(2); // ...y con menos de 2 horas de diferencia
     private const string NivelCritico = "NoSePuedePasar";
+    private const string NivelSinClasificar = "SinClasificar";
+    // en TareaDto.Estado el único estado cerrado es "Resuelto"; el resto cuenta como abierta
+    private const string EstadoTareaResuelta = "Resuelto";
+    private const int MaximaPrioridadesTurno = 5;
+    // memoria Tiky recuperada como contexto: NO reordena ni filtra; tope de recall.
+    private const int MaximaMemoriaTurno = 5;
 
     private readonly IReportesServicio _reportes;
     private readonly IOpenRouterServicio _openRouter;
+    private readonly IZonasServicio _zonas;
+    private readonly ITareasServicio _tareas;
+    private readonly ITikyMemoriaServicio _memoria;
 
-    public CopilotoServicio(IReportesServicio reportes, IOpenRouterServicio openRouter)
+    public CopilotoServicio(
+        IReportesServicio reportes,
+        IOpenRouterServicio openRouter,
+        IZonasServicio zonas,
+        ITareasServicio tareas,
+        ITikyMemoriaServicio memoria)
     {
         _reportes = reportes;
         _openRouter = openRouter;
+        _zonas = zonas;
+        _tareas = tareas;
+        _memoria = memoria;
     }
 
     public async Task<IReadOnlyList<GrupoDuplicadosDto>> DetectarDuplicadosAsync(CancellationToken ct = default)
@@ -84,12 +103,10 @@ public class CopilotoServicio : ICopilotoServicio
                 Lng = grupo.Lng,
                 Direccion = grupo.Reportes.Select(r => r.Direccion).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)),
                 ReporteIds = grupo.Reportes.Select(r => r.Id).ToList(),
-                Descripcion = grupo.Reportes.Select(r => r.Descripcion).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim()
-                    ?? "Zona cortada sugerida por copiloto",
+                Descripcion = ArmarDescripcionZona(grupo),
                 Mensaje = $"{grupo.Reportes.Count} reportes graves en una misma zona. ¿Crear zona cortada oficial?",
             };
 
-            sugerencia.Descripcion = await MejorarDescripcionZonaAsync(grupo, sugerencia.Descripcion, ct);
             sugerencias.Add(sugerencia);
         }
 
@@ -181,22 +198,57 @@ public class CopilotoServicio : ICopilotoServicio
             "Sos copiloto operativo de un COE. Resumí en español claro, una sola oración, sin inventar datos. " +
             "No tomes decisiones; solo informá.";
 
-        var usuario = JsonSerializer.Serialize(new
+        // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
+        // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior.
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+
+        string usuario;
+        if (memoria.Count == 0)
         {
-            minutos,
-            zona,
-            total = resultado.Total,
-            criticos = resultado.Criticos,
-            reportes = recientes.Take(20).Select(r => new
+            usuario = JsonSerializer.Serialize(new
             {
-                r.Descripcion,
-                r.Nivel,
-                r.Direccion,
-                r.CreatedAt,
-                r.TareaEstado,
-                r.ZonaCortadaId,
-            }),
-        });
+                minutos,
+                zona,
+                total = resultado.Total,
+                criticos = resultado.Criticos,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+            });
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                minutos,
+                zona,
+                total = resultado.Total,
+                criticos = resultado.Criticos,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
 
         var texto = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: false, modelo: null, ct);
         if (!string.IsNullOrWhiteSpace(texto))
@@ -205,30 +257,656 @@ public class CopilotoServicio : ICopilotoServicio
         return resultado;
     }
 
-    private async Task<string> MejorarDescripcionZonaAsync(GrupoDuplicadosDto grupo, string fallback, CancellationToken ct)
+    public async Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, CancellationToken ct = default)
     {
+        horas = Math.Clamp(horas, 1, 24);
+        var hasta = DateTime.UtcNow;
+        var desde = hasta.AddHours(-horas);
+
+        // los tres servicios comparten el DbContext del request: las consultas van en serie.
+        // En paralelo, EF tira "A second operation was started on this context instance".
+        var todosLosReportes = await _reportes.ObtenerTodosAsync(ct);
+        var zonas = await _zonas.ObtenerVigentesAsync(ct);
+        var tareas = await _tareas.ObtenerTodosAsync(ct);
+
+        var recientes = todosLosReportes
+            .Where(r => r.CreatedAt >= desde && r.CreatedAt <= hasta)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+
+        var tareasAbiertas = tareas
+            .Where(t => !string.Equals(t.Estado, EstadoTareaResuelta, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var parte = new ParteTurnoDto
+        {
+            Desde = desde,
+            Hasta = hasta,
+            Total = recientes.Count,
+            Criticos = recientes.Count(r => string.Equals(r.Nivel, NivelCritico, StringComparison.OrdinalIgnoreCase)),
+            SinClasificar = recientes.Count(r => string.Equals(r.Nivel, NivelSinClasificar, StringComparison.OrdinalIgnoreCase)),
+            ZonasVigentes = zonas.Count,
+            TareasAbiertas = tareasAbiertas.Count,
+            // una tarea abierta sin cuadrilla es la que nadie tomó todavía
+            TareasSinAsignar = tareasAbiertas.Count(t => t.CuadrillaId is null),
+        };
+
+        // sin reportes en la ventana el parte es honesto y no gastamos una llamada a la IA
+        if (parte.Total == 0)
+        {
+            parte.Texto = $"No hubo reportes en las últimas {horas} horas.";
+            parte.GeneradoPorIa = false;
+            return parte;
+        }
+
+        parte.Texto = ArmarPartePorReglas(horas, parte);
+
         const string sistema =
-            "Sos copiloto de COE. Devolvé SOLO JSON válido {\"descripcion\":\"...\"}. " +
-            "No inventes; usá los reportes. Sugerí una descripción corta de zona cortada oficial.";
+            "Sos copiloto de COE. Redactá el parte de turno en español, máximo 10 líneas, sin inventar datos, " +
+            "usando solo los números y reportes provistos. No des órdenes; informá.";
+
+        // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
+        // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+
+        string usuario;
+        if (memoria.Count == 0)
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                horas,
+                desde,
+                hasta,
+                total = parte.Total,
+                criticos = parte.Criticos,
+                sinClasificar = parte.SinClasificar,
+                zonasVigentes = parte.ZonasVigentes,
+                tareasAbiertas = parte.TareasAbiertas,
+                tareasSinAsignar = parte.TareasSinAsignar,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+            });
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                horas,
+                desde,
+                hasta,
+                total = parte.Total,
+                criticos = parte.Criticos,
+                sinClasificar = parte.SinClasificar,
+                zonasVigentes = parte.ZonasVigentes,
+                tareasAbiertas = parte.TareasAbiertas,
+                tareasSinAsignar = parte.TareasSinAsignar,
+                reportes = recientes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.CreatedAt,
+                    r.TareaEstado,
+                    r.ZonaCortadaId,
+                }),
+                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
+
+        var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
+        var textoIa = ExtraerTextoParte(json);
+
+        if (textoIa is null)
+            return parte; // queda el texto por reglas y GeneradoPorIa = false
+
+        parte.Texto = textoIa;
+        parte.GeneradoPorIa = true;
+        return parte;
+    }
+
+    public async Task<PrioridadesTurnoRespuesta> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default)
+    {
+        var ahoraMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        // los tres servicios comparten el DbContext del request: las consultas van en serie.
+        var reportes = await _reportes.ObtenerTodosAsync(ct);
+        var tareas = await _tareas.ObtenerTodosAsync(ct);
+
+        var prioridades = new List<PrioridadTurnoDto>();
+
+        // Reportes sin tarea: los críticos primero (peso 0), luego el resto (peso 2).
+        foreach (var reporte in reportes)
+        {
+            if (reporte.TareaId is not null)
+                continue;
+
+            var critica = string.Equals(reporte.Nivel, NivelCritico, StringComparison.Ordinal);
+            var desde = FechaMs(reporte.CreatedAt);
+            var motivoRegla = $"Sin tarea asignada · espera {EsperaTexto(desde, ahoraMs)}";
+            var id = reporte.Id.ToString();
+
+            prioridades.Add(new PrioridadTurnoDto
+            {
+                Clave = $"reporte-{id}",
+                Titulo = $"{NumeroReporte(reporte.Numero)} · {NivelTexto(reporte.Nivel)}",
+                Motivo = motivoRegla,
+                Critica = critica,
+                Ruta = $"/reportes/{id}",
+                Peso = critica ? 0 : 2,
+                Desde = desde,
+                MotivoRegla = motivoRegla,
+                MotivoIa = null,
+            });
+        }
+
+        // Tareas abiertas sin cuadrilla (peso 1).
+        foreach (var tarea in tareas)
+        {
+            if (string.Equals(tarea.Estado, EstadoTareaResuelta, StringComparison.Ordinal) || tarea.CuadrillaId is not null)
+                continue;
+
+            var desde = FechaMs(tarea.CreatedAt);
+            var motivoRegla = $"Sin cuadrilla · espera {EsperaTexto(desde, ahoraMs)}";
+            var id = tarea.Id.ToString();
+
+            prioridades.Add(new PrioridadTurnoDto
+            {
+                Clave = $"tarea-{id}",
+                Titulo = $"Tarea de {NumeroReporte(tarea.ReporteNumero)}",
+                Motivo = motivoRegla,
+                Critica = false,
+                Ruta = $"/tareas/{id}",
+                Peso = 1,
+                Desde = desde,
+                MotivoRegla = motivoRegla,
+                MotivoIa = null,
+            });
+        }
+
+        // La IA no filtra ni reordena: se aplica después de elegir y ordenar por reglas.
+        var ordenadas = prioridades
+            .OrderBy(p => p.Peso)
+            .ThenBy(p => p.Desde)
+            .Take(MaximaPrioridadesTurno)
+            .ToList();
+
+        // Recall de memoria Tiky: se agrega como contexto, NUNCA reordena ni filtra `ordenadas`.
+        // Fallback sin memoria: si la memoria falla o no hay nada, sigue exactamente como antes (memoriaCount=0).
+        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        var memoriaCount = memoria.Count;
+
+        if (ordenadas.Count > 0)
+            await RedactarMotivosConIaAsync(ordenadas, memoria, ct);
+
+        return new PrioridadesTurnoRespuesta
+        {
+            Prioridades = ordenadas,
+            MemoriaUsada = memoriaCount > 0,
+            MemoriaCount = memoriaCount,
+        };
+    }
+
+    public Task<TikyMemoriaDto?> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default)
+        => _memoria.mem_save(memoria, ct);
+
+    public Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
+        string? query = null,
+        string? scope = null,
+        string? type = null,
+        string? topicKey = null,
+        string? session = null,
+        int topK = 10,
+        CancellationToken ct = default)
+        => _memoria.mem_search(query, scope, type, topicKey, session, topK, ct);
+
+    // Recall de memoria Tiky para el turno. No toca el orden. Cualquier fallo -> lista vacía (fallback sin memoria).
+    private async Task<IReadOnlyList<TikyMemoriaDto>> RecuperarMemoriaTurnoAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await _memoria.mem_search(query: null, scope: null, type: null, topicKey: null, session: null, topK: MaximaMemoriaTurno, ct: ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return Array.Empty<TikyMemoriaDto>();
+        }
+    }
+
+    public async Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(
+        double metros = 300,
+        int horas = 6,
+        CancellationToken ct = default)
+    {
+        metros = Math.Clamp(metros, 50, 1000);
+        horas = Math.Clamp(horas, 1, 24);
+        var hasta = DateTime.UtcNow;
+        var desde = hasta.AddHours(-horas);
+
+        var todos = await _reportes.ObtenerTodosAsync(ct);
+
+        // universo: reportes de la ventana con coordenadas válidas (descarto el (0,0) que es "sin punto")
+        var candidatos = todos
+            .Where(r => r.CreatedAt >= desde && r.CreatedAt <= hasta)
+            .Where(r => r.Lat != 0 || r.Lng != 0)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(200) // tope defensivo: el cruce de pares es O(n²)
+            .ToList();
+
+        if (candidatos.Count < 2)
+            return Array.Empty<ParSimilarDto>();
+
+        // la regla de 50 m / 2 h ya los agrupó: esos pares no se vuelven a proponer
+        var grupos = await DetectarDuplicadosAsync(ct);
+        var grupoPorReporte = new Dictionary<Guid, int>();
+        for (var i = 0; i < grupos.Count; i++)
+        {
+            foreach (var reporte in grupos[i].Reportes)
+                grupoPorReporte[reporte.Id] = i;
+        }
+
+        var paresCandidatos = new List<(ReporteDto A, ReporteDto B, double Distancia)>();
+        for (var i = 0; i < candidatos.Count; i++)
+        {
+            for (var j = i + 1; j < candidatos.Count; j++)
+            {
+                var a = candidatos[i];
+                var b = candidatos[j];
+
+                // si los dos ya están en el mismo grupo de la regla, no aporta nada mostrarlos acá
+                if (grupoPorReporte.TryGetValue(a.Id, out var grupoA)
+                    && grupoPorReporte.TryGetValue(b.Id, out var grupoB)
+                    && grupoA == grupoB)
+                    continue;
+
+                var distancia = DistanciaEnMetros(a.Lat, a.Lng, b.Lat, b.Lng);
+                if (distancia <= metros)
+                    paresCandidatos.Add((a, b, distancia));
+            }
+        }
+
+        // máximo 10 pares por pedido, los más cercanos primero
+        var topPares = paresCandidatos
+            .OrderBy(p => p.Distancia)
+            .Take(10)
+            .ToList();
+
+        if (topPares.Count == 0)
+            return Array.Empty<ParSimilarDto>();
+
+        // lista numerada de reportes involucrados: los índices del JSON de la IA apuntan acá
+        var reportesNumerados = new List<ReporteDto>();
+        var indicePorReporte = new Dictionary<Guid, int>();
+        foreach (var (a, b, _) in topPares)
+        {
+            foreach (var reporte in new[] { a, b })
+            {
+                if (indicePorReporte.ContainsKey(reporte.Id))
+                    continue;
+
+                indicePorReporte[reporte.Id] = reportesNumerados.Count;
+                reportesNumerados.Add(reporte);
+            }
+        }
+
+        // los únicos pares aceptables son los candidatos que mandamos: la IA filtra, no inventa
+        var paresValidos = new HashSet<(int, int)>();
+        foreach (var (a, b, _) in topPares)
+        {
+            var ia = indicePorReporte[a.Id];
+            var ib = indicePorReporte[b.Id];
+            paresValidos.Add(ia < ib ? (ia, ib) : (ib, ia));
+        }
+
+        const string sistema =
+            "Sos copiloto de un COE ante inundaciones. Te paso reportes numerados y pares candidatos por cercanía. " +
+            "Devolvé SOLO un array JSON [{\"a\":0,\"b\":1,\"motivo\":\"...\"}] con los pares que describan el MISMO hecho. " +
+            "Los índices refieren a la lista numerada. El motivo es una frase corta en español, máximo 15 palabras. " +
+            "No inventes datos. Si ningún par es el mismo hecho, devolvé [ ].";
 
         var usuario = JsonSerializer.Serialize(new
         {
-            reportes = grupo.Reportes.Select(r => new { r.Descripcion, r.Nivel, r.Direccion, r.CreatedAt }),
+            metros,
+            horas,
+            reportes = reportesNumerados.Select((r, indice) => new
+            {
+                n = indice,
+                r.Descripcion,
+                r.Nivel,
+                r.Direccion,
+                r.CreatedAt,
+            }),
+            pares = topPares.Select(p => new
+            {
+                a = indicePorReporte[p.A.Id],
+                b = indicePorReporte[p.B.Id],
+                distanciaMetros = Math.Round(p.Distancia, 1),
+            }),
         });
 
-        var json = await _openRouter.GenerarAsync(sistema, usuario, json: true, ct: ct);
+        var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
+        var elegidos = ExtraerParesElegidos(json, reportesNumerados.Count);
+
+        // OpenRouter caído o respuesta inválida: no arriesgamos falsos positivos, lista vacía
+        if (elegidos.Count == 0)
+            return Array.Empty<ParSimilarDto>();
+
+        var resultado = new List<ParSimilarDto>();
+        var yaPropuestos = new HashSet<(int, int)>();
+        foreach (var (indiceA, indiceB, motivo) in elegidos)
+        {
+            var a = reportesNumerados[indiceA];
+            var b = reportesNumerados[indiceB];
+            var clave = indiceA < indiceB ? (indiceA, indiceB) : (indiceB, indiceA);
+            if (!paresValidos.Contains(clave))
+                continue;
+            if (!yaPropuestos.Add(clave))
+                continue;
+
+            var distancia = DistanciaEnMetros(a.Lat, a.Lng, b.Lat, b.Lng);
+            resultado.Add(new ParSimilarDto
+            {
+                ReporteAId = a.Id,
+                ReporteBId = b.Id,
+                DistanciaMetros = Math.Round(distancia, 1),
+                Motivo = motivo,
+            });
+        }
+
+        return resultado
+            .OrderBy(p => p.DistanciaMetros)
+            .Take(10)
+            .ToList();
+    }
+
+    // Una sola llamada para toda la lista. La IA no recibe reportes crudos ni datos sensibles;
+    // solo `clave` + `motivo` por reglas, y solo puede devolver un `motivo` reescrito por `clave`.
+    private async Task RedactarMotivosConIaAsync(
+        IReadOnlyList<PrioridadTurnoDto> prioridades,
+        IReadOnlyList<TikyMemoriaDto> memoria,
+        CancellationToken ct)
+    {
+        if (prioridades.Count == 0)
+            return;
+
+        const string sistema =
+            "Sos redactor de motivos de prioridades de un COE. La lista y el orden ya están decididos por reglas; no los modifiques. " +
+            "Devolvé SOLO JSON válido con un array de objetos {\"clave\":\"...\",\"motivo\":\"...\"}. " +
+            "Un objeto por cada clave recibida, sin agregar ni quitar claves. Reescribí únicamente el motivo en español claro, " +
+            "una oración breve, sin inventar datos, sin agregar hechos y sin decidir prioridad. Conservá los datos del motivo original.";
+
+        var claves = prioridades.Select(p => new
+        {
+            p.Clave,
+            motivo = p.MotivoRegla,
+        });
+
+        // memoria Tiky como contexto adicional, sin reordenar. Si no hay memoria, payload idéntico al anterior.
+        string usuario;
+        if (memoria.Count == 0)
+        {
+            usuario = JsonSerializer.Serialize(claves);
+        }
+        else
+        {
+            usuario = JsonSerializer.Serialize(new
+            {
+                prioridades = claves,
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                    m.Scope,
+                }),
+            });
+        }
+
+        string? json;
+        try
+        {
+            json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // OpenRouter caído, sin cuota o con error: queda el motivo por reglas.
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(json))
-            return fallback;
+            return;
+
+        var clavesValidas = prioridades.Select(p => p.Clave).ToHashSet(StringComparer.Ordinal);
+        var motivosIa = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        try
+        {
+            using var doc = JsonDocument.Parse(ExtraerArregloJson(json));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                    continue;
+                if (!item.TryGetProperty("clave", out var claveProp) || claveProp.ValueKind != JsonValueKind.String)
+                    continue;
+                if (!item.TryGetProperty("motivo", out var motivoProp) || motivoProp.ValueKind != JsonValueKind.String)
+                    continue;
+
+                var clave = claveProp.GetString();
+                var motivo = motivoProp.GetString();
+                if (string.IsNullOrWhiteSpace(clave) || string.IsNullOrWhiteSpace(motivo) || !clavesValidas.Contains(clave))
+                    continue;
+
+                var motivoNormalizado = LimitarPalabras(motivo.Replace('\r', ' ').Replace('\n', ' ').Trim(), 20);
+                if (!string.IsNullOrWhiteSpace(motivoNormalizado))
+                    motivosIa[clave] = motivoNormalizado;
+            }
+        }
+        catch (JsonException)
+        {
+            // respuesta inválida de IA: fallback por reglas
+            return;
+        }
+
+        foreach (var prioridad in prioridades)
+        {
+            if (!motivosIa.TryGetValue(prioridad.Clave, out var motivoIa))
+                continue;
+
+            prioridad.Motivo = motivoIa;
+            prioridad.MotivoIa = motivoIa;
+        }
+    }
+
+    private static long FechaMs(DateTime fecha)
+    {
+        var dto = fecha.Kind switch
+        {
+            DateTimeKind.Utc => new DateTimeOffset(fecha, TimeSpan.Zero),
+            DateTimeKind.Local => new DateTimeOffset(fecha),
+            _ => new DateTimeOffset(DateTime.SpecifyKind(fecha, DateTimeKind.Utc)),
+        };
+
+        return dto.ToUnixTimeMilliseconds();
+    }
+
+    private static string EsperaTexto(long desdeMs, long ahoraMs)
+    {
+        var minutos = Math.Max(0, (ahoraMs - desdeMs) / 60000);
+        if (minutos < 60)
+            return $"{minutos.ToString(CultureInfo.InvariantCulture)} min";
+
+        var horas = minutos / 60;
+        var resto = minutos % 60;
+        return resto == 0
+            ? $"{horas.ToString(CultureInfo.InvariantCulture)} h"
+            : $"{horas.ToString(CultureInfo.InvariantCulture)} h {resto.ToString(CultureInfo.InvariantCulture)} min";
+    }
+
+    private static string NumeroReporte(int? numero)
+    {
+        var valor = numero is > 0 ? numero.Value : 0;
+        return $"R-{valor.ToString("000", CultureInfo.InvariantCulture)}";
+    }
+
+    private static string NivelTexto(string nivel)
+    {
+        return nivel switch
+        {
+            "SePuedePasar" => "Se puede pasar",
+            "Precaucion" => "Precaución",
+            NivelCritico => "No se puede pasar",
+            _ => "Sin clasificar",
+        };
+    }
+
+    // Texto del parte armado por reglas: se usa cuando no hay IA o la respuesta no sirve.
+    private static string ArmarPartePorReglas(int horas, ParteTurnoDto parte)
+    {
+        return $"Parte de las últimas {horas} horas: {parte.Total} reportes, {parte.Criticos} críticos, " +
+               $"{parte.SinClasificar} sin clasificar. Zonas cortadas vigentes: {parte.ZonasVigentes}. " +
+               $"Tareas abiertas: {parte.TareasAbiertas}, sin asignar: {parte.TareasSinAsignar}.";
+    }
+
+    // La IA puede devolver el texto como {"texto": "..."} o como string suelto; si no hay nada usable devuelvo null.
+    private static string? ExtraerTextoParte(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
 
         try
         {
             using var doc = JsonDocument.Parse(ExtraerJson(json));
-            return ObtenerString(doc.RootElement, "descripcion", "Descripcion") ?? fallback;
+            var root = doc.RootElement;
+
+            var texto = root.ValueKind == JsonValueKind.String
+                ? root.GetString()
+                : root.ValueKind == JsonValueKind.Object
+                    ? ObtenerString(root, "texto", "Texto")
+                    : null;
+
+            if (string.IsNullOrWhiteSpace(texto))
+                return null;
+
+            // el pedido es de 10 líneas como máximo: recorto por si el modelo se estira
+            var lineas = texto
+                .Replace("\r\n", "\n")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Take(10);
+
+            var resultado = string.Join("\n", lineas).Trim();
+            return string.IsNullOrWhiteSpace(resultado) ? null : resultado;
         }
         catch
         {
-            return fallback;
+            return null;
         }
+    }
+
+    // El sistema pide un array JSON: acá lo recorto a [..] y leo los pares válidos.
+    private static List<(int A, int B, string Motivo)> ExtraerParesElegidos(string? json, int cantidadReportes)
+    {
+        var elegidos = new List<(int A, int B, string Motivo)>();
+        if (string.IsNullOrWhiteSpace(json))
+            return elegidos;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(ExtraerArregloJson(json));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return elegidos;
+
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                if (!TryObtenerEntero(item, "a", out var a) || !TryObtenerEntero(item, "b", out var b))
+                    continue;
+
+                if (a == b || a < 0 || b < 0 || a >= cantidadReportes || b >= cantidadReportes)
+                    continue;
+
+                var motivo = ObtenerString(item, "motivo", "Motivo") ?? "Reportes cercanos que podrían ser el mismo hecho.";
+                elegidos.Add((a, b, LimitarPalabras(motivo, 15)));
+
+                if (elegidos.Count == 10)
+                    break;
+            }
+        }
+        catch
+        {
+            // JSON inválido: devuelvo lo poco o nada que se haya podido leer
+        }
+
+        return elegidos;
+    }
+
+    private static bool TryObtenerEntero(JsonElement item, string nombre, out int valor)
+    {
+        valor = 0;
+
+        if (!item.TryGetProperty(nombre, out var propiedad))
+            return false;
+
+        if (propiedad.ValueKind == JsonValueKind.Number && propiedad.TryGetInt32(out valor))
+            return true;
+
+        return propiedad.ValueKind == JsonValueKind.String
+            && int.TryParse(propiedad.GetString(), out valor);
+    }
+
+    private static string LimitarPalabras(string texto, int maximo)
+    {
+        var palabras = texto.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return palabras.Length <= maximo ? string.Join(' ', palabras) : string.Join(' ', palabras.Take(maximo));
+    }
+
+    private static string ExtraerArregloJson(string texto)
+    {
+        var inicio = texto.IndexOf('[');
+        var fin = texto.LastIndexOf(']');
+        return inicio >= 0 && fin > inicio ? texto[inicio..(fin + 1)] : texto;
+    }
+
+    // La descripción se arma con los datos que ya tenemos del grupo, sin IA:
+    // es determinística, no gasta cuota y el operador la puede editar antes de guardar.
+    private static string ArmarDescripcionZona(GrupoDuplicadosDto grupo)
+    {
+        var direccion = grupo.Reportes
+            .Select(r => r.Direccion)
+            .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
+        var detalle = grupo.Reportes
+            .Select(r => r.Descripcion)
+            .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
+
+        var donde = string.IsNullOrWhiteSpace(direccion)
+            ? "una zona sin dirección registrada"
+            : direccion;
+        var encabezado = $"{grupo.Reportes.Count} reportes críticos en {donde}";
+        var frase = string.IsNullOrWhiteSpace(detalle)
+            ? encabezado
+            : $"{encabezado}. {char.ToUpperInvariant(detalle[0])}{detalle[1..]}";
+
+        return frase;
     }
 
     private static string ExtraerJson(string texto)

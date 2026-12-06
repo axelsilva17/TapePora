@@ -2,7 +2,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios;
 using TapePora.Infraestructura.Ia;
+using TapePora.Infraestructura.Mapa;
+using TapePora.Infraestructura.Persistencia;
 using TapePora.Infraestructura.Persistence;
 using TapePora.Infraestructura.Repositorio.Reportes;
 using TapePora.Infraestructura.Repositorio.TareasCuadrillas;
@@ -27,6 +30,21 @@ public static class InyeccionDependencias
         servicios.AgregarRepositoriosEnMemoria();
         servicios.AddSingleton<IOpenRouterServicio, OpenRouterServicio>();
 
+        // OrdenVisita: tabla cruda separada del contexto EF principal.
+        servicios.AddScoped<IOrdenVisitaStore, OrdenVisitaStore>();
+        servicios.AddScoped<IOrdenVisitaServicio, OrdenVisitaServicio>();
+
+        // Tiky memoria: SQLite separado (tiky-memory.db), SQL crudo, NO EF, NO DB principal, NO migraciones.
+        servicios.AddSingleton<ITikyMemoriaStore, TikyMemoriaStore>();
+        servicios.AddScoped<ITikyMemoriaServicio, TikyMemoriaServicio>();
+
+        // cuadras de las zonas cortadas: le pregunta las calles a OpenStreetMap (Overpass).
+        // Le pongo un "User-Agent" (quién soy) porque Overpass lo pide a las apps que lo usan
+        servicios.AddHttpClient("Overpass", cliente =>
+            cliente.DefaultRequestHeaders.UserAgent.ParseAdd("TapePora/1.0 (proyecto educativo)"));
+        // Singleton porque guarda en memoria las cuadras ya buscadas (y no depende de nada por pedido)
+        servicios.AddSingleton<ICuadrasServicio, CuadrasOverpassServicio>();
+
         return servicios;
     }
 
@@ -35,6 +53,11 @@ public static class InyeccionDependencias
     {
         var proveedor = configuracion[ClaveProveedor] ?? ProveedorPostgres;
         var cadenaConexion = configuracion.GetConnectionString("DefaultConnection");
+
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
+            throw new InvalidOperationException(
+                "Falta la cadena de conexión (ConnectionStrings:DefaultConnection). " +
+                "Configurala con User Secrets en local o con la variable de entorno ConnectionStrings__DefaultConnection en el deploy.");
 
         servicios.AddDbContext<AppDbContext>(opciones =>
         {

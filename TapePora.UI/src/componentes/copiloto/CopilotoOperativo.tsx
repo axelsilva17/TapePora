@@ -11,6 +11,9 @@ import {
 import { crearZonaCortada, levantarZonaCortada, vincularZonaCortada, type ZonaCortada } from "../../api/zonas";
 import { useAutenticacion } from "../../contexto/ContextoAutenticacion";
 import { Gota, type GotaEstado } from "./Gota";
+import { ParesSimilares } from "./ParesSimilares";
+import { ParteTurno } from "./ParteTurno";
+import { PrioridadesTurno } from "./PrioridadesTurno";
 import estilos from "./CopilotoOperativo.module.css";
 
 type Sugerencia = ZonaCortadaSugerida & { id: string };
@@ -24,6 +27,14 @@ const CLAVE_PRESENTADO = "tapepora.tiky.presentado";
 const COLOR_SUGERENCIA = "#0E7C86";
 const PANEL_MIN_WIDTH = 280;
 const PANEL_MIN_HEIGHT = 180;
+
+const PESTANAS = [
+  { id: "resumen", etiqueta: "Situación" },
+  { id: "parte", etiqueta: "Turno" },
+  { id: "parecidos", etiqueta: "Parecidos" },
+] as const;
+
+type PestanaId = (typeof PESTANAS)[number]["id"];
 
 /** Saludo según el turno del día: mañana, tarde o noche. */
 function saludoPorHora(fecha = new Date()): string {
@@ -145,16 +156,19 @@ function sonar(estado: GotaEstado, volumen: number) {
   }
 }
 
-function InvalidarMapa() {
+function AjustarMapa({ activo }: { activo: boolean }) {
   const mapa = useMap();
   useEffect(() => {
+    // La pestaña activa puede pasar de oculta a visible: Leaflet necesita que
+    // le avisemos del nuevo tamaño para dibujar las tiles en su sitio.
+    if (!activo) return;
     const id = window.setTimeout(() => mapa.invalidateSize(), 50);
     return () => window.clearTimeout(id);
-  }, [mapa]);
+  }, [activo, mapa]);
   return null;
 }
 
-function MapaSugerencia({ sugerencia }: { sugerencia: Sugerencia }) {
+function MapaSugerencia({ sugerencia, activo }: { sugerencia: Sugerencia; activo: boolean }) {
   return (
     <div className={estilos.mapaSugerencia}>
       <MapContainer center={[sugerencia.lat, sugerencia.lng]} zoom={16} scrollWheelZoom={false} dragging={false} attributionControl={false}>
@@ -164,7 +178,7 @@ function MapaSugerencia({ sugerencia }: { sugerencia: Sugerencia }) {
           radius={90}
           pathOptions={{ color: COLOR_SUGERENCIA, fillColor: COLOR_SUGERENCIA, fillOpacity: 0.1, weight: 1, dashArray: "4 4" }}
         />
-        <InvalidarMapa />
+        <AjustarMapa activo={activo} />
       </MapContainer>
     </div>
   );
@@ -193,8 +207,14 @@ export function CopilotoOperativo() {
   const descartadosRef = useRef<string[]>(leerDescartados());
   const volumenRef = useRef(leerVolumen());
   const primerEstadoRef = useRef(true);
+  const pestanaRefs = useRef<Record<PestanaId, HTMLButtonElement | null>>({
+    resumen: null,
+    parte: null,
+    parecidos: null,
+  });
 
   const [abierto, setAbierto] = useState(false);
+  const [pestana, setPestana] = useState<PestanaId>("resumen");
   const [resumen, setResumen] = useState<ResumenSituacion | null>(null);
   const [sugerencias, setSugerencias] = useState<Sugerencia[]>([]);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -744,6 +764,24 @@ export function CopilotoOperativo() {
     }
   }
 
+  // Pestañas con activación automática: flechas y Home/End mueven el foco,
+  // y el foco mueve la pestaña activa (roving tabindex).
+  function onPestanaKeyDown(event: KeyboardEvent<HTMLButtonElement>, indice: number) {
+    const total = PESTANAS.length;
+    let destino: number;
+
+    if (event.key === "ArrowRight") destino = (indice + 1) % total;
+    else if (event.key === "ArrowLeft") destino = (indice - 1 + total) % total;
+    else if (event.key === "Home") destino = 0;
+    else if (event.key === "End") destino = total - 1;
+    else return;
+
+    event.preventDefault();
+    const siguiente = PESTANAS[destino];
+    setPestana(siguiente.id);
+    pestanaRefs.current[siguiente.id]?.focus();
+  }
+
   async function aceptar(s: Sugerencia) {
     try {
       const zona = await crearZonaCortada({
@@ -864,7 +902,39 @@ export function CopilotoOperativo() {
             </div>
           </header>
 
-          <div className={estilos.contenido}>
+          <div className={estilos.pestanas} role="tablist" aria-label="Secciones de Tiky">
+            {PESTANAS.map((p, indice) => {
+              const activa = pestana === p.id;
+              return (
+                <button
+                  key={p.id}
+                  ref={(elemento) => { pestanaRefs.current[p.id] = elemento; }}
+                  type="button"
+                  role="tab"
+                  id={`tiky-tab-${p.id}`}
+                  aria-controls={`tiky-panel-${p.id}`}
+                  aria-selected={activa}
+                  tabIndex={activa ? 0 : -1}
+                  className={activa ? `${estilos.pestana} ${estilos.pestanaActiva}` : estilos.pestana}
+                  onClick={() => setPestana(p.id)}
+                  onKeyDown={(evento) => onPestanaKeyDown(evento, indice)}
+                >
+                  {p.etiqueta}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={estilos.contenido}
+            role="tabpanel"
+            id="tiky-panel-resumen"
+            aria-labelledby="tiky-tab-resumen"
+            tabIndex={0}
+            hidden={pestana !== "resumen"}
+          >
+            <PrioridadesTurno visible={pestana === "resumen"} />
+
             <article className={estilos.tarjeta}>
               <span className={estilos.tipo}>Resumen de la última hora</span>
               <p className={estilos.motivo}>{resumen?.texto ?? "Sin datos recientes."}</p>
@@ -894,7 +964,7 @@ export function CopilotoOperativo() {
                 ) : (
                   <p className={estilos.detalle}>{s.descripcion}</p>
                 )}
-                <MapaSugerencia sugerencia={s} />
+                <MapaSugerencia sugerencia={s} activo={pestana === "resumen"} />
                 <p className={estilos.meta}>
                   {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
                   {s.reporteIds.length > 0 ? ` · ${s.reporteIds.length} reportes` : ""}
@@ -911,6 +981,28 @@ export function CopilotoOperativo() {
             {mensaje ? <p className={estilos.mensaje} role="status">{mensaje}</p> : null}
             {ultimaCreada ? <button type="button" onClick={deshacer}>Deshacer creación</button> : null}
             {estado === "error" ? <p className={estilos.error} role="alert">Tiky no está disponible.</p> : null}
+          </div>
+
+          <div
+            className={estilos.contenido}
+            role="tabpanel"
+            id="tiky-panel-parte"
+            aria-labelledby="tiky-tab-parte"
+            tabIndex={0}
+            hidden={pestana !== "parte"}
+          >
+            <ParteTurno visible={pestana === "parte"} />
+          </div>
+
+          <div
+            className={estilos.contenido}
+            role="tabpanel"
+            id="tiky-panel-parecidos"
+            aria-labelledby="tiky-tab-parecidos"
+            tabIndex={0}
+            hidden={pestana !== "parecidos"}
+          >
+            <ParesSimilares visible={pestana === "parecidos"} />
           </div>
 
           <button
@@ -958,6 +1050,9 @@ export function CopilotoOperativo() {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
+        {estado === "pensando" ? (
+          <span className={estilos.pensandoFlotante} aria-hidden="true">Pensando...</span>
+        ) : null}
         <Gota estado={estado} className={estilos.gota} />
         {estado === "sugerencias" && pendientes > 0 ? (
           <span key={`badge-${estado}-${pendientes}`} className={estilos.badge} aria-hidden="true">{pendientes}</span>

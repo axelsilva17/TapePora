@@ -14,10 +14,24 @@ import {
 } from "../api/zonas";
 import estilos from "./ZonasCortadas.module.css";
 
+// Fecha corta para filas parejas; la completa va en el tooltip.
 function formatearFecha(iso: string | null): string {
   if (!iso) return "—";
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return "—";
+
+  return fecha.toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatearFechaCompleta(iso: string | null): string {
+  if (!iso) return "Sin fecha";
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "Sin fecha";
 
   return fecha.toLocaleString("es-AR", {
     day: "2-digit",
@@ -159,7 +173,9 @@ export function ZonasCortadas() {
                         </td>
                         <td data-label="Creada">
                           <div className={estilos.meta}>
-                            <span>{formatearFecha(zona.createdAt)}</span>
+                            <span title={formatearFechaCompleta(zona.createdAt)}>
+                              {formatearFecha(zona.createdAt)}
+                            </span>
                             {zona.creadorNombreUsuario ? (
                               <span className={estilos.metaSecundaria}>
                                 por {zona.creadorNombreUsuario}
@@ -170,7 +186,11 @@ export function ZonasCortadas() {
                         <td data-label="Levantada">
                           {zona.levantadoEn ? (
                             <div className={estilos.meta}>
-                              <span>{formatearFecha(zona.levantadoEn)}</span>
+                              <span
+                                title={formatearFechaCompleta(zona.levantadoEn)}
+                              >
+                                {formatearFecha(zona.levantadoEn)}
+                              </span>
                               {zona.levantadoPorNombreUsuario ? (
                                 <span className={estilos.metaSecundaria}>
                                   por {zona.levantadoPorNombreUsuario}

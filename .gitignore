@@ -23,6 +23,7 @@ dist/
 # Secrets
 .env
 .env.local
+appsettings.*.local.json
 
 # ODD / ATL (documentacion interna de trabajo, no se publica)
 odd/
@@ -31,6 +32,13 @@ odd/
 # Herramientas de diseno locales (no se publican)
 design/
 
+# CodeGraph (indice local, no se publica)
+.codegraph/
+
 # Fotos que suben los vecinos al probar: no van al repositorio (solo la carpeta, con su .gitkeep)
 TapePora.API/wwwroot/fotos/*
 !TapePora.API/wwwroot/fotos/.gitkeep
+# Tiky memoria SQLite (runtime, no commitear)
+tiky-memory.db
+tiky-memory.db-wal
+tiky-memory.db-shm

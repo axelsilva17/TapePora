@@ -35,7 +35,14 @@ public class ServicioSemilla : IServicioSemilla
         if (await _context.Usuarios.AnyAsync(ct))
             return;
 
-        var claveHash = _claves.Hash(_configuracion["Semilla:Clave"] ?? "demo123");
+        var claveSemilla = _configuracion["Semilla:Clave"];
+
+        if (string.IsNullOrWhiteSpace(claveSemilla))
+            throw new InvalidOperationException(
+                "Falta la clave de la semilla (Semilla:Clave). " +
+                "Configurala con User Secrets en local o con la variable de entorno Semilla__Clave en el deploy.");
+
+        var claveHash = _claves.Hash(claveSemilla);
 
         // el script de Axel obliga a que un usuario con rol Cuadrilla tenga una cuadrilla asignada,
         // así que primero creo una cuadrilla de prueba

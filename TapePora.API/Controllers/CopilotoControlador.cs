@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.API.Controllers;
 
@@ -68,5 +69,79 @@ public class CopilotoControlador : ControllerBase
     {
         var resumen = await _copiloto.ResumirSituacionAsync(minutos, zona, ct);
         return Ok(resumen);
+    }
+
+    /// <summary>Redacta el parte del turno con reportes, zonas y tareas de las últimas N horas.</summary>
+    // GET /api/copiloto/parte-turno?horas=8
+    [HttpGet("parte-turno")]
+    [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ParteTurnoDto>> ParteTurno([FromQuery] int horas = 8, CancellationToken ct = default)
+    {
+        var parte = await _copiloto.RedactarParteTurnoAsync(horas, ct);
+        return Ok(parte);
+    }
+
+    /// <summary>
+    /// Prioridades del turno por reglas; la IA solo redacta `motivo` en una sola llamada. Fallback por reglas.
+    /// Envuelto en `PrioridadesTurnoRespuesta`: lista SIN reordenar + memoria Tiky (memoriaUsada/memoriaCount).
+    /// </summary>
+    // GET /api/copiloto/prioridades-turno
+    [HttpGet("prioridades-turno")]
+    [ProducesResponseType(typeof(PrioridadesTurnoRespuesta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PrioridadesTurnoRespuesta>> PrioridadesTurno(CancellationToken ct = default)
+    {
+        var respuesta = await _copiloto.ObtenerPrioridadesTurnoAsync(ct);
+        return Ok(respuesta);
+    }
+
+    /// <summary>Propone pares de reportes que podrían ser el mismo hecho (máximo 10).</summary>
+    // GET /api/copiloto/pares-similares?metros=300&horas=6
+    [HttpGet("pares-similares")]
+    [ProducesResponseType(typeof(IReadOnlyList<ParSimilarDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ParSimilarDto>>> ParesSimilares(
+        [FromQuery] double metros = 300,
+        [FromQuery] int horas = 6,
+        CancellationToken ct = default)
+    {
+        var pares = await _copiloto.DetectarParesSimilaresAsync(metros, horas, ct);
+        return Ok(pares);
+    }
+
+    /// <summary>
+    /// mem_save: guarda memoria Tiky (upsert por topic_key) en SQLite separado tiky-memory.db.
+    /// No cambia rutas ni auth; usa la policy existente del controller. Fallback sin memoria: 503 si no se pudo guardar.
+    /// </summary>
+    // POST tiky-memoria (también /api/copiloto/tiky-memoria)
+    [HttpPost("tiky-memoria")]
+    [HttpPost("/tiky-memoria")]
+    [ProducesResponseType(typeof(TikyMemoriaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<TikyMemoriaDto>> GuardarMemoriaTiky([FromBody] TikyMemoriaDto memoria, CancellationToken ct = default)
+    {
+        var guardada = await _copiloto.mem_save(memoria, ct);
+        if (guardada is null)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, "Memoria Tiky no disponible.");
+
+        return Ok(guardada);
+    }
+
+    /// <summary>
+    /// mem_search: recall de memoria Tiky. FTS5 con fallback LIKE + filtros + top_k. Fallback sin memoria: lista vacía.
+    /// </summary>
+    // GET tiky-memoria/buscar (también /api/copiloto/tiky-memoria/buscar)
+    [HttpGet("tiky-memoria/buscar")]
+    [HttpGet("/tiky-memoria/buscar")]
+    [ProducesResponseType(typeof(IReadOnlyList<TikyMemoriaDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TikyMemoriaDto>>> BuscarMemoriaTiky(
+        [FromQuery] string? query = null,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? type = null,
+        [FromQuery(Name = "topic_key")] string? topicKey = null,
+        [FromQuery] string? session = null,
+        [FromQuery(Name = "top_k")] int topK = 10,
+        CancellationToken ct = default)
+    {
+        var resultados = await _copiloto.mem_search(query, scope, type, topicKey, session, topK, ct);
+        return Ok(resultados);
     }
 }

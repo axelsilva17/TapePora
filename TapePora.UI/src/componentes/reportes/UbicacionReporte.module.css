@@ -1,0 +1,17 @@
+.direccion {
+  display: block;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+
+.sinDireccion {
+  color: var(--color-texto-secundario);
+}
+
+.coordenadas {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-texto-secundario);
+  font-size: var(--tipografia-11);
+  font-variant-numeric: tabular-nums;
+}

@@ -196,10 +196,14 @@ export function Login() {
 
     if (!nombreUsuarioNuevo) {
       errores.nombreUsuario = "Ingresá un nombre de usuario.";
+    } else if (nombreUsuarioNuevo.length < 3) {
+      errores.nombreUsuario = "El nombre de usuario debe tener al menos 3 caracteres.";
     }
 
     if (!registro.contrasena) {
       errores.contrasena = "Ingresá una contraseña.";
+    } else if (registro.contrasena.length < 6) {
+      errores.contrasena = "La contraseña debe tener al menos 6 caracteres.";
     }
 
     if (!registro.confirmarContrasena) {
@@ -512,6 +516,12 @@ export function Login() {
                   onChange={(evento) =>
                     actualizarAcceso("nombreUsuario", evento.target.value)
                   }
+                  onKeyDown={(evento) => {
+                    if (evento.key === "Enter") {
+                      evento.preventDefault();
+                      void ingresar();
+                    }
+                  }}
                   autoComplete="username"
                   className={
                     erroresAcceso.nombreUsuario ? estilos.controlError : undefined
@@ -537,6 +547,12 @@ export function Login() {
                   onChange={(evento) =>
                     actualizarAcceso("contrasena", evento.target.value)
                   }
+                  onKeyDown={(evento) => {
+                    if (evento.key === "Enter") {
+                      evento.preventDefault();
+                      void ingresar();
+                    }
+                  }}
                   autoComplete="current-password"
                   className={
                     erroresAcceso.contrasena ? estilos.controlError : undefined

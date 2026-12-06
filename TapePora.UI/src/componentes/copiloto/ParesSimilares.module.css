@@ -1,0 +1,64 @@
+/* Casi-duplicados: contenido de la pestaña "Parecidos" del copiloto.
+   Lo compartido con el panel (tarjeta, tipo, motivo, meta, vacio, error,
+   acciones, sr) vive en CopilotoOperativo.module.css; acá queda solo lo
+   específico de la lista de pares. */
+
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
+
+.lista {
+  display: grid;
+  gap: var(--espacio-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distancia {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  padding: 1px var(--espacio-8);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie-informativa);
+  font-size: var(--tipografia-11);
+  font-weight: var(--peso-semibold);
+  line-height: 1.6;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--espacio-4);
+  border-radius: var(--radio-pill);
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  color: var(--color-primario);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .enlace:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* ---------- Estados ---------- */
+
+.bloqueError {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}

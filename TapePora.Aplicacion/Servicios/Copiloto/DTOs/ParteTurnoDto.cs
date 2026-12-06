@@ -1,0 +1,26 @@
+namespace TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+
+// Parte de turno del COE: un texto para leer al cambiar de turno.
+// La IA solo redacta con los datos que le pasamos; si falla, el texto se arma por reglas.
+public class ParteTurnoDto
+{
+    // ventana de tiempo que cubre el parte
+    public DateTime Desde { get; set; }
+    public DateTime Hasta { get; set; }
+
+    // agregados numéricos de los reportes en la ventana
+    public int Total { get; set; }
+    public int Criticos { get; set; }
+    public int SinClasificar { get; set; }
+
+    // estado operativo al momento de armar el parte
+    public int ZonasVigentes { get; set; }
+    public int TareasAbiertas { get; set; }
+    public int TareasSinAsignar { get; set; }
+
+    // el texto listo para mostrar (IA o reglas)
+    public string Texto { get; set; } = string.Empty;
+
+    // true solo si el texto vino de la IA; false si es fallback determinístico
+    public bool GeneradoPorIa { get; set; }
+}

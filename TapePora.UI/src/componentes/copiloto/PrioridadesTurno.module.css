@@ -1,0 +1,58 @@
+/* Prioridades del turno: contenido de la pestaña "Situación" del copiloto. */
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Chunking con espacio, sin líneas divisorias. */
+.item {
+  min-width: 0;
+  padding-top: var(--espacio-8);
+}
+
+.item:first-child {
+  padding-top: 0;
+}
+
+/* Lo crítico se lee primero: barra de peligro sin gritar. */
+.critica {
+  padding-inline-start: var(--espacio-8);
+  border-inline-start: 3px solid var(--color-peligro);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titulo {
+  color: var(--color-primario);
+  font-size: var(--tipografia-13);
+  font-weight: var(--peso-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.titulo:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (hover: hover) {
+  .titulo:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.bloqueError {
+  display: grid;
+  gap: var(--espacio-8);
+}

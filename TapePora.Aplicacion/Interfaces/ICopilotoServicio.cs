@@ -1,4 +1,5 @@
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
+using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.Aplicacion.Interfaces;
 
@@ -16,4 +17,27 @@ public interface ICopilotoServicio
 
     // resume la situación reciente para el tablero del COE.
     Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, CancellationToken ct = default);
+
+    // redacta el parte del turno (solo lectura): números, zonas y tareas de las últimas N horas.
+    Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, CancellationToken ct = default);
+
+    // propone pares de reportes que podrían ser el mismo hecho, fuera de la regla de 50 m / 2 h.
+    Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(double metros = 300, int horas = 6, CancellationToken ct = default);
+
+    // prioridades del turno: lista y orden por reglas; la IA solo redacta `motivo`, sin persistir.
+    // Devuelve `PrioridadesTurnoRespuesta`: lista SIN reordenar + memoria Tiky recuperada (memoriaUsada/memoriaCount).
+    Task<PrioridadesTurnoRespuesta> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default);
+
+    // memoria Tiky persistida (SQLite separado tiky-memory.db, no EF, no DB principal): mem_save + mem_search.
+    // Fallback sin memoria: mem_save -> null, mem_search -> vacío. No reordena nada. No toca rutas ni auth.
+    Task<TikyMemoriaDto?> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default);
+
+    Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
+        string? query = null,
+        string? scope = null,
+        string? type = null,
+        string? topicKey = null,
+        string? session = null,
+        int topK = 10,
+        CancellationToken ct = default);
 }

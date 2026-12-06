@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.DTOs;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 
 namespace TapePora.API.Controllers;
@@ -12,10 +13,12 @@ namespace TapePora.API.Controllers;
 public class TareasControlador : ControllerBase
 {
     private readonly ITareasServicio _tareasServicio;
+    private readonly IOrdenVisitaServicio _ordenVisitaServicio;
 
-    public TareasControlador(ITareasServicio tareasServicio)
+    public TareasControlador(ITareasServicio tareasServicio, IOrdenVisitaServicio ordenVisitaServicio)
     {
         _tareasServicio = tareasServicio;
+        _ordenVisitaServicio = ordenVisitaServicio;
     }
 
     /// <summary>Obtiene todas las tareas, sin historial, de la más nueva a la más vieja.</summary>
@@ -149,6 +152,83 @@ public class TareasControlador : ControllerBase
     {
         var historial = await _tareasServicio.ObtenerHistorialAsync(id, ct);
         return historial is null ? NotFound() : Ok(historial);
+    }
+
+    /// <summary>COE guarda una sugerencia de orden de visita por cuadrilla y turno.</summary>
+    [HttpPost("orden-visita")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(OrdenVisitaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OrdenVisitaDto>> GuardarOrdenVisita([FromBody] OrdenVisitaDto orden, CancellationToken ct)
+    {
+        try
+        {
+            var guardada = await _ordenVisitaServicio.GuardarOrdenAsync(orden, ct);
+            return Ok(guardada);
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentNullException)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>Cuadrilla lee el orden de visita por cuadrilla y turno.</summary>
+    [HttpGet("orden-visita/{cuadrillaId:guid}")]
+    [Authorize(Policy = "SoloCuadrilla")]
+    [ProducesResponseType(typeof(OrdenVisitaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OrdenVisitaDto>> ObtenerOrdenVisita(Guid cuadrillaId, [FromQuery] string? turno, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(turno))
+            return BadRequest("Turno es obligatorio.");
+
+        try
+        {
+            var orden = await _ordenVisitaServicio.ObtenerOrdenAsync(cuadrillaId, turno, ct);
+            return orden is null ? NotFound() : Ok(orden);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    /// <summary>Cuadrilla marca una parada como visitada.</summary>
+    [HttpPatch("orden-visita/{cuadrillaId:guid}/turno/{turno}/paradas/{reporteId:guid}/{tareaId:guid}/visitada")]
+    [Authorize(Policy = "SoloCuadrilla")]
+    [ProducesResponseType(typeof(ParadaVisitaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ParadaVisitaDto>> MarcarParadaVisitada(
+        Guid cuadrillaId,
+        string turno,
+        Guid reporteId,
+        Guid tareaId,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(turno))
+            return BadRequest("Turno es obligatorio.");
+
+        try
+        {
+            var marcada = await _ordenVisitaServicio.MarcarParadaVisitadaAsync(
+                new MarcarParadaVisitadaDto
+                {
+                    CuadrillaId = cuadrillaId,
+                    Turno = turno,
+                    ReporteId = reporteId,
+                    TareaId = tareaId,
+                    Visitado = true,
+                },
+                ct);
+
+            return marcada is null ? NotFound() : Ok(marcada);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     // el id del usuario autenticado viene del mismo claim que usa ReportesControlador
