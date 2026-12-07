@@ -52,20 +52,21 @@ public class OpenRouterServicio : IOpenRouterServicio
         // (string Proveedor, string Modelo) = una tupla: dos datos juntos sin crear una clase
         var intentos = new List<(string Proveedor, string Modelo)>();
 
-        // 1) primero los modelos gratis de OpenRouter (solo si tengo su clave)
-        if (!string.IsNullOrWhiteSpace(_configuracion["OpenRouter:ApiKey"]))
-        {
-            foreach (var modeloOpenRouter in ObtenerModelos(modelo))
-                intentos.Add(("OpenRouter", modeloOpenRouter));
-        }
-
-        // 2) después Groq como respaldo (solo si tengo su clave).
+              // 1) primero Groq, porque responde mucho más rápido (solo si tengo su clave).
         // Si hay foto uso el modelo que puede ver imágenes; si no, el de texto
         if (!string.IsNullOrWhiteSpace(_configuracion["Groq:ApiKey"]))
         {
             var modeloGroq = imagenUrl is null ? _configuracion["Groq:Model"] : _configuracion["Groq:ModelVision"];
             if (!string.IsNullOrWhiteSpace(modeloGroq))
                 intentos.Add(("Groq", modeloGroq));
+        }
+
+        // 2) después los modelos gratis de OpenRouter, de respaldo por si Groq falla
+        // o llegó a su límite de pedidos (solo si tengo su clave)
+        if (!string.IsNullOrWhiteSpace(_configuracion["OpenRouter:ApiKey"]))
+        {
+            foreach (var modeloOpenRouter in ObtenerModelos(modelo))
+                intentos.Add(("OpenRouter", modeloOpenRouter));
         }
 
         // pruebo uno por uno: el primero que responde algo, gana
