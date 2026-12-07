@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   ArrowUpRight,
   Ban,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { CopilotoOperativo } from "@/components/CopilotoOperativo";
+import { useNavegacionVisible } from "@/hooks/useNavegacionVisible";
 import { PieDePagina } from "@/components/PieDePagina";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 import type { Rol } from "@/lib/types";
@@ -96,7 +97,7 @@ function Cabecera() {
 
 /** Shell del COE / Administrador + Vecino. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const [navegacionVisible, setNavegacionVisible] = useState(true);
+  const [navegacionVisible, setNavegacionVisible] = useNavegacionVisible();
   const { usuario } = useAutenticacion();
   const esCoe = usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
 

@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArrowUpRight, ChevronsLeft, Menu } from "lucide-react";
 
 import { PieDePagina } from "@/components/PieDePagina";
+import { useNavegacionVisible } from "@/hooks/useNavegacionVisible";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 
 const enlaces = [
@@ -21,7 +22,7 @@ function esEnlaceActivo(ruta: string, pathname: string): boolean {
 
 /** Shell de Cuadrilla. */
 export function AppShellCuadrilla({ children }: { children: ReactNode }) {
-  const [navegacionVisible, setNavegacionVisible] = useState(true);
+  const [navegacionVisible, setNavegacionVisible] = useNavegacionVisible();
   const pathname = usePathname();
   const { usuario, cerrarSesion } = useAutenticacion();
   const etiquetaNavegacion = navegacionVisible ? "Ocultar navegación" : "Mostrar navegación";

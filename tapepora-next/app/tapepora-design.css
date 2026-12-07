@@ -53,6 +53,12 @@
 .tp-cerrar-sesion:hover, .tp-cerrar-sesion:focus-visible { background-color: var(--color-superficie); border-color: var(--color-superficie); color: var(--color-barra-lateral); }
 .tp-cerrar-sesion:focus-visible { outline: 2px solid var(--color-texto-sobre-barra-activo); outline-offset: 2px; }
 
+/* Contraída: riel conserva toggle; oculta módulos sin bloquear `Mostrar`. */
+.tp-sidebar.tp-oculta .tp-marca,
+.tp-sidebar.tp-oculta .tp-perfil,
+.tp-sidebar.tp-oculta .tp-menu,
+.tp-sidebar.tp-oculta .tp-sesion { display: none; }
+
 .tp-header { display: flex; align-items: center; justify-content: flex-start; flex: 0 0 var(--alto-cabecera); height: var(--alto-cabecera); padding: 0 var(--espacio-32); background-color: var(--primitiva-verde-100); }
 .tp-header-cuadrilla { flex-basis: var(--alto-cabecera-cuadrilla); height: var(--alto-cabecera-cuadrilla); }
 .tp-titulo { margin: 0; font-size: var(--tipografia-20); font-weight: var(--peso-semibold); letter-spacing: -0.01em; line-height: 1.2; color: var(--color-texto-principal); }
