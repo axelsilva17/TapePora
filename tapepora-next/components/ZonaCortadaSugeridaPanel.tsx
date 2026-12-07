@@ -37,10 +37,13 @@ export function ZonaCortadaSugeridaPanel({ visible }: { visible: boolean }) {
       const respuesta = await fetch("/api/zonas", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ descripcion: s.descripcion.trim() || "Zona cortada sugerida", direccion: s.direccion?.trim() || null, lat: s.lat, lng: s.lng, reporteId: s.reporteIds?.[0] ?? null }) });
       if (!respuesta.ok) throw new Error(); const zona = (await respuesta.json()) as ZonaCortada;
 
-      await Promise.all((s.reporteIds ?? []).slice(1).map((reporteId) => fetch(`/api/zonas/${zona.id}/vincular`, { method: "PATCH", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ reporteId, tareaId: null }) }).then(() => undefined).catch(() => undefined)));
+      await Promise.all((s.reporteIds ?? []).slice(1).map(async (reporteId) => {
+        const respuesta = await fetch(`/api/zonas/${zona.id}/vincular`, { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ reporteId, tareaId: null }) });
+        if (!respuesta.ok) throw new Error(String(respuesta.status));
+      }));
 
       descartar(s.id); setUltimaCreada(zona); setMensaje("Zona cortada creada. Revisala en Zonas cortadas."); setMensajeError(false); await recargar();
-    } catch { setMensaje("No se pudo crear la zona. Revisá los datos."); setMensajeError(true); }
+    } catch { setMensaje("No se pudo crear la zona o vincular todos los reportes. Revisá los datos."); setMensajeError(true); }
   }
 
   async function deshacer() {

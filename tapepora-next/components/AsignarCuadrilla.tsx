@@ -31,7 +31,7 @@ export function AsignarCuadrilla({
     setMensaje(null);
     try {
       const respuesta = await fetch(`/api/tareas/${tareaId}/asignar`, {
-        method: "PATCH",
+        method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ cuadrillaId }),
         credentials: "include",
