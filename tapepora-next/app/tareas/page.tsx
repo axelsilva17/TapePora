@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { apiGet, ErrorApi } from "@/lib/api";
+import OrdenVisita from "@/components/OrdenVisita";
 
 export const dynamic = "force-dynamic";
 
@@ -111,7 +112,9 @@ export default async function TareasPage() {
         </div>
       )}
 
-      <p className="text-xs text-slate-500">Paginación, orden de visita y sugerencias se migran en una próxima iteración.</p>
+      <OrdenVisita />
+
+      <p className="text-xs text-slate-500">Paginación se migra en una próxima iteración. Orden de visita, sugerencias y guardado migrados.</p>
     </section>
   );
 }
