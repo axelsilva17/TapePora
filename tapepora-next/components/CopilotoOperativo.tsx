@@ -277,6 +277,11 @@ export function CopilotoOperativo() {
   const [tamano, setTamano] = useState<{ w: number; h: number } | null>(null); const tamanoRef = useRef<{ w: number; h: number } | null>(null);
   const panelDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const resizeDragRef = useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
+  // onVolume* + cambiarVolumen + volumenAntesMute + ajustandoVolumen
+  const volumeDragRef = useRef<{ startX: number; origVol: number; moved: boolean } | null>(null);
+  const volumenAntesMuteRef = useRef(0.6);
+  const volumeAnimTimerRef = useRef(0);
+  const [ajustandoVolumen, setAjustandoVolumen] = useState(false);
 
   function clampPosicion(p: Posicion): Posicion { const el = rootRef.current; const margen = 8; const w = el?.offsetWidth ?? 120; const h = el?.offsetHeight ?? 44; return { x: limitar(p.x, margen, Math.max(margen, window.innerWidth - w - margen)), y: limitar(p.y, margen, Math.max(margen, window.innerHeight - h - margen)) }; }
   function actualPosicion(): Posicion { if (posicionRef.current) return posicionRef.current; const el = rootRef.current; return clampPosicion({ x: window.innerWidth - (el?.offsetWidth ?? 120) - 16, y: window.innerHeight - (el?.offsetHeight ?? 44) - 16 }); }
@@ -301,6 +306,7 @@ export function CopilotoOperativo() {
   }
 
   // ---------- panel drag + tamaño + PanelPos ----------
+  function posicionarPanelJuntoABoton() { const panel = panelRef.current; const boton = botonRef.current; if (!panel || !boton || panelDragRef.current) return; const margen = 8; const gap = 10; const botonRect = boton.getBoundingClientRect(); const panelW = panel.offsetWidth || 420; const panelH = panel.offsetHeight || 420; const izquierda = limitar(botonRect.left + botonRect.width - panelW, margen, Math.max(margen, window.innerWidth - panelW - margen)); const arriba = limitar(botonRect.top - panelH - gap, margen, Math.max(margen, window.innerHeight - panelH - margen)); const pos = { x: izquierda, y: arriba }; setPanelPos(pos); panelPosRef.current = pos; }
   function ajustarPanel() { const panel = panelRef.current; if (!panel || resizeDragRef.current || panelDragRef.current) return; const margen = 8; const rect = panel.getBoundingClientRect(); const left = limitar(rect.left, margen, Math.max(margen, window.innerWidth - rect.width - margen)); const top = limitar(rect.top, margen, Math.max(margen, window.innerHeight - rect.height - margen)); setPanelPos((actual) => (actual && Math.abs(actual.x - left) < 1 && Math.abs(actual.y - top) < 1 ? actual : { x: left, y: top })); panelPosRef.current = { x: left, y: top }; }
 
   function onPanelPointerDown(evento: PointerEvent<HTMLElement>) { if (evento.button !== 0) return; if ((evento.target as HTMLElement).closest("button")) return; const panel = panelRef.current; if (!panel) return; const rect = panel.getBoundingClientRect(); panelDragRef.current = { startX: evento.clientX, startY: evento.clientY, origX: rect.left, origY: rect.top }; evento.currentTarget.setPointerCapture(evento.pointerId); }
@@ -312,16 +318,32 @@ export function CopilotoOperativo() {
   function onResizePointerUp(evento: PointerEvent<HTMLButtonElement>) { if (!resizeDragRef.current) return; resizeDragRef.current = null; evento.currentTarget.releasePointerCapture(evento.pointerId); ajustarPanel(); }
   function onResizeKeyDown(evento: KeyboardEvent<HTMLButtonElement>) { const paso = evento.shiftKey ? 32 : 8; let dw = 0; let dh = 0; if (evento.key === "ArrowLeft") dw = -paso; else if (evento.key === "ArrowRight") dw = paso; else if (evento.key === "ArrowUp") dh = -paso; else if (evento.key === "ArrowDown") dh = paso; else return; evento.preventDefault(); evento.stopPropagation(); const panel = panelRef.current; const rect = panel?.getBoundingClientRect(); const baseW = tamano?.w ?? rect?.width ?? PANEL_MIN_WIDTH; const baseH = tamano?.h ?? rect?.height ?? PANEL_MIN_HEIGHT; const nuevo = { w: limitar(baseW + dw, PANEL_MIN_WIDTH, window.innerWidth - 16), h: limitar(baseH + dh, PANEL_MIN_HEIGHT, window.innerHeight - 16) }; setTamano(nuevo); tamanoRef.current = nuevo; }
 
-  function setVolumen(valor: number) { const v = limitar(valor, 0, 1); setVolumenState(v); volumenRef.current = v; guardarVolumen(v); }
+  function cambiarVolumen(valor: number) { const next = limitar(valor, 0, 1); volumenRef.current = next; setVolumenState(next); guardarVolumen(next); if (next > 0) volumenAntesMuteRef.current = next; setAjustandoVolumen(false); if (volumeAnimTimerRef.current) window.clearTimeout(volumeAnimTimerRef.current); window.requestAnimationFrame(() => setAjustandoVolumen(true)); volumeAnimTimerRef.current = window.setTimeout(() => setAjustandoVolumen(false), 280); }
+  function setVolumen(valor: number) { cambiarVolumen(valor); }
+
+  function onVolumePointerDown(evento: PointerEvent<HTMLButtonElement>) { evento.preventDefault(); evento.stopPropagation(); evento.currentTarget.setPointerCapture(evento.pointerId); volumeDragRef.current = { startX: evento.clientX, origVol: volumenRef.current, moved: false }; }
+  function onVolumePointerMove(evento: PointerEvent<HTMLButtonElement>) { const drag = volumeDragRef.current; if (!drag) return; const dx = evento.clientX - drag.startX; if (Math.abs(dx) > 2) drag.moved = true; cambiarVolumen(drag.origVol + dx / 120); }
+  function onVolumePointerUp(evento: PointerEvent<HTMLButtonElement>) { const drag = volumeDragRef.current; if (!drag) return; volumeDragRef.current = null; evento.currentTarget.releasePointerCapture(evento.pointerId); if (!drag.moved) cambiarVolumen(volumenRef.current === 0 ? (volumenAntesMuteRef.current || 0.6) : 0); }
+  function onVolumeKeyDown(evento: KeyboardEvent<HTMLButtonElement>) { if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); cambiarVolumen(volumenRef.current === 0 ? (volumenAntesMuteRef.current || 0.6) : 0); } else if (evento.key === "ArrowRight" || evento.key === "ArrowUp") { evento.preventDefault(); cambiarVolumen(volumenRef.current + 0.05); } else if (evento.key === "ArrowLeft" || evento.key === "ArrowDown") { evento.preventDefault(); cambiarVolumen(volumenRef.current - 0.05); } }
 
   useEffect(() => { const v = leerVolumen(); setVolumenState(v); volumenRef.current = v; const p = leerPosicion(); if (p) { const clamped = clampPosicion(p); setPosicion(clamped); posicionRef.current = clamped; } }, []);
 
   // GotaSpring: montaje + __copilotoGotaSpring + reduced-motion en el frame
-  useEffect(() => { (window as unknown as { __copilotoGotaSpring?: () => void }).__copilotoGotaSpring = iniciarGotaSpring; return () => { window.cancelAnimationFrame(gotaSpringRef.current.raf); gotaSpringRef.current.raf = 0; }; }, []);
+  useEffect(() => { const w = window as unknown as { __copilotoGotaSpring?: () => void }; w.__copilotoGotaSpring = iniciarGotaSpring; return () => { window.cancelAnimationFrame(gotaSpringRef.current.raf); gotaSpringRef.current.raf = 0; }; }, []);
+
+  useEffect(() => { if (!abierto || panelPos) return; const id = window.requestAnimationFrame(() => posicionarPanelJuntoABoton()); return () => window.cancelAnimationFrame(id); }, [abierto, panelPos]);
 
   // Foco + Escape cuando abierto
   useEffect(() => { if (!abierto) return; panelRef.current?.focus(); function onEscape(event: globalThis.KeyboardEvent) { if (event.key === "Escape") { setAbierto(false); botonRef.current?.focus(); } } window.addEventListener("keydown", onEscape); return () => window.removeEventListener("keydown", onEscape); }, [abierto]);
 
+  // Mirada de reojo: cada 8-15 s mira a un costado y vuelve. Sin rAF, dos timeouts.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let vivo = true; let espera = 0; let gesto = 0;
+    function programar() { if (!vivo) return; espera = window.setTimeout(() => { if (!vivo) return; const elemento = botonRef.current; if (!elemento) { programar(); return; } if (dragRef.current) { programar(); return; } const lado = Math.random() < 0.5 ? -1 : 1; elemento.style.setProperty("--reojo-x", `${(lado * (2.2 + Math.random() * 0.9)).toFixed(2)}px`); elemento.classList.add("copiloto-reojo"); gesto = window.setTimeout(() => { if (!vivo) return; elemento.classList.remove("copiloto-reojo"); programar(); }, 1300); }, 8000 + Math.random() * 7000); }
+    programar();
+    return () => { vivo = false; window.clearTimeout(espera); window.clearTimeout(gesto); botonRef.current?.classList.remove("copiloto-reojo"); };
+  }, [usuario?.id]);
   // CLAVE_PRESENTADO: saludo/sonido inicial una vez por usuario en este dispositivo
   useEffect(() => {
     if (!usuario?.id) return; try { if (localStorage.getItem(CLAVE_PRESENTADO) !== usuario.id) { localStorage.setItem(CLAVE_PRESENTADO, usuario.id); sonar("reposo", volumenRef.current); } } catch { /* sin persistencia */ }
@@ -333,7 +355,7 @@ export function CopilotoOperativo() {
 
   return (
     <div ref={rootRef} className="fixed bottom-4 right-4 z-[1100] print:hidden" style={posicion ? { left: posicion.x, top: posicion.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : undefined}>
-      {!abierto ? (
+      <>
         <button
           ref={botonRef}
           type="button"
@@ -343,17 +365,28 @@ export function CopilotoOperativo() {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           aria-label="Tiky"
-          className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className={abierto ? "sr-only" : "flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2"}
         >
           <Gota estado="reposo" /> Tiky
         </button>
-      ) : (
-        <div ref={panelRef} className="relative flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>
+      {abierto && (
+        <div ref={panelRef} className="fixed flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>
           <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2" onPointerDown={onPanelPointerDown} onPointerMove={onPanelPointerMove} onPointerUp={onPanelPointerUp} onPointerCancel={onPanelPointerUp}>
             <div><p className="text-sm font-semibold">Tiky · Copiloto</p><p className="text-xs text-slate-500">{saludoPorHora()}</p></div>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1">
-                <button type="button" onClick={() => setVolumen(volumen === 0 ? 0.6 : 0)} aria-label={volumen === 0 ? "Activar sonido" : "Silenciar"} className="rounded-md p-1 text-slate-500 hover:bg-slate-100">{volumen === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+                <button
+                  type="button"
+                  aria-label={volumen === 0 ? `Activar sonido (${Math.round((volumenAntesMuteRef.current || 0.6) * 100)}%)` : `Sonido ${Math.round(volumen * 100)}%, clic para silenciar, arrastrá izquierda/derecha para ajustar`}
+                  aria-pressed={volumen === 0}
+                  title="Clic: silenciar/activar. Arrastrá izquierda/derecha: bajar/subir volumen."
+                  onPointerDown={onVolumePointerDown}
+                  onPointerMove={onVolumePointerMove}
+                  onPointerUp={onVolumePointerUp}
+                  onPointerCancel={onVolumePointerUp}
+                  onKeyDown={onVolumeKeyDown}
+                  className={`rounded-md p-1 text-slate-500 hover:bg-slate-100 ${ajustandoVolumen ? "scale-110" : ""}`}
+                >{volumen === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
                 <input type="range" min={0} max={1} step={0.05} value={volumen} onChange={(e) => setVolumen(Number(e.target.value))} aria-label="Volumen" className="w-20" />
               </div>
               <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">×</button>
@@ -371,6 +404,7 @@ export function CopilotoOperativo() {
           <button type="button" aria-label="Redimensionar panel" title="Redimensionar" className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize border-b-2 border-r-2 border-slate-300 hover:border-slate-500" onPointerDown={onResizePointerDown} onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} onPointerCancel={onResizePointerUp} onKeyDown={onResizeKeyDown} />
         </div>
       )}
+      </>
     </div>
   );
 }
