@@ -1,21 +1,18 @@
-export type GotaEstado = "reposo" | "pensando" | "sugerencias" | "error";
+import { SVG, type GotaEstado } from "@/lib/gotaSvg";
 
-const SVG_SRC: Record<GotaEstado, string> = {
-  reposo: "/recursos/copiloto/gota-reposo.svg",
-  pensando: "/recursos/copiloto/gota-pensando.svg",
-  sugerencias: "/recursos/copiloto/gota-sugerencias.svg",
-  error: "/recursos/copiloto/gota-error.svg",
-};
+export type { GotaEstado };
 
-/**
- * Gota de Tiky con los SVG originales (`public/recursos/copiloto/gota-*.svg`).
- * `GotaEstado` + clases `gota-estado-*`, `gp-estado-*`; accesible `aria-hidden`.
- */
 export function Gota({ estado, className }: { estado: GotaEstado; className?: string }) {
+  const svg = SVG[estado]
+    .replace(/aria-label="[^"]*"/, 'aria-label=""')
+    .replace("<svg ", `<svg class="gp-estado-${estado}" `);
+
   return (
-    <span key={estado} className={`${className ?? ""} gota-estado-${estado}`.trim()} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={`gp-estado-${estado}`} src={SVG_SRC[estado]} alt="" width={22} height={22} />
-    </span>
+    <span
+      key={estado}
+      className={`${className ?? ""} gota-estado-${estado} gotaInline`.trim()}
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }

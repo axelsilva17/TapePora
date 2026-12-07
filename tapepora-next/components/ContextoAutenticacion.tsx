@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { EVENTO_SESION_EXPIRADA } from "@/lib/events";
@@ -52,6 +52,7 @@ function borrarSesion(): void {
 export function ContextoAutenticacion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
 
   // La cookie httpOnly es la fuente de verdad: al cargar se refresca vía /me.
   useEffect(() => {
@@ -85,7 +86,7 @@ export function ContextoAutenticacion({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [pathname]);
 
   // Un 401 en cualquier llamada invalida la sesión. Idempotente; no redirige desde acá:
   // `RutaProtegida` / server components reaccionan a `usuario === null`.

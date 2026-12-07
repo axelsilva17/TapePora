@@ -354,27 +354,30 @@ export function CopilotoOperativo() {
   if (!usuario || (usuario.rol !== "OperadorCoe" && usuario.rol !== "Administrador")) return null;
 
   return (
-    <div ref={rootRef} className="fixed bottom-4 right-4 z-[1100] print:hidden" style={posicion ? { left: posicion.x, top: posicion.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : undefined}>
+    <div ref={rootRef} className="raiz print:hidden" style={posicion ? { left: posicion.x, top: posicion.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : undefined}>
       <>
         <button
           ref={botonRef}
           type="button"
-          onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setAbierto(true); }}
+          onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setAbierto((valor) => !valor); }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           aria-label="Tiky"
-          className={abierto ? "sr-only" : "flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2"}
+          aria-expanded={abierto}
+          aria-controls="panel-tiky"
+          className="flotante"
         >
-          <Gota estado="reposo" /> Tiky
+          <Gota estado="reposo" className="gota" />
         </button>
       {abierto && (
-        <div ref={panelRef} className="fixed flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>
-          <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2" onPointerDown={onPanelPointerDown} onPointerMove={onPanelPointerMove} onPointerUp={onPanelPointerUp} onPointerCancel={onPanelPointerUp}>
-            <div><p className="text-sm font-semibold">Tiky · Copiloto</p><p className="text-xs text-slate-500">{saludoPorHora()}</p></div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
+        <div id="panel-tiky" ref={panelRef} className="panel" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>
+          <header className="encabezado" onPointerDown={onPanelPointerDown} onPointerMove={onPanelPointerMove} onPointerUp={onPanelPointerUp} onPointerCancel={onPanelPointerUp}>
+            <div className="titulo"><Gota estado="reposo" className="gotaMini" /><div><strong>Tiky</strong><p>Sugiere; el COE confirma.</p></div></div>
+            <p className="saludo">{saludoPorHora()}</p>
+            <div className="controlesEncabezado">
+              <div className="volumen">
                 <button
                   type="button"
                   aria-label={volumen === 0 ? `Activar sonido (${Math.round((volumenAntesMuteRef.current || 0.6) * 100)}%)` : `Sonido ${Math.round(volumen * 100)}%, clic para silenciar, arrastrá izquierda/derecha para ajustar`}
@@ -385,23 +388,24 @@ export function CopilotoOperativo() {
                   onPointerUp={onVolumePointerUp}
                   onPointerCancel={onVolumePointerUp}
                   onKeyDown={onVolumeKeyDown}
-                  className={`rounded-md p-1 text-slate-500 hover:bg-slate-100 ${ajustandoVolumen ? "scale-110" : ""}`}
+                  className={`sonidoBoton ${ajustandoVolumen ? "sonidoAjuste" : ""}`}
+                  style={{ "--volumen-porcentaje": `${Math.round(volumen * 100)}%` } as React.CSSProperties}
                 >{volumen === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
-                <input type="range" min={0} max={1} step={0.05} value={volumen} onChange={(e) => setVolumen(Number(e.target.value))} aria-label="Volumen" className="w-20" />
+                <input type="range" min={0} max={1} step={0.05} value={volumen} onChange={(e) => setVolumen(Number(e.target.value))} aria-label="Volumen" />
               </div>
-              <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">×</button>
+              <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="iconoBoton">×</button>
             </div>
           </header>
-          <div className="flex border-b border-slate-100" role="tablist">
-            {PESTANAS.map((p) => (<button key={p.id} type="button" role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)} className={`flex-1 px-3 py-2 text-sm ${pestana === p.id ? "border-b-2 border-slate-900 font-medium" : "text-slate-500"}`}>{p.etiqueta}</button>))}
+          <div className="pestanas" role="tablist">
+            {PESTANAS.map((p) => (<button key={p.id} type="button" role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)} className={pestana === p.id ? "pestana pestanaActiva" : "pestana"}>{p.etiqueta}</button>))}
           </div>
-          <div className={tamano ? "min-h-0 flex-1 overflow-y-auto p-3" : "max-h-[60vh] overflow-y-auto p-3"} role="tabpanel">
+          <div className="contenido" role="tabpanel">
             {pestana === "resumen" && <Situacion visible={pestana === "resumen"} />}
             {pestana === "parte" && <ParteTurnoView visible={pestana === "parte"} />}
             {pestana === "parecidos" && <ParesSimilares visible={pestana === "parecidos"} />}
             {pestana === "memoria" && <TikyMemoriaPanel visible={pestana === "memoria"} />}
           </div>
-          <button type="button" aria-label="Redimensionar panel" title="Redimensionar" className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize border-b-2 border-r-2 border-slate-300 hover:border-slate-500" onPointerDown={onResizePointerDown} onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} onPointerCancel={onResizePointerUp} onKeyDown={onResizeKeyDown} />
+          <button type="button" aria-label="Redimensionar panel" title="Redimensionar" className="resizeHandle" onPointerDown={onResizePointerDown} onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} onPointerCancel={onResizePointerUp} onKeyDown={onResizeKeyDown} />
         </div>
       )}
       </>

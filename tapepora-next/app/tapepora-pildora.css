@@ -1,0 +1,121 @@
+/* ---------- Base ---------- */
+
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  height: 24px;
+  padding: 0 var(--espacio-10);
+  border-radius: var(--radio-pill);
+  font-size: var(--tipografia-12);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.punto {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.icono {
+  flex: 0 0 auto;
+}
+
+/* ---------- Estado de tarea ---------- */
+/* Un solo tratamiento neutro para todos los estados: el texto distingue.
+   El semáforo de color queda reservado para la clasificación de la calle. */
+
+.estadoSinAsignar,
+.estadoLibre,
+.estadoAsignada,
+.estadoEnCamino,
+.estadoResuelto {
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-neutro-suave);
+  color: var(--color-texto-secundario);
+}
+
+/* ---------- Clasificación ---------- */
+
+.exito {
+  background-color: var(--color-exito-suave);
+  color: var(--color-exito);
+}
+
+.alerta {
+  background-color: var(--color-alerta-suave);
+  color: var(--color-alerta);
+}
+
+.peligro {
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
+/* ---------- Chip de filtro ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: var(--tipografia-12);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transicion-rapida),
+    border-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.chipActivo {
+  border-color: transparent;
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--color-borde);
+    color: var(--color-primario);
+  }
+
+  .chipActivo:hover {
+    border-color: transparent;
+    background-color: var(--color-superficie-informativa);
+  }
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* ---------- Chip de corte ---------- */
+
+.corte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  height: 22px;
+  padding: 0 var(--espacio-8);
+  border-radius: 4px;
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+  font-size: var(--tipografia-11);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.iconoCorte {
+  flex: 0 0 auto;
+}
