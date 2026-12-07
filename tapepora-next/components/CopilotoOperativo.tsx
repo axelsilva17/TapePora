@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 
@@ -127,36 +127,77 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parecidos ----------
+// Casi-duplicados: reportes que podrían ser el mismo hecho aunque no caigan
+// en la regla de 50 m / 2 h. La IA solo PROPONE pares; el operador decide.
+
+const MENSAJE_ERROR = "No pudimos buscar parecidos. Probá de nuevo en un rato.";
+
+function clavePar(par: ParSimilar): string { return `${par.reporteAId}|${par.reporteBId}`; }
+
 function ParesSimilares({ visible }: { visible: boolean }) {
   const [pares, setPares] = useState<ParSimilar[] | null>(null);
+  const [descartados, setDescartados] = useState<string[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
+  const solicitudRef = useRef(0);
+  const yaPedidoRef = useRef(false);
 
-  useEffect(() => {
-    if (!visible) return; let activo = true; setCargando(true); setError(false);
-    fetch("/api/copiloto/pares-similares?metros=300&horas=6", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error()))).then((d: unknown) => { if (activo) setPares(Array.isArray(d) ? (d as ParSimilar[]) : []); })
-      .catch(() => { if (activo) setError(true); }).finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
-  }, [visible]);
+  async function buscar() {
+    if (cargando) return; const solicitud = solicitudRef.current + 1; solicitudRef.current = solicitud; setCargando(true); setError(false); setDescartados([]);
+    try {
+      const respuesta = await fetch("/api/copiloto/pares-similares?metros=300&horas=6", { credentials: "include" });
+      if (!respuesta.ok) throw new Error(); const datos = (await respuesta.json()) as unknown; if (solicitudRef.current !== solicitud) return;
+      setPares(Array.isArray(datos) ? (datos as ParSimilar[]) : []);
+    } catch { if (solicitudRef.current === solicitud) { setPares(null); setError(true); } }
+    finally { if (solicitudRef.current === solicitud) setCargando(false); }
+  }
 
-  if (cargando) return <p className="text-sm text-slate-500" role="status">Buscando parecidos…</p>;
-  if (error) return <p className="text-sm text-red-700" role="alert">No se pudieron cargar los parecidos.</p>;
-  if (!pares || pares.length === 0) return <p className="text-sm text-slate-500">No hay parecidos en la ventana. La regla original (50 m / 2 h) no habría juntado nada; esto es lo que la IA detecta aparte.</p>;
+  useEffect(() => { if (!visible || yaPedidoRef.current) return; yaPedidoRef.current = true; void buscar(); }, [visible]);
+
+  function descartar(par: ParSimilar) { setDescartados((actual) => (actual.includes(clavePar(par)) ? actual : [...actual, clavePar(par)])); }
+
+  const visibles = pares ? pares.filter((par) => !descartados.includes(clavePar(par))) : [];
+  const anuncio = error ? MENSAJE_ERROR : pares === null ? "" : visibles.length === 0 ? "No encontramos parecidos." : `${visibles.length} ${visibles.length === 1 ? "par" : "pares"} para revisar.`;
+
+  if (!visible) return null;
 
   return (
-    <ul className="space-y-2">
-      {pares.map((par) => (
-        <li key={`${par.reporteAId}-${par.reporteBId}`} className="rounded-md border border-slate-200 p-2 text-sm">
-          <p className="font-medium">{par.motivo}</p>
-          <p className="mt-1 text-xs text-slate-500">{formatoDistancia(par.distanciaMetros)} · 300 m / 6 h</p>
-          <div className="mt-2 flex gap-2"><Link href={`/reportes/${par.reporteAId}`} className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Reporte A</Link><Link href={`/reportes/${par.reporteBId}`} className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Reporte B</Link></div>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2">
+      <p className="text-xs text-slate-500">La IA propone; vos decidís.</p>
+      <p className="text-xs text-slate-500">Casi-duplicados fuera de la regla original de <strong>50 m / 2 h</strong>; esto son sugerencias de IA, no duplicados automáticos.</p>
+
+      {cargando ? <p className="text-xs text-slate-500" role="status" aria-live="polite">Buscando parecidos.</p> : null}
+
+      {!cargando && error ? (
+        <div className="rounded-md border border-red-200 bg-red-50 p-2 text-sm">
+          <p className="text-red-700">{MENSAJE_ERROR}</p>
+          <button type="button" onClick={() => void buscar()} className="mt-2 rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Reintentar</button>
+        </div>
+      ) : null}
+
+      {!cargando && !error && pares !== null && pares.length === 0 ? <p className="text-sm text-slate-500">No encontramos parecidos fuera de los duplicados que ya detectamos.</p> : null}
+      {!cargando && !error && pares !== null && pares.length > 0 && visibles.length === 0 ? <p className="text-sm text-slate-500">No quedan pares por revisar en esta búsqueda.</p> : null}
+
+      {!cargando && !error && visibles.length > 0 ? (
+        <ul className="space-y-2" aria-label="Pares de reportes parecidos">
+          {visibles.map((par) => (
+            <li key={clavePar(par)} className="rounded-md border border-slate-200 p-2 text-sm">
+              <p className="font-medium">{par.motivo}</p>
+              <p className="mt-1 text-xs text-slate-500">a {Math.round(par.distanciaMetros)} m</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Link href={`/reportes/${par.reporteAId}`} aria-label="Ver reporte A" className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Ver reporte</Link>
+                <Link href={`/reportes/${par.reporteBId}`} aria-label="Ver reporte B" className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Ver reporte</Link>
+                <button type="button" onClick={() => descartar(par)} className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">Descartar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <span className="sr-only" role="status" aria-live="polite">{anuncio}</span>
+    </div>
   );
 }
-
 // ---------- Panel ----------
 export function CopilotoOperativo() {
   const { usuario } = useAutenticacion();
