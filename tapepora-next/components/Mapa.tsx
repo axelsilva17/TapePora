@@ -59,6 +59,10 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
   const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
   const [sugerencias, setSugerencias] = useState<ZonaCortadaSugerida[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // GPS + georef + punto manual
+  const [puntoManual, setPuntoManual] = useState<[number, number] | null>(null);
+  const [direccionBusqueda, setDireccionBusqueda] = useState("");
+  const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const parametros = useSearchParams();
   const idReporteElegido = parametros.get("reporte");
 
@@ -93,11 +97,21 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
   if (idReporteElegido) reporteElegido = puntos.find((r) => r.id === idReporteElegido) ?? null;
 
   let puntoAEnfocar: [number, number] | null = null;
-  if (reporteElegido && reporteElegido.lat != null && reporteElegido.lng != null) puntoAEnfocar = [reporteElegido.lat, reporteElegido.lng];
+  if (puntoManual) puntoAEnfocar = puntoManual;
+  else if (reporteElegido && reporteElegido.lat != null && reporteElegido.lng != null) puntoAEnfocar = [reporteElegido.lat, reporteElegido.lng];
+
+  function usarGps() { if (!navigator.geolocation) { setError("Tu navegador no permite usar la ubicación."); return; } navigator.geolocation.getCurrentPosition((posicion) => { setPuntoManual([posicion.coords.latitude, posicion.coords.longitude]); }, () => setError("No pude obtener tu ubicación.")); }
+
+  async function buscarDireccion() { if (!direccionBusqueda.trim()) return; setBuscandoDireccion(true); try { const parametros = new URLSearchParams({ direccion: direccionBusqueda.trim(), provincia: "corrientes", departamento: "capital", max: "1" }); const respuesta = await fetch(`https://apis.datos.gob.ar/georef/api/direcciones?${parametros}`); if (!respuesta.ok) throw new Error(); const datos = await respuesta.json() as { direcciones?: { nomenclatura?: string; ubicacion?: { lat?: number | null; lon?: number | null } }[] }; const primera = datos.direcciones?.[0]; const lat = primera?.ubicacion?.lat; const lon = primera?.ubicacion?.lon; if (lat == null || lon == null) { setError("No encontré esa dirección."); return; } setPuntoManual([lat, lon]); setDireccionBusqueda(primera?.nomenclatura ?? direccionBusqueda); } catch { setError("No pude buscar la dirección."); } finally { setBuscandoDireccion(false); } }
 
   return (
     <div className="space-y-3">
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={direccionBusqueda} onChange={(e) => setDireccionBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarDireccion(); } }} placeholder="Buscar dirección en Corrientes" className="min-w-56 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        <button type="button" onClick={() => void buscarDireccion()} disabled={buscandoDireccion} className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100 disabled:opacity-60">{buscandoDireccion ? "Buscando…" : "Buscar dirección"}</button>
+        <button type="button" onClick={usarGps} className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100">Usar GPS</button>
+      </div>
       <div className="relative h-[70vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-slate-200">
         <MapContainer center={CENTRO_CORRIENTES} zoom={ZOOM_INICIAL} className="h-full w-full" scrollWheelZoom>
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -139,6 +153,8 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
               </Popup>
             </Circle>
           ))}
+
+          {puntoManual && <CircleMarker center={puntoManual} radius={10} pathOptions={{ color: "#FFFFFF", weight: 2, fillColor: "#1A73E8", fillOpacity: 1 }}><Popup>Punto elegido</Popup></CircleMarker>}
 
           <EnfocarReporte punto={puntoAEnfocar} />
           <AjustarMapa activo={!publico} />

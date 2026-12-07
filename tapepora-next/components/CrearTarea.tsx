@@ -42,6 +42,19 @@ function nivelParaClasificacion(nivel: string | null): string | null {
   }
 }
 
+function clasificacionParaNivel(valor: string): string {
+  switch (valor) {
+    case "Se puede pasar":
+      return "SePuedePasar";
+    case "Precaución":
+      return "Precaucion";
+    case "No se puede pasar":
+      return "NoSePuedePasar";
+    default:
+      return valor;
+  }
+}
+
 const OPCIONES_CLASIFICACION = [
   { valor: "Se puede pasar", descripcion: "Vía despejada, sin obstáculos para el tránsito." },
   { valor: "Precaución", descripcion: "Se puede avanzar con cuidado; puede haber agua o residuos." },
@@ -63,6 +76,7 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [sugiriendoBorrador, setSugiriendoBorrador] = useState(false);
   const [mensajeBorrador, setMensajeBorrador] = useState<string | null>(null);
+  const [zonaDescripcion, setZonaDescripcion] = useState("");
 
   // carga de cuadrillas (una vez, cuando hay reporte)
   useEffect(() => {
@@ -103,6 +117,11 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
     setGuardando(true);
     setErrorGuardado(null);
     try {
+      // clasificación del reporte: persistir la clasificación elegida
+      if (nivelElegido) {
+        const clasificacion = await fetch(`/api/reportes/${datosReporte.reporteId}/clasificacion`, { method: "PATCH", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ nivel: clasificacionParaNivel(nivelElegido) }) }); if (!clasificacion.ok) throw new Error(String(clasificacion.status));
+      }
+
       const respuesta = await fetch("/api/tareas", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -115,6 +134,13 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
         }),
       });
       if (!respuesta.ok) throw new Error(String(respuesta.status));
+
+      // zona cortada asociada (opcional), requiere coordenadas reales
+      if (zonaDescripcion.trim()) {
+        if (datosReporte.lat == null || datosReporte.lng == null) throw new Error("sin coordenadas reales");
+        const zona = await fetch("/api/zonas", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ descripcion: zonaDescripcion.trim() || `Zona cortada - ${datosReporte.direccion ?? "reporte"}`, direccion: datosReporte.direccion ?? null, lat: datosReporte.lat, lng: datosReporte.lng, reporteId: datosReporte.reporteId }) }); if (!zona.ok) throw new Error(String(zona.status));
+      }
+
       router.push("/tareas");
     } catch {
       setErrorGuardado("No se pudo guardar la tarea. Verificá los datos e intentá nuevamente.");
@@ -175,7 +201,7 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
             <p className="text-sm">{datosReporte.descripcion || "Sin comentario"}</p>
           </div>
 
-          {/* clasificación en pantalla (no se persiste desde este alta) */}
+          {/* clasificación del reporte; se persiste al confirmar */}
           <fieldset className="space-y-2 border-t border-slate-100 pt-3">
             <legend className="text-sm font-medium">Clasificación del reporte</legend>
             {OPCIONES_CLASIFICACION.map((opcion) => (
@@ -230,6 +256,13 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
           <div>
             <label htmlFor="tarea-instrucciones" className="block text-sm font-medium">Instrucciones para la cuadrilla</label>
             <textarea id="tarea-instrucciones" rows={3} placeholder="Instrucciones para la cuadrilla" value={instrucciones} onChange={(e) => setInstrucciones(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
+          </div>
+
+          {/* zona cortada asociada (opcional) */}
+          <div>
+            <label htmlFor="tarea-zona" className="block text-sm font-medium">Zona cortada (opcional)</label>
+            <input id="tarea-zona" placeholder="Descripción de la zona" value={zonaDescripcion} onChange={(e) => setZonaDescripcion(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
+            <p className="mt-1 text-xs text-slate-500">{datosReporte.lat == null || datosReporte.lng == null ? "No se puede crear sin coordenadas reales." : "Se crea al guardar con coordenadas reales."}</p>
           </div>
 
           {errorGuardado && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{errorGuardado}</p>}
