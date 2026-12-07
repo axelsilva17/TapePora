@@ -1,21 +1,24 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-export default function HomePage() {
+import { MapaDynamic } from "@/components/MapaDynamic";
+import { apiGet } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
+
+export default async function MapaPage() {
+  const session = await apiGet<{ id: string }>("/autenticacion/me");
+  if (session === null) redirect("/login");
+
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">TapePora</h1>
-      <p className="max-w-prose text-slate-600">
-        App fullstack en Next.js + TypeScript + Tailwind. La versión actual con todas las
-        pantallas sigue disponible en <code className="rounded bg-slate-200 px-1">TapePora.UI</code>.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Link href="/reportes" className="rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800">
-          Ver reportes
-        </Link>
-        <Link href="/reportes" className="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-100">
-          Buscar reporte
-        </Link>
-      </div>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Mapa</h1>
+        <p className="text-sm text-slate-600">Reportes y zonas cortadas con su clasificación.</p>
+      </header>
+      <Suspense fallback={<div className="h-[70vh] w-full animate-pulse rounded-lg bg-slate-100" />}>
+        <MapaDynamic />
+      </Suspense>
     </section>
   );
 }
