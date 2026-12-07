@@ -4,14 +4,10 @@ import { LoginForm } from "@/components/LoginForm";
 
 export default function LoginPage() {
   return (
-    <div className="space-y-4">
+    <div className="tp-acciones tp-login-page">
       <LoginForm />
-      <p className="mx-auto max-w-sm text-center text-sm text-slate-600">
-        ¿No tenés cuenta?{" "}<Link href="/registro" className="underline hover:text-slate-900">Registrarme</Link>
-      </p>
-      <p className="mx-auto max-w-sm text-center text-sm text-slate-600">
-        ¿Olvidaste tu contraseña?{" "}<Link href="/recuperar" className="underline hover:text-slate-900">Recuperar</Link>
-      </p>
+      <p className="tp-login-enlaces">¿No tenés cuenta? <Link href="/registro">Registrarme</Link></p>
+      <p className="tp-login-enlaces">¿Olvidaste tu contraseña? <Link href="/recuperar">Recuperar</Link></p>
     </div>
   );
 }

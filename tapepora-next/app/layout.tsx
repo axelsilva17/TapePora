@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import "@fontsource-variable/inter";
+
 import { ContextoAutenticacion } from "@/components/ContextoAutenticacion";
 import { ShellSwitcher } from "@/components/ShellSwitcher";
 
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+      <body className="tp-body antialiased">
         <ContextoAutenticacion>
           <ShellSwitcher>{children}</ShellSwitcher>
         </ContextoAutenticacion>

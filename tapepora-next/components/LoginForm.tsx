@@ -1,24 +1,30 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { LogIn, MapPin } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { login, type AuthFormState } from "@/app/actions/auth";
 import type { Rol } from "@/lib/types";
 
 const ROLES: { value: Rol; label: string }[] = [
-  { value: "Persona", label: "Vecino" },
   { value: "OperadorCoe", label: "COE" },
   { value: "Cuadrilla", label: "Cuadrilla" },
-  { value: "Administrador", label: "Administrador" },
+  { value: "Persona", label: "Vecino" },
 ];
 
-function Errores({ mensajes }: { mensajes?: string[] }) {
+const descripcionPorRol: Record<Rol, string> = {
+  Persona: "Vecino: avisa cómo está su calle y consulta el estado de las calles.",
+  OperadorCoe: "Operadora del COE: ve todo en un mapa y decide qué hacer.",
+  Cuadrilla: "Responsable de cuadrilla: ve su tarea y marca el avance.",
+  Administrador: "Administrador: gestiona usuarios y supervisa el sistema.",
+};
+
+function Errores({ id, mensajes }: { id: string; mensajes?: string[] }) {
   if (!mensajes || mensajes.length === 0) return null;
   return (
-    <div role="alert" className="mt-1 text-sm text-red-700">
-      {mensajes.map((m, i) => (
-        <p key={i}>{m}</p>
-      ))}
+    <div id={id} role="alert" className="tp-error">
+      {mensajes.map((m, i) => <p key={i}>{m}</p>)}
     </div>
   );
 }
@@ -27,76 +33,92 @@ export function LoginForm() {
   const [state, action, pending]: [AuthFormState, (payload: FormData) => void, boolean] = useActionState(login, undefined);
   const [rolSeleccionado, setRolSeleccionado] = useState<Rol | null>(null);
   const [rolElegido, setRolElegido] = useState<Rol | null>(null);
+  const [administradorVisible, setAdministradorVisible] = useState(false);
+  const clicsTitulo = useRef<number[]>([]);
+  const temporizadorClics = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(temporizadorClics.current), []);
+
+  const opcionesRol: { value: Rol; label: string }[] = [
+    ...ROLES,
+    ...(administradorVisible ? [{ value: "Administrador" as Rol, label: "Administrador" }] : []),
+  ];
+
+  function registrarClicTitulo() {
+    window.clearTimeout(temporizadorClics.current);
+    const ahora = Date.now();
+    const recientes = clicsTitulo.current.filter((momento) => ahora - momento <= 3000);
+    recientes.push(ahora);
+    if (recientes.length >= 5 && !administradorVisible) { setAdministradorVisible(true); clicsTitulo.current = []; return; }
+    clicsTitulo.current = recientes;
+    temporizadorClics.current = window.setTimeout(() => { clicsTitulo.current = []; }, 3000);
+  }
 
   function confirmarRol() { if (!rolSeleccionado) return; setRolElegido(rolSeleccionado); }
   function volverAElegirRol() { setRolElegido(null); setRolSeleccionado(null); }
 
   if (!rolElegido) {
     return (
-      <div className="mx-auto max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Iniciar sesión</h1>
-        <p className="text-sm text-slate-600">Elegí tu rol para continuar.</p>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Rol">
-          {ROLES.map((r) => (
-            <button key={r.value} type="button" aria-pressed={rolSeleccionado === r.value} onClick={() => setRolSeleccionado(r.value)} className={`rounded-md border px-3 py-2 text-sm ${rolSeleccionado === r.value ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 hover:bg-slate-100"}`}>
-              {r.label}
-            </button>
-          ))}
+      <div className="tp-tarjeta tp-login-tarjeta">
+        <div className="tp-login-header">
+          <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePoraApp</button></h1>
+          <p className="tp-login-sub">Elegí tu rol para ingresar. Solo los vecinos pueden crear una cuenta nueva.</p>
         </div>
-        <button type="button" onClick={confirmarRol} disabled={!rolSeleccionado} className="w-full rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Continuar</button>
+
+        <fieldset className="tp-grupo-roles">
+          <legend className="tp-legenda">Rol</legend>
+          {opcionesRol.map((r) => {
+            const seleccionado = rolSeleccionado === r.value;
+            return (
+              <label key={r.value} className={seleccionado ? "tp-opcion-rol tp-opcion-rol-seleccionada" : "tp-opcion-rol"}>
+                <input type="radio" name="rol" value={r.value} checked={seleccionado} onChange={() => setRolSeleccionado(r.value)} className="tp-opcion-rol-radio" />
+                <span className="tp-opcion-rol-contenido">
+                  <span className="tp-opcion-rol-titulo">{r.label}</span>
+                  <span className="tp-opcion-rol-descripcion">{descripcionPorRol[r.value]}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+
+        <div className="tp-acciones">
+          <button type="button" onClick={confirmarRol} disabled={!rolSeleccionado} className="tp-boton tp-boton-primario tp-boton-ancho">Continuar</button>
+          <Link href="/mapa" className="tp-boton tp-boton-secundario tp-boton-ancho"><span className="tp-boton-icono" aria-hidden="true"><MapPin size={14} /></span><span>Ver mapa como invitado</span></Link>
+        </div>
       </div>
     );
   }
 
+  const nombreRol = opcionesRol.find((opcion) => opcion.value === rolElegido)?.label ?? "";
+  const esVecino = rolElegido === "Persona";
+  const tituloAcceso = esVecino ? "Acceso de vecino" : `Acceso ${nombreRol}`;
+  const bajadaAcceso = esVecino ? "Ingresá con tu cuenta para informar el estado de las calles." : `Ingresá con tu cuenta de ${nombreRol}.`;
+
   return (
-    <form action={action} className="mx-auto max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">Iniciar sesión</h1>
+    <form action={action} className="tp-tarjeta tp-login-tarjeta tp-login-form">
+      <div className="tp-login-header"><h1 className="tp-login-titulo">{tituloAcceso}</h1><p className="tp-login-sub">{bajadaAcceso}</p></div>
 
-      {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {state.error}
-        </p>
-      )}
+      {state?.error && <p className="tp-error-general" role="alert">{state.error}</p>}
 
-      <div>
-        <label htmlFor="nombreUsuario" className="block text-sm font-medium">
-          Nombre de usuario
-        </label>
-        <input
-          id="nombreUsuario"
-          name="nombreUsuario"
-          type="text"
-          autoComplete="username"
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
-          aria-invalid={Boolean(state?.fieldErrors?.nombreUsuario)}
-        />
-        <Errores mensajes={state?.fieldErrors?.nombreUsuario} />
+      <div className="tp-campo">
+        <label htmlFor="nombreUsuario" className="tp-campo-etiqueta">Nombre de usuario</label>
+        <input id="nombreUsuario" name="nombreUsuario" type="text" autoComplete="username" className="tp-campo-control" aria-invalid={Boolean(state?.fieldErrors?.nombreUsuario)} aria-describedby={state?.fieldErrors?.nombreUsuario ? "error-nombreUsuario" : undefined} />
+        <Errores id="error-nombreUsuario" mensajes={state?.fieldErrors?.nombreUsuario} />
       </div>
 
-      <div>
-        <label htmlFor="clave" className="block text-sm font-medium">
-          Contraseña
-        </label>
-        <input
-          id="clave"
-          name="clave"
-          type="password"
-          autoComplete="current-password"
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
-          aria-invalid={Boolean(state?.fieldErrors?.clave)}
-        />
-        <Errores mensajes={state?.fieldErrors?.clave} />
+      <div className="tp-campo">
+        <label htmlFor="clave" className="tp-campo-etiqueta">Contraseña</label>
+        <input id="clave" name="clave" type="password" autoComplete="current-password" className="tp-campo-control" aria-invalid={Boolean(state?.fieldErrors?.clave)} aria-describedby={state?.fieldErrors?.clave ? "error-clave" : undefined} />
+        <Errores id="error-clave" mensajes={state?.fieldErrors?.clave} />
       </div>
 
-      <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-        <p><span className="text-slate-500">Rol elegido:</span> {ROLES.find((r) => r.value === rolElegido)?.label}</p>
+      <div className="tp-rol-info">
+        <p><span className="tp-campo-etiqueta">Rol elegido:</span> {nombreRol}</p>
         <input type="hidden" name="rol" value={rolElegido} />
-        <button type="button" onClick={volverAElegirRol} className="rounded-md border border-slate-300 px-3 py-1 text-xs hover:bg-slate-100">Volver a elegir rol</button>
+        <button type="button" onClick={volverAElegirRol} className="tp-boton tp-boton-secundario">Volver a elegir rol</button>
       </div>
 
-      <button type="submit" disabled={pending} className="w-full rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">
-        {pending ? "Ingresando…" : "Ingresar"}
-      </button>
+      <button type="submit" disabled={pending} className="tp-boton tp-boton-primario tp-boton-ancho"><span className="tp-boton-icono" aria-hidden="true"><LogIn size={14} aria-hidden="true" /></span><span>{pending ? "Ingresando." : "Ingresar"}</span></button>
     </form>
   );
 }
