@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
+import { Gota } from "@/components/Gota";
+import { CLAVE_PRESENTADO, guardarVolumen, leerVolumen, sonar } from "@/lib/sonar";
 
 // ---------- tipos ----------
 interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string }
@@ -203,20 +206,39 @@ export function CopilotoOperativo() {
   const { usuario } = useAutenticacion();
   const [abierto, setAbierto] = useState(false);
   const [pestana, setPestana] = useState<PestanaId>("resumen");
+  const [volumen, setVolumenState] = useState(0.6);
+  const volumenRef = useRef(0.6);
+
+  function setVolumen(valor: number) { const v = Math.min(Math.max(valor, 0), 1); setVolumenState(v); volumenRef.current = v; guardarVolumen(v); }
+
+  useEffect(() => { const v = leerVolumen(); setVolumenState(v); volumenRef.current = v; }, []);
+
+  // CLAVE_PRESENTADO: saludo/sonido inicial una vez por usuario en este dispositivo
+  useEffect(() => {
+    if (!usuario?.id) return; try { if (localStorage.getItem(CLAVE_PRESENTADO) !== usuario.id) { localStorage.setItem(CLAVE_PRESENTADO, usuario.id); sonar("reposo", volumenRef.current); } } catch { /* sin persistencia */ }
+  }, [usuario?.id]);
+
+  useEffect(() => { if (!abierto) return; sonar("reposo", volumenRef.current); }, [abierto]);
 
   if (!usuario || (usuario.rol !== "OperadorCoe" && usuario.rol !== "Administrador")) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-[1100] print:hidden">
       {!abierto ? (
-        <button type="button" onClick={() => setAbierto(true)} className="rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2">
-          Tiky
+        <button type="button" onClick={() => setAbierto(true)} aria-label="Tiky" className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2">
+          <Gota estado="reposo" /> Tiky
         </button>
       ) : (
         <div className="flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
           <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2">
             <div><p className="text-sm font-semibold">Tiky · Copiloto</p><p className="text-xs text-slate-500">{saludoPorHora()}</p></div>
-            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">×</button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={() => setVolumen(volumen === 0 ? 0.6 : 0)} aria-label={volumen === 0 ? "Activar sonido" : "Silenciar"} className="rounded-md p-1 text-slate-500 hover:bg-slate-100">{volumen === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
+                <input type="range" min={0} max={1} step={0.05} value={volumen} onChange={(e) => setVolumen(Number(e.target.value))} aria-label="Volumen" className="w-20" />
+              </div>
+              <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">×</button>
+            </div>
           </header>
           <div className="flex border-b border-slate-100" role="tablist">
             {PESTANAS.map((p) => (<button key={p.id} type="button" role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)} className={`flex-1 px-3 py-2 text-sm ${pestana === p.id ? "border-b-2 border-slate-900 font-medium" : "text-slate-500"}`}>{p.etiqueta}</button>))}
