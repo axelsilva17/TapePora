@@ -7,6 +7,8 @@ export interface Usuario {
   nombreCompleto?: string | null;
   activo?: boolean;
   cuadrillaId?: string | null;
+  /** Descripción legible por rol (para mostrar en perfil, etc.). */
+  detalle?: string;
 }
 
 export interface Reporte {

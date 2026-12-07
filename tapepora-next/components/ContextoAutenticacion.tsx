@@ -16,6 +16,13 @@ interface ValorContexto {
 
 const Contexto = createContext<ValorContexto | null>(null);
 
+const detallePorRol: Record<Usuario["rol"], string> = {
+  Persona: "Vecino · Cuenta registrada",
+  OperadorCoe: "Operadora COE",
+  Cuadrilla: "Cuadrilla",
+  Administrador: "Administración",
+};
+
 function leerSesion(): Usuario | null {
   try {
     const guardado = window.sessionStorage.getItem(CLAVE_SESION);
@@ -60,7 +67,12 @@ export function ContextoAutenticacion({ children }: { children: ReactNode }) {
       })
       .then((datos) => {
         if (!activo || !datos) return;
-        const actualizado: Usuario = { id: datos.id, nombreUsuario: datos.nombreUsuario, rol: datos.rol };
+        const actualizado: Usuario = {
+          id: datos.id,
+          nombreUsuario: datos.nombreUsuario,
+          rol: datos.rol,
+          detalle: detallePorRol[datos.rol] ?? "",
+        };
         guardarSesion(actualizado);
         setUsuario(actualizado);
       })
