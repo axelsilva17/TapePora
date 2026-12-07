@@ -44,6 +44,17 @@ public class ConfiguracionTarea : IEntityTypeConfiguration<Tarea>
         mapeo.Property(tarea => tarea.AsignadaEn).HasColumnName("AsignadaEn");
         mapeo.Property(tarea => tarea.CreatedAt).HasColumnName("CreatedAt").IsRequired();
 
+        // relaciones 1:N sobre las FK que ya declara el script de la base (sin borrado en cascada)
+        mapeo.HasOne(tarea => tarea.Reporte)
+            .WithMany(reporte => reporte.Tareas)
+            .HasForeignKey(tarea => tarea.ReporteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        mapeo.HasOne(tarea => tarea.Cuadrilla)
+            .WithMany(cuadrilla => cuadrilla.Tareas)
+            .HasForeignKey(tarea => tarea.CuadrillaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // los mismos índices que declara el script para Tareas
         mapeo.HasIndex(tarea => tarea.Estado);
         mapeo.HasIndex(tarea => tarea.CuadrillaId);

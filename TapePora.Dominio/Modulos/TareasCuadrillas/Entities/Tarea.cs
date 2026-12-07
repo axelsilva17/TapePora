@@ -1,4 +1,5 @@
-﻿using TapePora.Dominio.Modulos.TareasCuadrillas.Enums;
+﻿using TapePora.Dominio.Modulos.Reportes.Entities;
+using TapePora.Dominio.Modulos.TareasCuadrillas.Enums;
 using TapePora.Dominio.Shared;
 
 namespace TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
@@ -25,4 +26,8 @@ public class Tarea : BaseEntity
     public Guid? IdUsuarios { get; set; }
 
     public DateTime? AsignadaEn { get; set; }
+
+    // navegaciones 1:N: la tarea pertenece a un reporte y (opcionalmente) a una cuadrilla
+    public Reporte? Reporte { get; set; }
+    public Cuadrilla? Cuadrilla { get; set; }
 }

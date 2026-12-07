@@ -1,4 +1,5 @@
 ﻿using TapePora.Dominio.Modulos.Reportes.Enums;
+using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 using TapePora.Dominio.Shared;
 
 namespace TapePora.Dominio.Modulos.Reportes.Entities;
@@ -30,4 +31,7 @@ public class Reporte : BaseEntity
     // la dirección escrita (ej: "JUNIN 1200, Capital, Corrientes"), para mostrarla en las listas.
     // Es string? (puede ser null) porque el vecino puede marcar el punto en el mapa sin escribir dirección
     public string? Direccion { get; set; }
+
+    // navegación 1:N: un reporte puede originar muchas tareas de cuadrilla
+    public ICollection<Tarea> Tareas { get; set; } = new List<Tarea>();
 }

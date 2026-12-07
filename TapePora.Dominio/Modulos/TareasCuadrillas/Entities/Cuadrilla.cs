@@ -10,4 +10,7 @@ public class Cuadrilla : BaseEntity
     public Guid? IdUsuarios { get; set; }
 
     public bool Activa { get; set; } = true;
+
+    // navegación 1:N: una cuadrilla puede tener muchas tareas asignadas
+    public ICollection<Tarea> Tareas { get; set; } = new List<Tarea>();
 }
