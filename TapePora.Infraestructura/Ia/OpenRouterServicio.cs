@@ -43,42 +43,60 @@ public class OpenRouterServicio : IOpenRouterServicio
         string? modelo = null,
         CancellationToken ct = default)
     {
-        var apiKey = _configuracion["OpenRouter:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            _logger.LogDebug("OpenRouter no configurado (OpenRouter:ApiKey vacía); fallback manual.");
-            return null;
-        }
-
-        // la foto llega como "/fotos/abc.jpg", una dirección de MI compu (localhost) que OpenRouter
+           // la foto llega como "/fotos/abc.jpg", una dirección de MI compu (localhost) que la IA
         // no puede abrir porque está en internet. La convierto UNA vez (antes de probar los modelos)
         // en la imagen misma, escrita como texto base64, así la IA la recibe dentro del pedido
         imagenUrl = await PrepararImagenParaIaAsync(imagenUrl, ct);
 
-        var modelos = ObtenerModelos(modelo);
-        foreach (var actual in modelos)
+        // armo la lista de intentos: cada uno dice QUÉ proveedor y QUÉ modelo probar, en orden.
+        // (string Proveedor, string Modelo) = una tupla: dos datos juntos sin crear una clase
+        var intentos = new List<(string Proveedor, string Modelo)>();
+
+        // 1) primero los modelos gratis de OpenRouter (solo si tengo su clave)
+        if (!string.IsNullOrWhiteSpace(_configuracion["OpenRouter:ApiKey"]))
+        {
+            foreach (var modeloOpenRouter in ObtenerModelos(modelo))
+                intentos.Add(("OpenRouter", modeloOpenRouter));
+        }
+
+        // 2) después Groq como respaldo (solo si tengo su clave).
+        // Si hay foto uso el modelo que puede ver imágenes; si no, el de texto
+        if (!string.IsNullOrWhiteSpace(_configuracion["Groq:ApiKey"]))
+        {
+            var modeloGroq = imagenUrl is null ? _configuracion["Groq:Model"] : _configuracion["Groq:ModelVision"];
+            if (!string.IsNullOrWhiteSpace(modeloGroq))
+                intentos.Add(("Groq", modeloGroq));
+        }
+
+        // pruebo uno por uno: el primero que responde algo, gana
+        foreach (var (proveedor, actual) in intentos)
         {
             try
             {
-                var texto = await GenerarConModeloAsync(apiKey, actual, sistema, usuario, imagenUrl, json, ct);
+                var texto = await GenerarConModeloAsync(proveedor, actual, sistema, usuario, imagenUrl, json, ct);
                 if (!string.IsNullOrWhiteSpace(texto))
+                {
+                    _logger.LogInformation("IA: respondió {Proveedor} con {Modelo}.", proveedor, actual);
                     return texto;
+                }
             }
             // si el modelo falla o TARDA DEMASIADO, pruebo el siguiente.
-            // Antes, cuando un modelo se pasaba del tiempo límite, saltaba una TaskCanceledException
-            // que no se atrapaba y la API respondía 500 (sin probar los otros modelos).
             // Solo dejo pasar la cancelación si la canceló el que pidió (ct), por ejemplo si cerró la página
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "Modelo OpenRouter {Modelo} falló o tardó demasiado; probando el siguiente.", actual);
+                _logger.LogWarning(ex, "{Proveedor} {Modelo} falló o tardó demasiado; probando el siguiente.", proveedor, actual);
             }
         }
 
+        // no respondió ninguno (o no hay claves): el copiloto usa su respuesta fija de respaldo
         return null;
     }
 
+    // Le manda el pedido a UN modelo de UN proveedor.
+    // OpenRouter y Groq usan el mismo formato de pedido, por eso sirve el mismo código para los dos:
+    // solo cambian la dirección, la clave y el tiempo límite, que leo de la configuración de cada uno
     private async Task<string?> GenerarConModeloAsync(
-        string apiKey,
+        string proveedor,
         string modelo,
         string sistema,
         string usuario,
@@ -86,9 +104,13 @@ public class OpenRouterServicio : IOpenRouterServicio
         bool json,
         CancellationToken ct)
     {
-        var baseUrl = _configuracion["OpenRouter:BaseUrl"];
+        // $"{proveedor}:ApiKey" se convierte en "OpenRouter:ApiKey" o en "Groq:ApiKey"
+        var apiKey = _configuracion[$"{proveedor}:ApiKey"];
+
+        // si falta la dirección en appsettings uso la de ESE proveedor (nunca mando la clave de uno al otro)
+        var baseUrl = _configuracion[$"{proveedor}:BaseUrl"];
         if (string.IsNullOrWhiteSpace(baseUrl))
-            baseUrl = BaseUrlPorDefecto;
+            baseUrl = proveedor == "Groq" ? "https://api.groq.com/openai/v1" : BaseUrlPorDefecto;
 
         var mensajes = new JsonArray
         {
@@ -113,7 +135,7 @@ public class OpenRouterServicio : IOpenRouterServicio
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Content = new StringContent(cuerpo.ToJsonString(), Encoding.UTF8, "application/json");
 
-        var timeoutSegundos = int.TryParse(_configuracion["OpenRouter:TiempoLimiteSegundos"], out var t) ? t : 20;
+        var timeoutSegundos = int.TryParse(_configuracion[$"{proveedor}:TiempoLimiteSegundos"], out var t) ? t : 20;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(timeoutSegundos));
 
@@ -122,7 +144,7 @@ public class OpenRouterServicio : IOpenRouterServicio
 
         if (!respuesta.IsSuccessStatusCode)
         {
-            _logger.LogWarning("OpenRouter {Modelo} respondió {Status}: {Body}", modelo, respuesta.StatusCode, body);
+            _logger.LogWarning("{Proveedor} {Modelo} respondió {Status}: {Body}", proveedor, modelo, respuesta.StatusCode, body);
             return null;
         }
 
