@@ -17,6 +17,10 @@ export function ZonaCortadaSugeridaPanel({ visible }: { visible: boolean }) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState(false);
   const [ultimaCreada, setUltimaCreada] = useState<ZonaCortada | null>(null);
+  // editar + guardarEdicion (sugerencia aceptada con ajustes antes de crear)
+  const [editando, setEditando] = useState<Sugerencia | null>(null);
+  const [editandoDescripcion, setEditandoDescripcion] = useState("");
+  const [editandoDireccion, setEditandoDireccion] = useState("");
 
   async function recargar() {
     try {
@@ -45,6 +49,8 @@ export function ZonaCortadaSugeridaPanel({ visible }: { visible: boolean }) {
   }
 
   function descartar(id: string) { setSugerencias((actual) => actual.filter((s) => s.id !== id)); const next = descartados.includes(id) ? descartados : [...descartados, id]; setDescartados(next); guardarDescartados(next); }
+  function editar(s: Sugerencia) { setEditando(s); setEditandoDescripcion(s.descripcion); setEditandoDireccion(s.direccion ?? ""); }
+  function guardarEdicion() { if (!editando) return; const editada = { ...editando, descripcion: editandoDescripcion, direccion: editandoDireccion.trim() || null }; setEditando(null); void aceptar(editada); }
   // persistencia local honesta: clave compartida con CopilotoOperativo
   void CLAVE_DESCARTADOS;
 
@@ -60,10 +66,18 @@ export function ZonaCortadaSugeridaPanel({ visible }: { visible: boolean }) {
               <p className="font-medium">{s.mensaje}</p><p className="mt-1 text-xs">{s.descripcion}</p>
               {s.direccion && <p className="text-xs text-slate-500">{s.direccion}</p>}
               <p className="mt-1 text-xs text-slate-500">{s.lat.toFixed(5)}, {s.lng.toFixed(5)} · {(s.reporteIds ?? []).length} reporte{(s.reporteIds ?? []).length === 1 ? "" : "s"}</p>
-              <div className="mt-2 flex gap-2"><button type="button" onClick={() => void aceptar(s)} className="rounded-md bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-800">Aceptar</button><button type="button" onClick={() => descartar(s.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Descartar</button></div>
+              <div className="mt-2 flex gap-2"><button type="button" onClick={() => void aceptar(s)} className="rounded-md bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-800">Aceptar</button><button type="button" onClick={() => editar(s)} className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Editar</button><button type="button" onClick={() => descartar(s.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Descartar</button></div>
             </li>
           ))}
         </ul>
+      )}
+      {editando && (
+        <div className="space-y-2 rounded-md border border-slate-300 p-2">
+          <h5 className="text-xs font-semibold">Editar sugerencia</h5>
+          <input value={editandoDescripcion} onChange={(e) => setEditandoDescripcion(e.target.value)} placeholder="Descripción" className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm" />
+          <input value={editandoDireccion} onChange={(e) => setEditandoDireccion(e.target.value)} placeholder="Dirección" className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm" />
+          <div className="flex gap-2"><button type="button" onClick={guardarEdicion} className="rounded-md bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-800">Guardar edición</button><button type="button" onClick={() => setEditando(null)} className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Cancelar</button></div>
+        </div>
       )}
       {mensaje && <p className={`text-xs ${mensajeError ? "text-red-700" : "text-green-700"}`} role="status">{mensaje}</p>}
       {ultimaCreada && <button type="button" onClick={() => void deshacer()} className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">Levantar (deshacer)</button>}

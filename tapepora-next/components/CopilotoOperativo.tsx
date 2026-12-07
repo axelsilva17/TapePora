@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
@@ -10,6 +10,7 @@ import { ZonaCortadaSugeridaPanel } from "@/components/ZonaCortadaSugeridaPanel"
 import { TikyMemoriaPanel } from "@/components/TikyMemoriaPanel";
 import { CLAVE_PRESENTADO, guardarVolumen, leerVolumen, sonar } from "@/lib/sonar";
 import { CLAVE_POSICION } from "@/lib/sonar";
+import { spring } from "@/lib/spring";
 
 // ---------- tipos ----------
 interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string }
@@ -36,6 +37,9 @@ function guardarPosicion(posicion: Posicion | null) { try { if (posicion) localS
 function limitar(v: number, min: number, max: number) { return Math.min(Math.max(v, min), max); }
 
 function formatoDistancia(m: number): string { return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`; }
+
+const PANEL_MIN_WIDTH = 280;
+const PANEL_MIN_HEIGHT = 180;
 
 // ---------- Situación ----------
 const MAXIMA = 5;
@@ -260,22 +264,63 @@ export function CopilotoOperativo() {
 
   // draggable + posición
   const rootRef = useRef<HTMLDivElement>(null);
+  const botonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [posicion, setPosicion] = useState<Posicion | null>(null);
   const posicionRef = useRef<Posicion | null>(null);
-  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number; moved: boolean; lastX: number; lastY: number } | null>(null);
   const dragMovedRef = useRef(false);
+  // GotaSpring (spring líquido sobre --rot/--sx/--sy/--mx/--my)
+  const gotaSpringRef = useRef<{ tilt: { p: number; v: number }; str: { p: number; v: number }; vx: number; vy: number; raf: number }>({ tilt: { p: 0, v: 0 }, str: { p: 0, v: 0 }, vx: 0, vy: 0, raf: 0 });
+  // panel drag + tamaño + PanelPos
+  const [panelPos, setPanelPos] = useState<Posicion | null>(null); const panelPosRef = useRef<Posicion | null>(null);
+  const [tamano, setTamano] = useState<{ w: number; h: number } | null>(null); const tamanoRef = useRef<{ w: number; h: number } | null>(null);
+  const panelDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const resizeDragRef = useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
 
   function clampPosicion(p: Posicion): Posicion { const el = rootRef.current; const margen = 8; const w = el?.offsetWidth ?? 120; const h = el?.offsetHeight ?? 44; return { x: limitar(p.x, margen, Math.max(margen, window.innerWidth - w - margen)), y: limitar(p.y, margen, Math.max(margen, window.innerHeight - h - margen)) }; }
   function actualPosicion(): Posicion { if (posicionRef.current) return posicionRef.current; const el = rootRef.current; return clampPosicion({ x: window.innerWidth - (el?.offsetWidth ?? 120) - 16, y: window.innerHeight - (el?.offsetHeight ?? 44) - 16 }); }
   function moverPosicion(p: Posicion) { const clamped = clampPosicion(p); posicionRef.current = clamped; setPosicion(clamped); }
 
-  function onPointerDown(evento: PointerEvent<HTMLButtonElement>) { if (abierto) return; evento.preventDefault(); const base = actualPosicion(); dragRef.current = { startX: evento.clientX, startY: evento.clientY, baseX: base.x, baseY: base.y, moved: false }; dragMovedRef.current = false; evento.currentTarget.setPointerCapture(evento.pointerId); }
-  function onPointerMove(evento: PointerEvent<HTMLButtonElement>) { const d = dragRef.current; if (!d) return; const dx = evento.clientX - d.startX; const dy = evento.clientY - d.startY; if (Math.hypot(dx, dy) > 4) { d.moved = true; dragMovedRef.current = true; } moverPosicion({ x: d.baseX + dx, y: d.baseY + dy }); }
+  function onPointerDown(evento: PointerEvent<HTMLButtonElement>) { if (abierto || evento.button !== 0) return; evento.preventDefault(); const base = actualPosicion(); dragRef.current = { startX: evento.clientX, startY: evento.clientY, baseX: base.x, baseY: base.y, moved: false, lastX: evento.clientX, lastY: evento.clientY }; dragMovedRef.current = false; gotaSpringRef.current.vx = 0; gotaSpringRef.current.vy = 0; iniciarGotaSpring(); evento.currentTarget.setPointerCapture(evento.pointerId); }
+  function onPointerMove(evento: PointerEvent<HTMLButtonElement>) { const d = dragRef.current; if (!d) return; const dx = evento.clientX - d.startX; const dy = evento.clientY - d.startY; if (Math.hypot(dx, dy) > 4) { d.moved = true; dragMovedRef.current = true; } moverPosicion({ x: d.baseX + dx, y: d.baseY + dy }); gotaSpringRef.current.vx = evento.clientX - d.lastX; gotaSpringRef.current.vy = evento.clientY - d.lastY; d.lastX = evento.clientX; d.lastY = evento.clientY; iniciarGotaSpring(); }
   function onPointerUp() { const d = dragRef.current; if (!d) return; dragRef.current = null; if (d.moved) guardarPosicion(posicionRef.current); }
+
+  function iniciarGotaSpring() { if (!gotaSpringRef.current.raf) gotaSpringRef.current.raf = window.requestAnimationFrame(gotaSpringFrame); }
+  function gotaSpringFrame() {
+    const s = gotaSpringRef.current; const boton = botonRef.current;
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (boton && !reduce) {
+      const speed = Math.hypot(s.vx, s.vy); const drag = dragRef.current;
+      spring(s.tilt, drag ? limitar(-s.vx * 0.8, -20, 20) : 0); spring(s.str, drag ? Math.min(speed * 0.012, 0.2) : 0, 0.2, 0.7);
+      boton.style.setProperty("--rot", `${s.tilt.p}deg`); boton.style.setProperty("--sy", String(1 + s.str.p)); boton.style.setProperty("--sx", String(1 - s.str.p * 0.6)); boton.style.setProperty("--mx", `${limitar(s.vx * 0.4, -2.5, 2.5)}`); boton.style.setProperty("--my", `${limitar(s.vy * 0.4, -2.5, 2.5)}`);
+    }
+    s.vx *= 0.8; s.vy *= 0.8;
+    const activo = dragRef.current || Math.abs(s.vx) > 0.01 || Math.abs(s.vy) > 0.01 || Math.abs(s.tilt.v) > 0.001 || Math.abs(s.str.v) > 0.001;
+    s.raf = activo ? window.requestAnimationFrame(gotaSpringFrame) : 0;
+  }
+
+  // ---------- panel drag + tamaño + PanelPos ----------
+  function ajustarPanel() { const panel = panelRef.current; if (!panel || resizeDragRef.current || panelDragRef.current) return; const margen = 8; const rect = panel.getBoundingClientRect(); const left = limitar(rect.left, margen, Math.max(margen, window.innerWidth - rect.width - margen)); const top = limitar(rect.top, margen, Math.max(margen, window.innerHeight - rect.height - margen)); setPanelPos((actual) => (actual && Math.abs(actual.x - left) < 1 && Math.abs(actual.y - top) < 1 ? actual : { x: left, y: top })); panelPosRef.current = { x: left, y: top }; }
+
+  function onPanelPointerDown(evento: PointerEvent<HTMLElement>) { if (evento.button !== 0) return; if ((evento.target as HTMLElement).closest("button")) return; const panel = panelRef.current; if (!panel) return; const rect = panel.getBoundingClientRect(); panelDragRef.current = { startX: evento.clientX, startY: evento.clientY, origX: rect.left, origY: rect.top }; evento.currentTarget.setPointerCapture(evento.pointerId); }
+  function onPanelPointerMove(evento: PointerEvent<HTMLElement>) { const drag = panelDragRef.current; const panel = panelRef.current; if (!drag || !panel) return; const margen = 8; const rect = panel.getBoundingClientRect(); const pos = { x: limitar(drag.origX + evento.clientX - drag.startX, margen, window.innerWidth - rect.width - margen), y: limitar(drag.origY + evento.clientY - drag.startY, margen, window.innerHeight - rect.height - margen) }; setPanelPos(pos); panelPosRef.current = pos; }
+  function onPanelPointerUp(evento: PointerEvent<HTMLElement>) { if (!panelDragRef.current) return; panelDragRef.current = null; evento.currentTarget.releasePointerCapture(evento.pointerId); }
+
+  function onResizePointerDown(evento: PointerEvent<HTMLButtonElement>) { evento.preventDefault(); evento.stopPropagation(); const panel = panelRef.current; if (!panel) return; const rect = panel.getBoundingClientRect(); resizeDragRef.current = { startX: evento.clientX, startY: evento.clientY, origW: rect.width, origH: rect.height }; evento.currentTarget.setPointerCapture(evento.pointerId); }
+  function onResizePointerMove(evento: PointerEvent<HTMLButtonElement>) { const resize = resizeDragRef.current; if (!resize) return; const maxW = window.innerWidth - 16; const maxH = window.innerHeight - 16; const nuevo = { w: limitar(resize.origW + evento.clientX - resize.startX, PANEL_MIN_WIDTH, maxW), h: limitar(resize.origH + evento.clientY - resize.startY, PANEL_MIN_HEIGHT, maxH) }; setTamano(nuevo); tamanoRef.current = nuevo; }
+  function onResizePointerUp(evento: PointerEvent<HTMLButtonElement>) { if (!resizeDragRef.current) return; resizeDragRef.current = null; evento.currentTarget.releasePointerCapture(evento.pointerId); ajustarPanel(); }
+  function onResizeKeyDown(evento: KeyboardEvent<HTMLButtonElement>) { const paso = evento.shiftKey ? 32 : 8; let dw = 0; let dh = 0; if (evento.key === "ArrowLeft") dw = -paso; else if (evento.key === "ArrowRight") dw = paso; else if (evento.key === "ArrowUp") dh = -paso; else if (evento.key === "ArrowDown") dh = paso; else return; evento.preventDefault(); evento.stopPropagation(); const panel = panelRef.current; const rect = panel?.getBoundingClientRect(); const baseW = tamano?.w ?? rect?.width ?? PANEL_MIN_WIDTH; const baseH = tamano?.h ?? rect?.height ?? PANEL_MIN_HEIGHT; const nuevo = { w: limitar(baseW + dw, PANEL_MIN_WIDTH, window.innerWidth - 16), h: limitar(baseH + dh, PANEL_MIN_HEIGHT, window.innerHeight - 16) }; setTamano(nuevo); tamanoRef.current = nuevo; }
 
   function setVolumen(valor: number) { const v = limitar(valor, 0, 1); setVolumenState(v); volumenRef.current = v; guardarVolumen(v); }
 
   useEffect(() => { const v = leerVolumen(); setVolumenState(v); volumenRef.current = v; const p = leerPosicion(); if (p) { const clamped = clampPosicion(p); setPosicion(clamped); posicionRef.current = clamped; } }, []);
+
+  // GotaSpring: montaje + __copilotoGotaSpring + reduced-motion en el frame
+  useEffect(() => { (window as unknown as { __copilotoGotaSpring?: () => void }).__copilotoGotaSpring = iniciarGotaSpring; return () => { window.cancelAnimationFrame(gotaSpringRef.current.raf); gotaSpringRef.current.raf = 0; }; }, []);
+
+  // Foco + Escape cuando abierto
+  useEffect(() => { if (!abierto) return; panelRef.current?.focus(); function onEscape(event: globalThis.KeyboardEvent) { if (event.key === "Escape") { setAbierto(false); botonRef.current?.focus(); } } window.addEventListener("keydown", onEscape); return () => window.removeEventListener("keydown", onEscape); }, [abierto]);
 
   // CLAVE_PRESENTADO: saludo/sonido inicial una vez por usuario en este dispositivo
   useEffect(() => {
@@ -290,6 +335,7 @@ export function CopilotoOperativo() {
     <div ref={rootRef} className="fixed bottom-4 right-4 z-[1100] print:hidden" style={posicion ? { left: posicion.x, top: posicion.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : undefined}>
       {!abierto ? (
         <button
+          ref={botonRef}
           type="button"
           onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setAbierto(true); }}
           onPointerDown={onPointerDown}
@@ -302,8 +348,8 @@ export function CopilotoOperativo() {
           <Gota estado="reposo" /> Tiky
         </button>
       ) : (
-        <div className="flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
-          <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2">
+        <div ref={panelRef} className="relative flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>
+          <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2" onPointerDown={onPanelPointerDown} onPointerMove={onPanelPointerMove} onPointerUp={onPanelPointerUp} onPointerCancel={onPanelPointerUp}>
             <div><p className="text-sm font-semibold">Tiky · Copiloto</p><p className="text-xs text-slate-500">{saludoPorHora()}</p></div>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1">
@@ -316,12 +362,13 @@ export function CopilotoOperativo() {
           <div className="flex border-b border-slate-100" role="tablist">
             {PESTANAS.map((p) => (<button key={p.id} type="button" role="tab" aria-selected={pestana === p.id} onClick={() => setPestana(p.id)} className={`flex-1 px-3 py-2 text-sm ${pestana === p.id ? "border-b-2 border-slate-900 font-medium" : "text-slate-500"}`}>{p.etiqueta}</button>))}
           </div>
-          <div className="max-h-[60vh] overflow-y-auto p-3" role="tabpanel">
+          <div className={tamano ? "min-h-0 flex-1 overflow-y-auto p-3" : "max-h-[60vh] overflow-y-auto p-3"} role="tabpanel">
             {pestana === "resumen" && <Situacion visible={pestana === "resumen"} />}
             {pestana === "parte" && <ParteTurnoView visible={pestana === "parte"} />}
             {pestana === "parecidos" && <ParesSimilares visible={pestana === "parecidos"} />}
             {pestana === "memoria" && <TikyMemoriaPanel visible={pestana === "memoria"} />}
           </div>
+          <button type="button" aria-label="Redimensionar panel" title="Redimensionar" className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize border-b-2 border-r-2 border-slate-300 hover:border-slate-500" onPointerDown={onResizePointerDown} onPointerMove={onResizePointerMove} onPointerUp={onResizePointerUp} onPointerCancel={onResizePointerUp} onKeyDown={onResizeKeyDown} />
         </div>
       )}
     </div>

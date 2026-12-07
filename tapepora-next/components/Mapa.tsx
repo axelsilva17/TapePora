@@ -1,6 +1,6 @@
 "use client";
 
-import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -28,6 +28,25 @@ function nivelMeta(nivel?: string | null): { texto: string; color: string } { re
 interface ReporteMapa { id?: string; lat: number | null; lng: number | null; nivel?: string | null; descripcion?: string | null; direccion?: string | null; numero?: number | null }
 interface ZonaCortadaPublica { id: string; descripcion: string; direccion: string | null; lat: number; lng: number; createdAt?: string }
 interface ZonaCortadaSugerida { descripcion: string; direccion: string | null; lat: number; lng: number; reporteIds: string[]; mensaje: string }
+interface Cuadra { calle: string | null; puntos: [number, number][] }
+
+// Una zona cortada en el mapa. Primero el círculo; si el backend da la CUADRA
+// de la calle, se dibuja una línea gruesa sobre la calle. Si no, queda el círculo.
+function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
+  const [cuadra, setCuadra] = useState<Cuadra | null>(null);
+  useEffect(() => {
+    let activo = true;
+    fetch(`/api/mapa/cuadra?lat=${zona.lat}&lng=${zona.lng}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error()))).then((encontrada: Cuadra) => { if (activo && Array.isArray(encontrada.puntos) && encontrada.puntos.length >= 2) setCuadra(encontrada); })
+      .catch(() => { /* sin Cuadra queda el círculo */ });
+    return () => { activo = false; };
+  }, [zona.lat, zona.lng]);
+
+  const ventanita = (<Popup><strong>Zona cortada</strong><br />{cuadra?.calle ?? zona.direccion?.trim() ?? "Sin dirección"}<br />{zona.descripcion}</Popup>);
+
+  if (cuadra) { return <Polyline positions={cuadra.puntos} pathOptions={{ color: COLOR_ZONA_CORTADA, weight: 12, opacity: 0.85, lineCap: "butt" }}>{ventanita}</Polyline>; }
+  return <Circle center={[zona.lat, zona.lng]} radius={90} pathOptions={{ color: COLOR_ZONA_CORTADA, fillColor: COLOR_ZONA_CORTADA, fillOpacity: 0.3, weight: 2 }}>{ventanita}</Circle>;
+}
 
 function EnfocarReporte({ punto }: { punto: [number, number] | null }) {
   const mapa = useMap();
@@ -84,13 +103,7 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
           {zonasConCoord.map((zona) => (
-            <Circle key={zona.id} center={[zona.lat, zona.lng]} radius={90} pathOptions={{ color: COLOR_ZONA_CORTADA, fillColor: COLOR_ZONA_CORTADA, fillOpacity: 0.3, weight: 2 }}>
-              <Popup>
-                <strong>Zona cortada</strong><br />
-                {zona.descripcion}
-                {zona.direccion && <><br />{zona.direccion}</>}
-              </Popup>
-            </Circle>
+            <ZonaCortadaEnMapa key={zona.id} zona={zona} />
           ))}
 
           {puntos.map((reporte, indice) => {
