@@ -108,7 +108,8 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
     <div className="space-y-3">
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <input value={direccionBusqueda} onChange={(e) => setDireccionBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarDireccion(); } }} placeholder="Buscar dirección en Corrientes" className="min-w-56 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        <label htmlFor="buscar-direccion" className="sr-only">Buscar dirección</label>
+        <input id="buscar-direccion" value={direccionBusqueda} onChange={(e) => setDireccionBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarDireccion(); } }} placeholder="Buscar dirección en Corrientes" className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
         <button type="button" onClick={() => void buscarDireccion()} disabled={buscandoDireccion} className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100 disabled:opacity-60">{buscandoDireccion ? "Buscando…" : "Buscar dirección"}</button>
         <button type="button" onClick={usarGps} className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100">Usar GPS</button>
       </div>
