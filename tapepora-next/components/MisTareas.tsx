@@ -6,19 +6,15 @@ import { useEffect, useState } from "react";
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 
 interface TareaDto {
-  id: string;
-  reporteId: string;
-  reporteNumero: number | null;
-  reporteEstado: string;
-  descripcion: string;
-  instrucciones: string | null;
-  cuadrillaId: string | null;
-  cuadrillaNombre: string | null;
-  estado: EstadoTareaApi;
-  idUsuarios: string | null;
-  asignadaEn: string | null;
-  createdAt: string;
+  id: string; reporteId: string; reporteNumero: number | null; reporteEstado: string; descripcion: string;
+  instrucciones: string | null; cuadrillaId: string | null; cuadrillaNombre: string | null; estado: EstadoTareaApi;
+  idUsuarios: string | null; asignadaEn: string | null; createdAt: string;
 }
+
+// --- Orden de visita (persistido por el COE; cuadrilla lee + marca visitada) ---
+interface ParadaVisitaDto { reporteId: string; tareaId: string; orden: number; nombreCalle: string | null; visitado: boolean }
+interface OrdenVisitaDto { cuadrillaId: string; turno: string; paradas: ParadaVisitaDto[] }
+const TURNO_ORDEN_VISITA = "General";
 
 const estadoLabel: Record<string, string> = { Libre: "Sin iniciar", EnCamino: "En camino", Resuelto: "Resuelto" };
 
@@ -60,6 +56,13 @@ export default function MisTareas() {
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
   const [accionId, setAccionId] = useState<string | null>(null);
+  // orden de visita persistido por el COE; cuadrilla lee + marca visitada
+  const [ordenVisita, setOrdenVisita] = useState<OrdenVisitaDto | null>(null);
+  const [cargandoOrden, setCargandoOrden] = useState(false);
+  const [errorOrden, setErrorOrden] = useState<string | null>(null);
+  const [errorMarcar, setErrorMarcar] = useState<string | null>(null);
+  const [accionParada, setAccionParada] = useState<string | null>(null);
+  const [intentoOrden, setIntentoOrden] = useState(0);
 
   async function avanzar(id: string, estado: "EnCamino" | "Resuelto") {
     if (accionId) return;
@@ -84,6 +87,43 @@ export default function MisTareas() {
     return () => { activo = false; };
   }, [intento]);
 
+  // cuadrilla propia derivada de las tareas (no se inventa id)
+  const cuadrillaId = tareas.find((t) => t.cuadrillaId)?.cuadrillaId ?? null;
+
+  // cargar orden de visita guardado por el COE para esta cuadrilla + turno
+  useEffect(() => {
+    if (!cuadrillaId) { setOrdenVisita(null); setErrorOrden(null); return; }
+    let activo = true; setCargandoOrden(true); setErrorOrden(null);
+
+    fetch(`/api/tareas/orden-visita/${cuadrillaId}?turno=${encodeURIComponent(TURNO_ORDEN_VISITA)}`, { credentials: "include" })
+      .then((r) => {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json() as Promise<OrdenVisitaDto>;
+      })
+      .then((orden) => { if (activo) setOrdenVisita(orden); })
+      .catch(() => { if (activo) { setOrdenVisita(null); setErrorOrden("No se pudo cargar el orden de visita. Intentá nuevamente."); } })
+      .finally(() => { if (activo) setCargandoOrden(false); });
+    return () => { activo = false; };
+  }, [cuadrillaId, intentoOrden]);
+
+  const tareaPorId = new Map(tareas.map((t) => [t.id, t] as const));
+
+  async function marcarVisitada(parada: ParadaVisitaDto) {
+    if (!ordenVisita || accionParada) return;
+    const clave = `${parada.reporteId}:${parada.tareaId}`;
+    setAccionParada(clave); setErrorMarcar(null);
+    try {
+      const respuesta = await fetch(
+        `/api/tareas/orden-visita/${ordenVisita.cuadrillaId}/turno/${encodeURIComponent(ordenVisita.turno)}/paradas/${parada.reporteId}/${parada.tareaId}/visitada`,
+        { method: "PATCH", credentials: "include" },
+      );
+      if (!respuesta.ok) throw new Error(); const actualizada = (await respuesta.json()) as ParadaVisitaDto;
+      setOrdenVisita((actual) => actual ? { ...actual, paradas: actual.paradas.map((p) => (p.reporteId === parada.reporteId && p.tareaId === parada.tareaId ? { ...p, visitado: actualizada.visitado } : p)) } : actual);
+    } catch { setErrorMarcar("No se pudo marcar la parada como visitada. Intentá nuevamente."); }
+    finally { setAccionParada(null); }
+  }
+
   const pendientes = tareas.filter((t) => t.estado !== "Resuelto");
   const resueltas = tareas.filter((t) => t.estado === "Resuelto");
 
@@ -97,6 +137,44 @@ export default function MisTareas() {
         <h2 className="text-sm font-semibold">Tareas de tu cuadrilla</h2>
         <p className="text-sm text-slate-600">Las tareas asignadas aparecen acá con su estado actual.</p>
       </div>
+
+      {/* Orden de visita */}
+      <section aria-labelledby="orden-visita-titulo" className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+        <h2 id="orden-visita-titulo" className="text-sm font-semibold">Orden de visita</h2>
+        {!cuadrillaId ? (
+          <p className="text-sm text-slate-600">No hay una cuadrilla con tareas asignadas para cargar un orden de visita.</p>
+        ) : cargandoOrden ? (
+          <p className="text-sm text-slate-600" role="status">Cargando orden de visita.</p>
+        ) : errorOrden ? (
+          <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"><p className="font-medium">No se pudo cargar el orden de visita</p><p>{errorOrden}</p>
+            <button type="button" onClick={() => setIntentoOrden((v) => v + 1)} className="mt-2 rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100">Reintentar</button></div>
+        ) : ordenVisita === null ? (
+          <p className="text-sm text-slate-600">El centro de operaciones todavía no guardó un orden de visita para tu cuadrilla.</p>
+        ) : ordenVisita.paradas.length === 0 ? (
+          <p className="text-sm text-slate-600">El orden guardado no tiene paradas.</p>
+        ) : (
+          <>
+            <p className="text-xs text-slate-500">{ordenVisita.paradas.filter((p) => p.visitado).length} de {ordenVisita.paradas.length} visitadas</p>
+            <ol className="space-y-2">
+              {[...ordenVisita.paradas].sort((a, b) => a.orden - b.orden).map((parada) => {
+                const tarea = tareaPorId.get(parada.tareaId); const clave = `${parada.reporteId}:${parada.tareaId}`;
+                return (
+                  <li key={clave} className="flex items-start justify-between gap-3 rounded-md border border-slate-100 p-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-500">{tarea ? numeroReporte(tarea.reporteNumero) : "Reporte sin datos"}</p>
+                      {tarea?.descripcion && <p className="truncate font-medium">{tarea.descripcion}</p>}
+                      {parada.nombreCalle && <p className="text-xs text-slate-500">{parada.nombreCalle}</p>}
+                    </div>
+                    {parada.visitado ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Visitada</span>
+                      : <button type="button" disabled={accionParada !== null} onClick={() => marcarVisitada(parada)} className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-60">{accionParada === clave ? "Marcando…" : "Marcar visitada"}</button>}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+        {errorMarcar && <p className="text-sm text-red-700" role="alert">{errorMarcar}</p>}
+      </section>
 
       {error ? (
         <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm">
