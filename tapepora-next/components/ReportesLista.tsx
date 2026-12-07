@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 
 import type { Reporte } from "@/lib/types";
 
+import { UbicacionReporte } from "@/components/UbicacionReporte";
+
 type FiltroClasificacion = "Todos" | "Sin clasificar" | "Se puede pasar" | "Precaución" | "No se puede pasar";
 type FiltroTarea = "Todas" | "Requieren acción" | "Asignadas" | "Resueltas";
 
@@ -15,7 +17,6 @@ const mapaNivel: Record<string, string> = { SinClasificar: "Sin clasificar", SeP
 
 function nivelTexto(nivel?: string | null): string { return mapaNivel[nivel ?? ""] ?? "Sin clasificar"; }
 function numeroReporte(numero?: number | null): string { const v = typeof numero === "number" && numero > 0 ? numero : 0; return `R-${v.toString().padStart(3, "0")}`; }
-function ubicacionReporte(reporte: Reporte): string { const d = reporte.direccion?.trim(); if (d) return d; if (reporte.lat != null && reporte.lng != null) return `${reporte.lat}, ${reporte.lng}`; return "Sin ubicación"; }
 
 function normalizarEstadoTarea(estado: unknown): string | null { if (estado == null) return null; const v = String(estado).trim(); return v.length > 0 ? v : null; }
 
@@ -76,7 +77,7 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
               <span className="mt-1 text-xs font-semibold text-slate-500">{numeroReporte(reporte.numero)}</span>
               <div className="min-w-0 flex-1">
                 <Link href={`/reportes/${reporte.id}`} className="block font-medium hover:underline">{reporte.descripcion || "Reporte sin descripción"}</Link>
-                <p className="truncate text-sm text-slate-500">{[reporte.estado, reporte.direccion].filter(Boolean).join(" · ") || ubicacionReporte(reporte)}</p>
+                <UbicacionReporte reporte={reporte} />
                 <p className="mt-1 text-xs text-slate-500">Clasificación: {nivelTexto(reporte.nivel)} · Tarea: {reporte.tareaEstado ?? "Sin tarea"}</p>
               </div>
             </li>
