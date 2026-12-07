@@ -285,6 +285,7 @@ export default function MiPerfil() {
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between gap-3"><dt className="text-slate-500">Usuario</dt><dd>{usuario.nombreUsuario}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-slate-500">Rol</dt><dd>{ETIQUETAS_ROL[usuario.rol]}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">Identificador (Guid)</dt><dd className="break-all text-right">{usuario.id}</dd></div>
           </dl>
           <button type="button" onClick={cerrarSesion} className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">Cerrar sesión</button>
         </Bloque>
