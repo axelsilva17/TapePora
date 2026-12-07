@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AvisoDuplicados } from "@/components/AvisoDuplicados";
 import ReportesLista from "@/components/ReportesLista";
 import { apiGet, ErrorApi } from "@/lib/api";
 import type { Reporte } from "@/lib/types";
@@ -32,6 +33,7 @@ export default async function ReportesPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Reportes</h1>
         <span className="rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-600">{reportes.length}</span>
       </header>
+      <AvisoDuplicados />
       <ReportesLista reportes={reportes} />
     </section>
   );
