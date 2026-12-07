@@ -23,6 +23,7 @@ export function TikyMemoriaPanel({ visible }: { visible: boolean }) {
   const [saveTopicKey, setSaveTopicKey] = useState("");
   const [saveScope, setSaveScope] = useState("");
   const [saveSession, setSaveSession] = useState("");
+  const [saveId, setSaveId] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [saveMensaje, setSaveMensaje] = useState<string | null>(null);
 
@@ -33,6 +34,15 @@ export function TikyMemoriaPanel({ visible }: { visible: boolean }) {
       const respuesta = await fetch("/api/copiloto/tiky-memoria", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ title: saveTitle.trim(), content: saveContent, type: saveType.trim() || null, topicKey: saveTopicKey.trim() || null, scope: saveScope.trim() || null, session: saveSession.trim() || null }) }); if (!respuesta.ok) throw new Error();
       setSaveTitle(""); setSaveContent(""); setSaveMensaje("Memoria guardada."); if (buscado) await buscar();
     } catch { setSaveMensaje("No se pudo guardar memoria."); } finally { setGuardando(false); }
+  }
+
+  async function actualizarMemoria() {
+    if (!saveId.trim()) { setSaveMensaje("id es obligatorio para mem_update."); return; }
+    if (!saveTitle.trim()) { setSaveMensaje("title es obligatorio."); return; }
+    setGuardando(true); setSaveMensaje(null);
+    try {
+      const respuesta = await fetch("/api/copiloto/tiky-memoria/update", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ id: saveId.trim(), title: saveTitle.trim(), content: saveContent, type: saveType.trim() || null, topicKey: saveTopicKey.trim() || null, scope: saveScope.trim() || null, session: saveSession.trim() || null }) }); if (!respuesta.ok) throw new Error(); setSaveMensaje("Memoria actualizada."); if (buscado) await buscar();
+    } catch { setSaveMensaje("No se pudo actualizar memoria."); } finally { setGuardando(false); }
   }
 
   async function buscar() {
@@ -48,7 +58,8 @@ export function TikyMemoriaPanel({ visible }: { visible: boolean }) {
   return (
     <div className="space-y-3">
       <div className="space-y-2 rounded-md border border-slate-200 p-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">mem_save</h4>
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">mem_save / mem_update</h4>
+        <input value={saveId} onChange={(e) => setSaveId(e.target.value)} placeholder="id (mem_update)" className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
         <input value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} placeholder="title *" className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm" />
         <textarea value={saveContent} onChange={(e) => setSaveContent(e.target.value)} placeholder="content *" rows={3} className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
         <div className="grid grid-cols-2 gap-2">
@@ -57,7 +68,10 @@ export function TikyMemoriaPanel({ visible }: { visible: boolean }) {
           <input value={saveScope} onChange={(e) => setSaveScope(e.target.value)} placeholder="scope" className="rounded-md border border-slate-300 px-2 py-1 text-xs" />
           <input value={saveSession} onChange={(e) => setSaveSession(e.target.value)} placeholder="session" className="rounded-md border border-slate-300 px-2 py-1 text-xs" />
         </div>
-        <button type="button" onClick={() => void guardarMemoria()} disabled={guardando} className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-60">Guardar memoria</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void guardarMemoria()} disabled={guardando} className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-60">mem_save</button>
+          <button type="button" onClick={() => void actualizarMemoria()} disabled={guardando} className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-60">mem_update</button>
+        </div>
         {saveMensaje && <p className="text-xs text-slate-500" role="status">{saveMensaje}</p>}
       </div>
 

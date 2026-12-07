@@ -6,6 +6,15 @@ import { redirect } from "next/navigation";
 const API_URL = process.env.API_URL ?? "http://localhost:5000";
 const NOMBRE_COOKIE = "tapepora.token";
 
+type RolUsuario = "Persona" | "OperadorCoe" | "Cuadrilla" | "Administrador";
+const rutaInicioPorRol: Record<RolUsuario, string> = {
+  Persona: "/nuevo-reporte",
+  OperadorCoe: "/",
+  Cuadrilla: "/cuadrilla/mis-tareas",
+  Administrador: "/",
+};
+const ROL_LOGIN_DEFECTO = "Persona";
+
 export type AuthFormState =
   | {
       error?: string;
@@ -66,7 +75,7 @@ async function relayarCookieDeSesion(setCookieHeader: string | null): Promise<vo
 export async function login(state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const nombreUsuario = String(formData.get("nombreUsuario") ?? "").trim();
   const clave = String(formData.get("clave") ?? "");
-  const rol = String(formData.get("rol") ?? "Persona");
+  const rol = String(formData.get("rol") ?? ROL_LOGIN_DEFECTO);
 
   const fieldErrors: Record<string, string[]> = {};
   if (!nombreUsuario) fieldErrors.nombreUsuario = ["El nombre de usuario es obligatorio."];
@@ -81,9 +90,7 @@ export async function login(state: AuthFormState, formData: FormData): Promise<A
       body: JSON.stringify({ nombreUsuario, clave, rol }),
       cache: "no-store",
     });
-  } catch {
-    return { error: "No se pudo conectar con la API." };
-  }
+  } catch { return { error: "No se pudo conectar con la API." }; }
 
   if (respuesta.status === 401) return { error: "Credenciales inválidas." };
   if (respuesta.status === 400) return { error: "Revisá los datos ingresados." };
@@ -91,7 +98,9 @@ export async function login(state: AuthFormState, formData: FormData): Promise<A
 
   await relayarCookieDeSesion(respuesta.headers.get("set-cookie"));
 
-  redirect("/reportes");
+  const usuario = (await respuesta.json().catch(() => null)) as { rol?: string } | null;
+  const rolKey = (usuario?.rol ?? "Persona") as RolUsuario;
+  redirect(rutaInicioPorRol[rolKey] ?? "/");
 }
 
 export async function registrar(state: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -125,5 +134,5 @@ export async function registrar(state: AuthFormState, formData: FormData): Promi
 
   await relayarCookieDeSesion(respuesta.headers.get("set-cookie"));
 
-  redirect("/reportes");
+  redirect(rutaInicioPorRol.Persona);
 }

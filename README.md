@@ -36,13 +36,13 @@ Sesión propia con **JWT**. Token emitido por el backend en **cookie `httpOnly`*
    - `Parecidos`: `ParesSimilares`, `metros=300`, `horas=6`, `50 m / 2 h`, `distanciaMetros`, `motivo`, `reporteA`, `reporteB`, `Descartar`, `Reintentar`, `aria-live`. La IA **propone**; el operador decide. Incluye parecidos fuera de la regla original + casi-duplicados.
    - `AvisoDuplicados`: grupos `GrupoDuplicados`, `R-xxx`, `mensaje`, `desde`, `hasta`, `lat`, `lng`, `reporteIds`, **solo avisa**; no borra ni junta.
    - `ZonaCortadaSugerida`: `GET /api/copiloto/sugerir-zona-cortada`; `descripcion`, `direccion`, `lat`, `lng`, `mensaje`, `reporteIds`.
-   - `Memoria` (`TikyMemoria`, `mem_save`, `mem_search`): `query`, `scope`, `type`, `topic_key`, `session`, `top_k`, `id`, `title`, `content`, `created_at`, `updated_at`, `CreatedAt`, `UpdatedAt`. `mem_save` upsert por `topic_key`, `503` si no disponible; `mem_search` FTS + fallback LIKE + filtros; `tiky-memory.db` SQLite separado, **no EF**, **no DB principal**. `mem_save` + `mem_search`; no hay `mem_update`.
+   - `Memoria` (`TikyMemoria`, `mem_save`, `mem_update`, `mem_search`): `query`, `scope`, `type`, `topic_key`, `session`, `top_k`, `id`, `title`, `content`, `created_at`, `updated_at`, `CreatedAt`, `UpdatedAt`. `mem_save` upsert por `topic_key`, `503` si no disponible; `mem_update` actualiza por `id`, `title`, `content`, `type`, `topic_key`, `scope`, `session`, conserva `created_at`, actualiza `updated_at`, `404` si no existe; `mem_search` FTS + fallback LIKE + filtros; `tiky-memory.db` SQLite separado, **no EF**, **no DB principal**.
    - `Gota` + `GotaEstado`, `GotaSpring`, `spring`, `sonar`, `Volumen`, `Volume2`, `VolumeX`, `volumenAntesMute`, `ajustandoVolumen`, `CLAVE_VOLUMEN`, `CLAVE_PRESENTADO`, `CLAVE_DESCARTADOS`, `CLAVE_POSICION`. Floating draggable + `PanelPos`, panel drag, tamaño, `onResizeKeyDown`, `onVolume*`, `onPanel*`, `ajustarPanel`, `posicionarPanelJuntoABoton`, `Mirada reojo`, `Escape`, `COE confirma`.
 8. **Preferencias** `MiPerfil`: identidad, rol, accesos, `ContadorVecinos`, preferencias por rol, **Opciones de notificación**. No `GUID`. `Cambios locales`; no se afirma persistencia servidor si no existe. `EVENTO_SESION_EXPIRADA`, `401`, `sessionStorage`, `cerrarSesion`. `MiPerfil` `/mi-perfil`, `/cuadrilla/mi-perfil`.
 9. **`EnConstruccion`, `not-found`, `loading`, `404`, shells, `PieDePagina`, `RutaProtegida`, `proxy`.**
 10. **Paginación** `Reportes`, `Tareas`, `MisReportes`, `MisTareas`, `Por página`, `Anterior`, `Siguiente`. 
 
-**Fuera de esta versión / pendiente real:** no se afirma paridad total con `TapePora.UI`; cálculo de rutas, asignación automática, pronóstico, alertas automáticas, actualización instantánea, `mem_update`, resto APIs, restyling total, `i18n`, emergencia real. Consultar `odd/tasks/cumplimiento-integrador.md`. 
+**Fuera de esta versión / pendiente real:** no se afirma paridad total con `TapePora.UI`; cálculo de rutas, asignación automática, pronóstico, alertas automáticas, actualización instantánea, resto APIs, restyling total, `i18n`, emergencia real. Consultar `odd/tasks/cumplimiento-integrador.md`. 
 
 ## Qué hace la IA exactamente
 

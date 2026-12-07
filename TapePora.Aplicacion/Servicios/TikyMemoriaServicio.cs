@@ -31,6 +31,11 @@ public class TikyMemoriaServicio : ITikyMemoriaServicio
         }
     }
 
+    public async Task<TikyMemoriaDto?> mem_update(TikyMemoriaDto memoria, CancellationToken ct = default)
+    {
+        try { return await _store.mem_update(memoria, ct); } catch (Exception) when (!ct.IsCancellationRequested) { return null; }
+    }
+
     public async Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
         string? query = null,
         string? scope = null,
