@@ -1,5 +1,6 @@
 ﻿
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Comun;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 using TapePora.Dominio.Modulos.Reportes.Entities;
 using TapePora.Dominio.Modulos.Reportes.Enums;
@@ -101,6 +102,41 @@ public class ReportesServicio : IReportesServicio
         var numero = await ObtenerNumeroAsync(id, ct);
         var tareas = await _tareas.ObtenerPorReporteAsync(id, ct);
         return ADto(reporte, numero, ObtenerTareaResumen(tareas));
+    }
+
+    public async Task<ReporteDto?> ActualizarAsync(Guid id, ActualizarReporteDto dto, CancellationToken ct = default)
+    {
+        var reporte = await _repositorio.ObtenerPorIdAsync(id, ct);
+        if (reporte is null)
+            return null;
+
+        // solo se editan los datos propios del reporte: estado y clasificación tienen su propio flujo
+        reporte.Descripcion = dto.Descripcion;
+        reporte.FotoUrl = dto.FotoUrl;
+        reporte.Lat = dto.Lat;
+        reporte.Lng = dto.Lng;
+        reporte.Direccion = dto.Direccion;
+
+        await _repositorio.ActualizarAsync(reporte, ct);
+
+        var numero = await ObtenerNumeroAsync(id, ct);
+        var tareas = await _tareas.ObtenerPorReporteAsync(id, ct);
+        return ADto(reporte, numero, ObtenerTareaResumen(tareas));
+    }
+
+    public async Task<ResultadoEliminacion> EliminarAsync(Guid id, CancellationToken ct = default)
+    {
+        var reporte = await _repositorio.ObtenerPorIdAsync(id, ct);
+        if (reporte is null)
+            return ResultadoEliminacion.NoEncontrado;
+
+        // las tareas apuntan al reporte: si hay al menos una, la FK impide borrarlo
+        var tareas = await _tareas.ObtenerPorReporteAsync(id, ct);
+        if (tareas.Count > 0)
+            return ResultadoEliminacion.TieneDependencias;
+
+        await _repositorio.EliminarAsync(id, ct);
+        return ResultadoEliminacion.Eliminado;
     }
 
     private async Task<int> ObtenerNumeroAsync(Guid id, CancellationToken ct)

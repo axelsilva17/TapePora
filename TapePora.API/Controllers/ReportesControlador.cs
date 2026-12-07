@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Comun;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 
 namespace TapePora.API.Controllers;
@@ -77,6 +78,38 @@ public class ReportesControlador : ControllerBase
         {
             return BadRequest(new { error = ex.Message });
         }
+    }
+
+    /// <summary>Actualiza los datos editables de un reporte. Solo COE/Administrador.</summary>
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReporteDto>> Actualizar(Guid id, [FromBody] ActualizarReporteDto dto, CancellationToken ct)
+    {
+        var actualizado = await _reportesServicio.ActualizarAsync(id, dto, ct);
+        return actualizado is null ? NotFound() : Ok(actualizado);
+    }
+
+    /// <summary>Elimina un reporte sin registros asociados. Solo COE/Administrador.</summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(Guid id, CancellationToken ct)
+    {
+        var resultado = await _reportesServicio.EliminarAsync(id, ct);
+
+        return resultado switch
+        {
+            ResultadoEliminacion.NoEncontrado => NotFound(),
+            ResultadoEliminacion.TieneDependencias => Conflict(new { mensaje = "El reporte tiene registros asociados y no se puede eliminar." }),
+            _ => NoContent(),
+        };
     }
 
     /// <summary>Permite a un vecino registrar un nuevo reporte con foto y ubicación.</summary>

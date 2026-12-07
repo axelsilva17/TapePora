@@ -1,4 +1,5 @@
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Comun;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Enums;
@@ -213,6 +214,21 @@ public class TareasServicio : ITareasServicio
 
         var historial = await _historial.ObtenerPorTareaAsync(id, ct);
         return historial.Select(AHistorialDto).ToList();
+    }
+
+    public async Task<ResultadoEliminacion> EliminarAsync(Guid id, CancellationToken ct = default)
+    {
+        var tarea = await _tareas.ObtenerPorIdAsync(id, ct);
+        if (tarea is null)
+            return ResultadoEliminacion.NoEncontrado;
+
+        // el historial apunta a la tarea y es append-only: si hay filas, la FK impide borrarla
+        var historial = await _historial.ObtenerPorTareaAsync(id, ct);
+        if (historial.Count > 0)
+            return ResultadoEliminacion.TieneDependencias;
+
+        await _tareas.EliminarAsync(id, ct);
+        return ResultadoEliminacion.Eliminado;
     }
 
     private async Task<Cuadrilla> ValidarCuadrillaAsync(Guid id, CancellationToken ct)

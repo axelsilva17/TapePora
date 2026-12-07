@@ -1,4 +1,5 @@
-﻿using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
+﻿using TapePora.Aplicacion.Servicios.Comun;
+using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 
 namespace TapePora.Aplicacion.Interfaces;
 
@@ -19,4 +20,6 @@ public interface ITareasServicio
     Task<IReadOnlyList<TareaDto>> ObtenerMiasAsync(Guid idUsuarios, CancellationToken ct = default);
 
     Task<IReadOnlyList<HistorialTareaDto>?> ObtenerHistorialAsync(Guid id, CancellationToken ct = default);
+
+    Task<ResultadoEliminacion> EliminarAsync(Guid id, CancellationToken ct = default);
 }

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Comun;
 using TapePora.Aplicacion.Servicios.DTOs;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas.DTOs;
 
@@ -128,6 +129,25 @@ public class TareasControlador : ControllerBase
         {
             return BadRequest(ex.Message);
         }
+    }
+
+    /// <summary>Elimina una tarea sin historial asociado. Solo COE/Administrador.</summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "CoeOAdministrador")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(Guid id, CancellationToken ct)
+    {
+        var resultado = await _tareasServicio.EliminarAsync(id, ct);
+
+        return resultado switch
+        {
+            ResultadoEliminacion.NoEncontrado => NotFound(),
+            ResultadoEliminacion.TieneDependencias => Conflict(new { mensaje = "La tarea tiene historial asociado y no se puede eliminar." }),
+            _ => NoContent(),
+        };
     }
 
     /// <summary>Obtiene las tareas de la cuadrilla del usuario autenticado.</summary>
