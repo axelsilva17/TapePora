@@ -54,3 +54,9 @@ button {
   padding: 0;
   cursor: pointer;
 }
+
+/* Selección de texto acorde a la paleta verde. */
+::selection {
+  background-color: var(--color-menta);
+  color: var(--color-texto-principal);
+}
