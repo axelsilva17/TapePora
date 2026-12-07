@@ -25,6 +25,8 @@ builder.Services.AddCors(opciones =>
 
 var app = builder.Build();
 
+app.UseMiddleware<TapePora.API.Middleware.ManejadorErroresMiddleware>();
+
 using (var ambito = app.Services.CreateScope())
 {
     var semilla = ambito.ServiceProvider.GetRequiredService<IServicioSemilla>();
