@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { ReporteWorkspacePanel } from "@/components/ReporteWorkspacePanel";
 import { apiGet, ErrorApi } from "@/lib/api";
 import type { Reporte } from "@/lib/types";
 
@@ -132,17 +133,7 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
           </div>
         </div>
 
-        {/* lateral: operaciones COE (ReporteWorkspacePanel) pendiente en una próxima iteración */}
-        <aside className="space-y-3 rounded-lg border border-dashed border-slate-300 bg-white p-4">
-          <p className="text-sm font-medium">Operaciones del COE</p>
-          <p className="text-xs text-slate-500">
-            Reclasificación, crear tarea, crear zona y borrador IA se migran en el módulo de tareas. Mientras
-            tanto, la versión completa sigue disponible en <code className="rounded bg-slate-200 px-1">TapePora.UI</code>.
-          </p>
-          <Link href="/reportes" className="inline-block rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">
-            ← Volver
-          </Link>
-        </aside>
+        <ReporteWorkspacePanel reporte={reporte} mostrarFicha={false} />
       </div>
     </section>
   );
