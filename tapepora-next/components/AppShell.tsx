@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CopilotoOperativo } from "@/components/CopilotoOperativo";
 import { PieDePagina } from "@/components/PieDePagina";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 
@@ -40,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
 
       <PieDePagina />
+      <CopilotoOperativo />
     </div>
   );
 }
