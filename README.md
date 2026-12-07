@@ -20,6 +20,8 @@ Durante un temporal no hay un lugar claro donde ver cómo está cada zona. Vecin
 | `Cuadrilla` | Ve y actualiza sus tareas asignadas, avanza `Libre` → `EnCamino` → `Resuelto`, consulta instrucciones, historial, zona, orden de visita, marca paradas visitadas. |
 | `Administrador` | Todo lo del COE + gestión de usuarios, roles, `Cuadrilla`, activar/desactivar, reasignar, administración. |
 
+6. **Recuperar contraseña.** `/recuperar`, `/reset-password`, `POST /api/autenticacion/forgot-password`, `POST /api/autenticacion/reset-password`. Reset token JWT `purpose=password-reset`, 30 min, `pwdStamp`, invalidado tras cambiar clave. `mensaje` no revela si el usuario existe. **Sin infraestructura de email:** en `Development` se devuelven `resetToken` + `resetUrl`; en producción habría que enviar `resetUrl` por email. No se afirma envío real. `Login` recuperación + roles. 
+
 Sesión propia con **JWT**. Token emitido por el backend en **cookie `httpOnly`** (`SameSite=Lax`, path `/`, expira); no se guarda JWT en `localStorage`, no se envía `Authorization: Bearer`. `GET /api/autenticacion/me` recupera la identidad. Login requiere `nombreUsuario`, `clave`, `rol`. Registro público crea solo `Persona`. `[Authorize]` + policies por rol protegen endpoints. CORS configurado.
 
 ## Funcionalidades principales
