@@ -1,14 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import ReportesLista from "@/components/ReportesLista";
 import { apiGet, ErrorApi } from "@/lib/api";
 import type { Reporte } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-
-function iniciales(texto: string): string {
-  return texto.trim().slice(0, 1).toUpperCase() || "·";
-}
 
 export default async function ReportesPage() {
   // verificamos sesión server-side antes de pedir datos
@@ -36,30 +32,7 @@ export default async function ReportesPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Reportes</h1>
         <span className="rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-600">{reportes.length}</span>
       </header>
-
-      {reportes.length === 0 ? (
-        <p className="rounded-md border border-slate-200 bg-white px-4 py-6 text-center text-slate-500">
-          No hay reportes cargados.
-        </p>
-      ) : (
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-          {reportes.map((reporte) => (
-            <li key={reporte.id} className="flex items-start gap-3 px-4 py-3">
-              <span aria-hidden="true" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">
-                {iniciales(reporte.descripcion)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <Link href={`/reportes/${reporte.id}`} className="block font-medium hover:underline">
-                  {reporte.descripcion || "Reporte sin descripción"}
-                </Link>
-                <p className="truncate text-sm text-slate-500">
-                  {[reporte.estado, reporte.direccion].filter(Boolean).join(" · ") || "Sin detalles"}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ReportesLista reportes={reportes} />
     </section>
   );
 }

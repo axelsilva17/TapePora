@@ -63,6 +63,10 @@ export default function MisTareas() {
   const [errorMarcar, setErrorMarcar] = useState<string | null>(null);
   const [accionParada, setAccionParada] = useState<string | null>(null);
   const [intentoOrden, setIntentoOrden] = useState(0);
+  // paginación client-side
+  const [porPagina, setPorPagina] = useState(20);
+  const [paginaPendientes, setPaginaPendientes] = useState(1);
+  const [paginaResueltas, setPaginaResueltas] = useState(1);
 
   async function avanzar(id: string, estado: "EnCamino" | "Resuelto") {
     if (accionId) return;
@@ -127,6 +131,14 @@ export default function MisTareas() {
   const pendientes = tareas.filter((t) => t.estado !== "Resuelto");
   const resueltas = tareas.filter((t) => t.estado === "Resuelto");
 
+  function paginar<T>(lista: T[], pagina: number): T[] { const p = Math.min(pagina, Math.max(1, Math.ceil(lista.length / porPagina))); return lista.slice((p - 1) * porPagina, p * porPagina); }
+  function totalPaginas(lista: unknown[]): number { return Math.max(1, Math.ceil(lista.length / porPagina)); }
+
+  const pendientesPaginadas = paginar(pendientes, paginaPendientes);
+  const resueltasPaginadas = paginar(resueltas, paginaResueltas);
+  const paginaPendActual = Math.min(paginaPendientes, totalPaginas(pendientes));
+  const paginaResActual = Math.min(paginaResueltas, totalPaginas(resueltas));
+
   if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
 
   return (
@@ -190,14 +202,21 @@ export default function MisTareas() {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold">Pendientes ({pendientes.length})</h2>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-slate-900">Pendientes ({pendientes.length})</h2>
+              <label>Por página
+                <select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPaginaPendientes(1); setPaginaResueltas(1); }} className="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900">
+                  {[10, 20, 50].map((n) => (<option key={n} value={n}>{n}</option>))}
+                </select>
+              </label>
+            </div>
             {pendientes.length === 0 ? <p className="text-sm text-slate-500">No hay tareas pendientes en este momento.</p>
-              : pendientes.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}
+              : pendientesPaginadas.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}
           </div>
           <div className="space-y-3">
             <h2 className="text-sm font-semibold">Resueltas ({resueltas.length})</h2>
             {resueltas.length === 0 ? <p className="text-sm text-slate-500">Todavía no hay tareas resueltas.</p>
-              : <div className="space-y-3 opacity-70">{resueltas.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}</div>}
+              : <div className="space-y-3 opacity-70">{resueltasPaginadas.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}</div>}
           </div>
         </div>
       )}
