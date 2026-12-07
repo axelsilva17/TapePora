@@ -4,6 +4,8 @@ import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap } from "re
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { AjustarMapa } from "@/components/AjustarMapa";
+
 import "leaflet/dist/leaflet.css";
 
 const CENTRO_CORRIENTES: [number, number] = [-27.4692, -58.8306];
@@ -12,6 +14,7 @@ const ZOOM_INICIAL = 14;
 const COLOR_POR_NIVEL: Record<string, string> = { "Se puede pasar": "#087D46", Precaución: "#F9AA28", "No se puede pasar": "#D93025" };
 const NIVELES = ["Se puede pasar", "Precaución", "No se puede pasar"];
 const COLOR_ZONA_CORTADA = "#7B1FA2";
+const COLOR_SUGERENCIA_ZONA = "#0E7C86";
 
 const NIVEL_DEL_BACKEND: Record<string, { texto: string; color: string }> = {
   SePuedePasar: { texto: "Se puede pasar", color: COLOR_POR_NIVEL["Se puede pasar"] },
@@ -24,6 +27,7 @@ function nivelMeta(nivel?: string | null): { texto: string; color: string } { re
 
 interface ReporteMapa { id?: string; lat: number | null; lng: number | null; nivel?: string | null; descripcion?: string | null; direccion?: string | null; numero?: number | null }
 interface ZonaCortadaPublica { id: string; descripcion: string; direccion: string | null; lat: number; lng: number; createdAt?: string }
+interface ZonaCortadaSugerida { descripcion: string; direccion: string | null; lat: number; lng: number; reporteIds: string[]; mensaje: string }
 
 function EnfocarReporte({ punto }: { punto: [number, number] | null }) {
   const mapa = useMap();
@@ -34,6 +38,7 @@ function EnfocarReporte({ punto }: { punto: [number, number] | null }) {
 export default function Mapa({ publico = false }: { publico?: boolean }) {
   const [reportes, setReportes] = useState<ReporteMapa[]>([]);
   const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
+  const [sugerencias, setSugerencias] = useState<ZonaCortadaSugerida[]>([]);
   const [error, setError] = useState<string | null>(null);
   const parametros = useSearchParams();
   const idReporteElegido = parametros.get("reporte");
@@ -52,6 +57,12 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((lista: unknown) => { if (activo) setZonas(Array.isArray(lista) ? (lista as ZonaCortadaPublica[]) : []); })
       .catch(() => { if (activo) setZonas([]); });
+
+    // sugerencias de zona cortada (IA); en público si falla no bloquea
+    fetch("/api/copiloto/sugerir-zona-cortada", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+      .then((lista: unknown) => { if (activo) setSugerencias(Array.isArray(lista) ? (lista as ZonaCortadaSugerida[]) : []); })
+      .catch(() => { if (activo) setSugerencias([]); });
 
     return () => { activo = false; };
   }, [publico]);
@@ -102,7 +113,22 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
             );
           })}
 
+          {sugerencias.filter((s) => s.lat != null && s.lng != null).map((sugerencia, indice) => (
+            <Circle
+              key={`sugerencia-${(sugerencia.reporteIds ?? []).join("-") || indice}-${indice}`}
+              center={[sugerencia.lat, sugerencia.lng]}
+              radius={90}
+              pathOptions={{ color: COLOR_SUGERENCIA_ZONA, fillColor: COLOR_SUGERENCIA_ZONA, fillOpacity: 0.06, weight: 1, dashArray: "4 4" }}
+            >
+              <Popup>
+                <strong>Zona sugerida por IA</strong><br />{sugerencia.mensaje}<br />{sugerencia.descripcion}
+                {sugerencia.direccion && <><br />{sugerencia.direccion}</>}
+              </Popup>
+            </Circle>
+          ))}
+
           <EnfocarReporte punto={puntoAEnfocar} />
+          <AjustarMapa activo={!publico} />
         </MapContainer>
 
         {/* Leyenda */}

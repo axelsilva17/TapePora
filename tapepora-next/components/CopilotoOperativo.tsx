@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 import { Gota } from "@/components/Gota";
+import { ZonaCortadaSugeridaPanel } from "@/components/ZonaCortadaSugeridaPanel";
+import { TikyMemoriaPanel } from "@/components/TikyMemoriaPanel";
 import { CLAVE_PRESENTADO, guardarVolumen, leerVolumen, sonar } from "@/lib/sonar";
+import { CLAVE_POSICION } from "@/lib/sonar";
 
 // ---------- tipos ----------
 interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string }
@@ -19,14 +22,48 @@ const PESTANAS = [
   { id: "resumen", etiqueta: "Situación" },
   { id: "parte", etiqueta: "Turno" },
   { id: "parecidos", etiqueta: "Parecidos" },
+  { id: "memoria", etiqueta: "Memoria" },
 ] as const;
 type PestanaId = (typeof PESTANAS)[number]["id"];
 
 function saludoPorHora(fecha = new Date()): string { const h = fecha.getHours(); if (h >= 5 && h < 12) return "Buen día"; if (h >= 12 && h < 20) return "Buenas tardes"; return "Buenas noches"; }
 
+// ---------- draggable + posición ----------
+interface Posicion { x: number; y: number }
+
+function leerPosicion(): Posicion | null { try { const valor = localStorage.getItem(CLAVE_POSICION); if (!valor) return null; const p = JSON.parse(valor) as Partial<Posicion>; if (typeof p.x === "number" && typeof p.y === "number") return { x: p.x, y: p.y }; } catch { /* ignore */ } return null; }
+function guardarPosicion(posicion: Posicion | null) { try { if (posicion) localStorage.setItem(CLAVE_POSICION, JSON.stringify(posicion)); else localStorage.removeItem(CLAVE_POSICION); } catch { /* sin persistencia */ } }
+function limitar(v: number, min: number, max: number) { return Math.min(Math.max(v, min), max); }
+
 function formatoDistancia(m: number): string { return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`; }
 
 // ---------- Situación ----------
+const MAXIMA = 5;
+
+interface TareaFallback { id: string; reporteId: string; reporteNumero: number | null; createdAt: string; estado: string; cuadrillaId: string | null }
+
+function fechaMs(iso?: string): number { const ms = new Date(iso ?? "").getTime(); return Number.isFinite(ms) ? ms : Date.now(); }
+function esperaTexto(iso?: string): string { const minutos = Math.max(0, Math.floor((Date.now() - fechaMs(iso)) / 60000)); if (minutos < 60) return `${minutos} min`; const horas = Math.floor(minutos / 60); const resto = minutos % 60; return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`; }
+function numeroReporte(numero?: number | null): string { const v = typeof numero === "number" && numero > 0 ? numero : 0; return `R-${v.toString().padStart(3, "0")}`; }
+function nivelTexto(nivel?: string | null): string { switch (nivel) { case "SePuedePasar": return "Se puede pasar"; case "Precaucion": return "Precaución"; case "NoSePuedePasar": return "No se puede pasar"; default: return "Sin clasificar"; } }
+
+// Fallback por reglas cuando el endpoint no responde: no reordena la respuesta server;
+// calcula críticos sin tarea + tareas sin cuadrilla + espera, ordena por peso + desde, top 5.
+function calcular(reportes: ReporteFallback[], tareas: TareaFallback[]): PrioridadTurno[] {
+  const prioridades: PrioridadTurno[] = [];
+  for (const reporte of reportes) {
+    if (reporte.tareaId) continue; const critica = reporte.nivel === "NoSePuedePasar"; const motivo = `Sin tarea asignada · espera ${esperaTexto(reporte.createdAt)}`;
+    prioridades.push({ clave: `reporte-${reporte.id}`, titulo: `${numeroReporte(reporte.numero)} · ${nivelTexto(reporte.nivel)}`, motivo, critica, ruta: `/reportes/${reporte.id}`, peso: critica ? 0 : 2, desde: fechaMs(reporte.createdAt), motivoRegla: motivo, motivoIa: null });
+  }
+  for (const tarea of tareas) {
+    if (tarea.estado === "Resuelto" || tarea.cuadrillaId) continue; const motivo = `Sin cuadrilla · espera ${esperaTexto(tarea.createdAt)}`;
+    prioridades.push({ clave: `tarea-${tarea.id}`, titulo: `Tarea de ${numeroReporte(tarea.reporteNumero)}`, motivo, critica: false, ruta: `/tareas/${tarea.id}`, peso: 1, desde: fechaMs(tarea.createdAt), motivoRegla: motivo, motivoIa: null });
+  }
+  return prioridades.sort((a, b) => a.peso - b.peso || a.desde - b.desde).slice(0, MAXIMA);
+}
+
+interface ReporteFallback { id: string; numero?: number | null; createdAt?: string; nivel?: string | null; tareaId?: string | null }
+
 function PrioridadesTurno({ visible }: { visible: boolean }) {
   const [items, setItems] = useState<PrioridadTurno[] | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -36,6 +73,17 @@ function PrioridadesTurno({ visible }: { visible: boolean }) {
 
   useEffect(() => {
     if (!visible) return; let activo = true; setCargando(true); setError(false);
+
+    async function cargarFallback() {
+      try {
+        const [repRes, tarRes] = await Promise.all([
+          fetch("/api/reportes", { credentials: "include" }).then((r) => (r.ok ? r.json() : [])),
+          fetch("/api/tareas", { credentials: "include" }).then((r) => (r.ok ? r.json() : [])),
+        ]); const reportes = Array.isArray(repRes) ? (repRes as ReporteFallback[]) : []; const tareas = Array.isArray(tarRes) ? (tarRes as TareaFallback[]) : [];
+        if (activo) { setItems(calcular(reportes, tareas)); setMemoriaUsada(false); setMemoriaCount(0); setError(false); }
+      } catch { if (activo) setError(true); }
+    }
+
     fetch("/api/copiloto/prioridades-turno", { credentials: "include" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((datos: unknown) => {
@@ -43,7 +91,7 @@ function PrioridadesTurno({ visible }: { visible: boolean }) {
         const respuesta = Array.isArray(datos) ? { prioridades: datos as PrioridadTurno[], memoriaUsada: false, memoriaCount: 0 } : (datos as PrioridadesTurnoRespuesta);
         setItems(Array.isArray(respuesta.prioridades) ? respuesta.prioridades : []); setMemoriaUsada(Boolean(respuesta.memoriaUsada)); setMemoriaCount(Number(respuesta.memoriaCount ?? 0));
       })
-      .catch(() => { if (activo) { setItems(null); setError(true); } })
+      .catch(() => { if (activo) void cargarFallback(); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
   }, [visible]);
@@ -96,6 +144,7 @@ function Situacion({ visible }: { visible: boolean }) {
         </div>
       ) : null}
       <PrioridadesTurno visible={visible} />
+      <ZonaCortadaSugeridaPanel visible={visible} />
     </div>
   );
 }
@@ -209,9 +258,24 @@ export function CopilotoOperativo() {
   const [volumen, setVolumenState] = useState(0.6);
   const volumenRef = useRef(0.6);
 
-  function setVolumen(valor: number) { const v = Math.min(Math.max(valor, 0), 1); setVolumenState(v); volumenRef.current = v; guardarVolumen(v); }
+  // draggable + posición
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [posicion, setPosicion] = useState<Posicion | null>(null);
+  const posicionRef = useRef<Posicion | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number; moved: boolean } | null>(null);
+  const dragMovedRef = useRef(false);
 
-  useEffect(() => { const v = leerVolumen(); setVolumenState(v); volumenRef.current = v; }, []);
+  function clampPosicion(p: Posicion): Posicion { const el = rootRef.current; const margen = 8; const w = el?.offsetWidth ?? 120; const h = el?.offsetHeight ?? 44; return { x: limitar(p.x, margen, Math.max(margen, window.innerWidth - w - margen)), y: limitar(p.y, margen, Math.max(margen, window.innerHeight - h - margen)) }; }
+  function actualPosicion(): Posicion { if (posicionRef.current) return posicionRef.current; const el = rootRef.current; return clampPosicion({ x: window.innerWidth - (el?.offsetWidth ?? 120) - 16, y: window.innerHeight - (el?.offsetHeight ?? 44) - 16 }); }
+  function moverPosicion(p: Posicion) { const clamped = clampPosicion(p); posicionRef.current = clamped; setPosicion(clamped); }
+
+  function onPointerDown(evento: PointerEvent<HTMLButtonElement>) { if (abierto) return; evento.preventDefault(); const base = actualPosicion(); dragRef.current = { startX: evento.clientX, startY: evento.clientY, baseX: base.x, baseY: base.y, moved: false }; dragMovedRef.current = false; evento.currentTarget.setPointerCapture(evento.pointerId); }
+  function onPointerMove(evento: PointerEvent<HTMLButtonElement>) { const d = dragRef.current; if (!d) return; const dx = evento.clientX - d.startX; const dy = evento.clientY - d.startY; if (Math.hypot(dx, dy) > 4) { d.moved = true; dragMovedRef.current = true; } moverPosicion({ x: d.baseX + dx, y: d.baseY + dy }); }
+  function onPointerUp() { const d = dragRef.current; if (!d) return; dragRef.current = null; if (d.moved) guardarPosicion(posicionRef.current); }
+
+  function setVolumen(valor: number) { const v = limitar(valor, 0, 1); setVolumenState(v); volumenRef.current = v; guardarVolumen(v); }
+
+  useEffect(() => { const v = leerVolumen(); setVolumenState(v); volumenRef.current = v; const p = leerPosicion(); if (p) { const clamped = clampPosicion(p); setPosicion(clamped); posicionRef.current = clamped; } }, []);
 
   // CLAVE_PRESENTADO: saludo/sonido inicial una vez por usuario en este dispositivo
   useEffect(() => {
@@ -223,9 +287,18 @@ export function CopilotoOperativo() {
   if (!usuario || (usuario.rol !== "OperadorCoe" && usuario.rol !== "Administrador")) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[1100] print:hidden">
+    <div ref={rootRef} className="fixed bottom-4 right-4 z-[1100] print:hidden" style={posicion ? { left: posicion.x, top: posicion.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : undefined}>
       {!abierto ? (
-        <button type="button" onClick={() => setAbierto(true)} aria-label="Tiky" className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2">
+        <button
+          type="button"
+          onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setAbierto(true); }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          aria-label="Tiky"
+          className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
           <Gota estado="reposo" /> Tiky
         </button>
       ) : (
@@ -247,6 +320,7 @@ export function CopilotoOperativo() {
             {pestana === "resumen" && <Situacion visible={pestana === "resumen"} />}
             {pestana === "parte" && <ParteTurnoView visible={pestana === "parte"} />}
             {pestana === "parecidos" && <ParesSimilares visible={pestana === "parecidos"} />}
+            {pestana === "memoria" && <TikyMemoriaPanel visible={pestana === "memoria"} />}
           </div>
         </div>
       )}

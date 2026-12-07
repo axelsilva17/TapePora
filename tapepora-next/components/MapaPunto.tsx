@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 
+import { AjustarMapa } from "@/components/AjustarMapa";
+
 import "leaflet/dist/leaflet.css";
 
 export type Punto = [number, number];
@@ -35,6 +37,7 @@ export default function MapaPunto({ punto, alElegir }: { punto: Punto | null; al
     <MapContainer center={punto ?? CENTRO_CORRIENTES} zoom={14} scrollWheelZoom className="h-64 w-full rounded-md">
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <ElegirPunto alElegir={alElegir} />
+      <AjustarMapa activo={true} />
       <CentrarEnPunto punto={punto} />
       {punto && (
         <CircleMarker
