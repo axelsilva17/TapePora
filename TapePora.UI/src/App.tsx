@@ -12,6 +12,7 @@ import { TareaResuelta } from "./paginas/cuadrilla/TareaResuelta";
 import { Login } from "./paginas/Login";
 import { Mapa } from "./paginas/Mapa";
 import { MapaInvitado } from "./paginas/MapaInvitado";
+import { NoEncontrada } from "./paginas/NoEncontrada";
 import { DetalleReporte } from "./paginas/DetalleReporte";
 import { MisReportes } from "./paginas/MisReportes";
 import { Reportes } from "./paginas/Reportes";
@@ -83,7 +84,7 @@ export function App() {
             element={<Navigate to="/cuadrilla/mis-tareas" replace />}
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </ProveedorAutenticacion>
     </BrowserRouter>

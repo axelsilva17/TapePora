@@ -5,6 +5,7 @@ import { useNavegacionVisible } from "../../hooks/useNavegacionVisible";
 import { CopilotoOperativo } from "../copiloto/CopilotoOperativo";
 import { BarraLateral } from "./BarraLateral";
 import { Cabecera } from "./Cabecera";
+import { PieDePagina } from "./PieDePagina";
 import estilos from "./AppShell.module.css";
 
 export function AppShell() {
@@ -25,6 +26,7 @@ export function AppShell() {
         <main className={estilos.contenido}>
           <Outlet />
         </main>
+        <PieDePagina />
       </div>
       {esCoe ? <CopilotoOperativo /> : null}
     </div>

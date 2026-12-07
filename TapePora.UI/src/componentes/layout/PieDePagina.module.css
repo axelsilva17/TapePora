@@ -1,0 +1,18 @@
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: var(--espacio-8) var(--espacio-16);
+  border-top: 1px solid var(--color-borde);
+  background-color: var(--color-fondo-pagina);
+}
+
+.texto {
+  margin: 0;
+  font-size: var(--tipografia-12);
+  font-weight: var(--peso-regular);
+  line-height: 1.4;
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
