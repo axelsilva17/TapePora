@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { AppShell } from "@/components/AppShell";
 import { ContextoAutenticacion } from "@/components/ContextoAutenticacion";
+import { ShellSwitcher } from "@/components/ShellSwitcher";
 
 import "./globals.css";
 
@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
         <ContextoAutenticacion>
-          <AppShell>{children}</AppShell>
+          <ShellSwitcher>{children}</ShellSwitcher>
         </ContextoAutenticacion>
       </body>
     </html>
