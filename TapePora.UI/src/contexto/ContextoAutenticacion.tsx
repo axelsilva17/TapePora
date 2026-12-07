@@ -11,6 +11,7 @@ import {
   cerrarSesionApi,
   obtenerSesionApi,
 } from "../api/autenticacion";
+import { EVENTO_SESION_EXPIRADA } from "../api/cliente";
 import type { Usuario } from "../tipos/usuario";
 
 interface ValorContexto {
@@ -95,6 +96,21 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
 
     return () => {
       activo = false;
+    };
+  }, []);
+
+  // Un 401 en cualquier llamada HTTP invalida la sesión local. Es idempotente:
+  // dejar el usuario en null dos veces no tiene efecto adicional.
+  useEffect(() => {
+    function alExpirarSesion() {
+      borrarSesion();
+      setUsuario(null);
+    }
+
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirarSesion);
+
+    return () => {
+      window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirarSesion);
     };
   }, []);
 

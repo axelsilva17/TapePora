@@ -1,7 +1,20 @@
 ﻿const API_URL = import.meta.env.VITE_API_URL ?? "/api";
 
+/** Evento global que avisa que la sesión dejó de ser válida (HTTP 401). */
+export const EVENTO_SESION_EXPIRADA = "tapepora:sesion-expirada";
+
+/**
+ * Emite el aviso de sesión expirada antes de lanzar el error.
+ * No redirige: `RutaProtegida` reacciona al usuario en null del contexto.
+ */
+function notificarSesionExpirada(respuesta: Response): void {
+  if (respuesta.status !== 401) return;
+  window.dispatchEvent(new CustomEvent(EVENTO_SESION_EXPIRADA));
+}
+
 export async function obtener<T>(ruta: string): Promise<T> {
   const respuesta = await fetch(`${API_URL}${ruta}`, { credentials: "include" });
+  notificarSesionExpirada(respuesta);
   if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
   return respuesta.json() as Promise<T>;
 }
@@ -13,6 +26,7 @@ export async function enviar<T>(ruta: string, cuerpo: unknown): Promise<T> {
     body: JSON.stringify(cuerpo),
     credentials: "include",
   });
+  notificarSesionExpirada(respuesta);
   if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
   return respuesta.json() as Promise<T>;
 }
@@ -30,6 +44,7 @@ export async function enviarConMetodo<T>(
     body: JSON.stringify(cuerpo),
     credentials: "include",
   });
+  notificarSesionExpirada(respuesta);
   if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
   return respuesta.json() as Promise<T>;
 }
@@ -55,6 +70,7 @@ export async function enviarSinRespuesta(
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     credentials: "include",
   });
+  notificarSesionExpirada(respuesta);
   if (!respuesta.ok) {
     let mensaje = `Error ${respuesta.status}`;
     try {
