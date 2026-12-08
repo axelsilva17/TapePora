@@ -178,42 +178,53 @@ function Situacion({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parte de turno ----------
-// S10: la primera vez en cada turno se muestra el relevo (parte del turno anterior) y después
-// manda el parte normal. La marca vive en el navegador contra el inicio del turno (desde).
-const CLAVE_RELEVO_VISTO = "tp-relevo-visto";
+// S10 (corrección L25): el relevo (parte del turno anterior) queda FIJO arriba del parte
+// normal desde la primera apertura del turno; no se borra ni se descarta. Ambos se piden juntos.
+function ParteDeTurno({ p }: { p: ParteTurno }) {
+  if (p.titular && (p.puntos?.length ?? 0) > 0) {
+    return (
+      <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
+        <h5 className="text-sm font-semibold text-slate-800">{p.titular}</h5>
+        <ul className="mt-2 space-y-1">
+          {(p.puntos ?? []).map((punto) => (
+            <li key={punto} className="flex gap-2 text-sm leading-relaxed text-slate-700">
+              <span aria-hidden="true" className="text-emerald-600">•</span>
+              <span>{punto}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{p.texto}</pre>;
+}
 
 function ParteTurnoView({ visible }: { visible: boolean }) {
   const [parte, setParte] = useState<ParteTurno | null>(null);
   const [relevo, setRelevo] = useState<ParteTurno | null>(null);
-  const [mostrandoRelevo, setMostrandoRelevo] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!visible) return; let activo = true; setCargando(true); setError(false); setRelevo(null); setMostrandoRelevo(false);
+    if (!visible) return; let activo = true; setCargando(true); setError(false); setParte(null); setRelevo(null);
     (async () => {
       try {
-        const respuesta = await fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" });
-        if (!respuesta.ok) throw new Error();
+        // los dos juntos: el del turno anterior puede cambiar por reportes que llegan tarde
+        const [respuesta, rel] = await Promise.all([
+          fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" }).catch(() => null),
+          fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" }).catch(() => null),
+        ]);
+        if (!respuesta || !respuesta.ok) throw new Error();
         const d = (await respuesta.json()) as ParteTurno;
         if (!activo) return;
-
-        // S10: primera vez en este turno (marca distinta al inicio de mi turno) → relevo.
-        const inicio = d.desde ?? null;
-        let verRelevo = false;
-        if (d.turnoNombre && inicio && localStorage.getItem(CLAVE_RELEVO_VISTO) !== inicio) {
-          localStorage.setItem(CLAVE_RELEVO_VISTO, inicio);
-          try {
-            const rel = await fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" });
-            if (rel.ok) {
-              const anterior = (await rel.json()) as ParteTurno;
-              if (activo) { setRelevo(anterior); verRelevo = true; }
-            }
-          } catch { /* sin relevo: sigue el parte normal */ }
-        }
-        if (!activo) return;
         setParte(d);
-        setMostrandoRelevo(verRelevo);
+
+        // sin turno anterior (404) o fallo de lectura: queda sólo el parte normal, sin errores
+        let anterior: ParteTurno | null = null;
+        if (rel?.ok) {
+          try { anterior = (await rel.json()) as ParteTurno; } catch { anterior = null; }
+        }
+        if (activo) setRelevo(anterior);
       } catch {
         if (activo) setError(true);
       } finally {
@@ -225,42 +236,33 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
 
   if (cargando) return <p className="text-sm text-slate-500" role="status">Generando parte de turno…</p>;
   if (error) return <p className="text-sm text-red-700" role="alert">No se pudo cargar el parte de turno.</p>;
-  const esRelevo = mostrandoRelevo && relevo !== null;
-  const parteMostrado = esRelevo ? relevo : parte;
-  if (!parteMostrado) return null;
+  if (!parte) return null;
 
-  const stats: [string, number][] = [["Reportes", parteMostrado.total], ["Críticos", parteMostrado.criticos], ["Sin clasificar", parteMostrado.sinClasificar], ["Zonas vigentes", parteMostrado.zonasVigentes], ["Tareas abiertas", parteMostrado.tareasAbiertas], ["Tareas sin asignar", parteMostrado.tareasSinAsignar]];
-  const encabezado = `${esRelevo ? "Relevo" : "Parte de turno"}${parteMostrado.turnoNombre ? ` · Turno ${parteMostrado.turnoNombre}` : ""}${parteMostrado.ventana ? ` (${parteMostrado.ventana})` : ""}`;
+  const stats: [string, number][] = [["Reportes", parte.total], ["Críticos", parte.criticos], ["Sin clasificar", parte.sinClasificar], ["Zonas vigentes", parte.zonasVigentes], ["Tareas abiertas", parte.tareasAbiertas], ["Tareas sin asignar", parte.tareasSinAsignar]];
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <h4 className="text-sm font-semibold">{encabezado}</h4>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parteMostrado.generadoPorIa ? "IA" : "Reglas"}</span>
-        {esRelevo && (
-          <button type="button" onClick={() => setMostrandoRelevo(false)} className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 hover:bg-emerald-100">
-            Ver mi turno →
-          </button>
-        )}
-      </div>
-      {esRelevo && <p className="text-xs text-slate-500">Parte del turno anterior, para el relevo. Es lo que pasó antes de que entraras.</p>}
-      {parteMostrado.titular && (parteMostrado.puntos?.length ?? 0) > 0 ? (
-        <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
-          <h5 className="text-sm font-semibold text-slate-800">{parteMostrado.titular}</h5>
-          <ul className="mt-2 space-y-1">
-            {(parteMostrado.puntos ?? []).map((punto) => (
-              <li key={punto} className="flex gap-2 text-sm leading-relaxed text-slate-700">
-                <span aria-hidden="true" className="text-emerald-600">•</span>
-                <span>{punto}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{parteMostrado.texto}</pre>
+      {relevo && (
+        <section className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-sm font-semibold">Relevo · Turno {relevo.turnoNombre ?? "anterior"}</h4>
+            {relevo.ventana && <span className="text-xs text-slate-500">{relevo.ventana}</span>}
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs">{relevo.generadoPorIa ? "IA" : "Reglas"}</span>
+          </div>
+          <p className="text-xs text-slate-500">Resumen del turno anterior: lo que pasó antes de que entraras.</p>
+          <ParteDeTurno p={relevo} />
+        </section>
       )}
-      <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
-      <Recuerdos memorias={parteMostrado.memorias} />
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <h4 className="text-sm font-semibold">Parte de turno{parte.turnoNombre ? ` · Turno ${parte.turnoNombre}` : ""}{parte.ventana ? ` (${parte.ventana})` : ""}</h4>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span>
+        </div>
+        <ParteDeTurno p={parte} />
+        <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
+        <Recuerdos memorias={parte.memorias} />
+      </section>
     </div>
   );
 }
