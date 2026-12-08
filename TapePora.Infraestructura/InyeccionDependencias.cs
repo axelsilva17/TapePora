@@ -9,6 +9,7 @@ using TapePora.Infraestructura.Persistencia;
 using TapePora.Infraestructura.Persistence;
 using TapePora.Infraestructura.Repositorio.Reportes;
 using TapePora.Infraestructura.Repositorio.TareasCuadrillas;
+using TapePora.Infraestructura.Repositorio.Turnos;
 using TapePora.Infraestructura.Repositorio.Usuarios;
 using TapePora.Infraestructura.Repositorio.ZonasCortadas;
 using TapePora.Infraestructura.Seguridad;
@@ -79,6 +80,7 @@ public static class InyeccionDependencias
         servicios.AddScoped<IRepositorioTareas, RepositorioTareas>();
         servicios.AddScoped<IRepositorioCuadrillas, RepositorioCuadrillas>();
         servicios.AddScoped<IRepositorioTareasEstadoHistorial, RepositorioTareasEstadoHistorial>();
+        servicios.AddScoped<IRepositorioTurnos, RepositorioTurnos>();
         servicios.AddScoped<IServicioClaves, ServicioClaves>();
         servicios.AddScoped<IServicioSemilla, ServicioSemilla>();
 

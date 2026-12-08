@@ -43,5 +43,9 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
         // la cuadrilla del usuario: en el script la columna se llama "id_cuadrillas"
         mapeo.Property(usuario => usuario.CuadrillaId)
             .HasColumnName("id_cuadrillas");
+
+        // turno elegido al ingresar (S9): columna nueva (migración AgregarTurnoElegidoUsuario)
+        mapeo.Property(usuario => usuario.TurnoElegidoId)
+            .HasColumnName("TurnoElegidoId");
     }
 }

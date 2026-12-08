@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TapePora.Dominio.Modulos.Reportes.Entities;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
+using TapePora.Dominio.Modulos.Turnos.Entities;
 using TapePora.Dominio.Modulos.Usuarios.Entities;
 using TapePora.Dominio.Modulos.ZonasCortadas.Entities;
 
@@ -27,6 +28,8 @@ public class AppDbContext : DbContext
     public DbSet<TareaEstadoHistorial> TareasEstadoHistorial => Set<TareaEstadoHistorial>();
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+
+    public DbSet<Turno> Turnos => Set<Turno>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {

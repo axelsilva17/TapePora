@@ -12,10 +12,11 @@ import { CLAVE_POSICION } from "@/lib/sonar";
 import { spring } from "@/lib/spring";
 
 // ---------- tipos ----------
-interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string }
+interface MemoriaRecuerdo { titulo: string; contenido: string; tipo: string | null; topicKey?: string | null; actualizado?: string }
+interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string; memorias?: MemoriaRecuerdo[] }
 interface PrioridadTurno { clave: string; titulo: string; motivo: string; critica: boolean; ruta: string; peso: number; desde: number; motivoRegla: string; motivoIa: string | null }
 interface PrioridadesTurnoRespuesta { prioridades: PrioridadTurno[]; memoriaUsada: boolean; memoriaCount: number }
-interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean }
+interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean; titular?: string | null; puntos?: string[]; memorias?: MemoriaRecuerdo[]; turnoNombre?: string | null; ventana?: string | null }
 interface ParSimilar { reporteAId: string; reporteBId: string; distanciaMetros: number; motivo: string }
 
 const PESTANAS = [
@@ -119,6 +120,30 @@ function PrioridadesTurno({ visible }: { visible: boolean }) {
   );
 }
 
+// ---------- Recuerdos ----------
+// Chips "Recuerdos de Tiky": memorias que Tiky recuperó (y ahora también aprendió solo).
+// Sin memorias no se muestra nada nuevo: el panel queda exactamente como estaba.
+function Recuerdos({ memorias }: { memorias?: MemoriaRecuerdo[] }) {
+  if (!memorias || memorias.length === 0) return null;
+  return (
+    <div className="space-y-1" aria-label="Recuerdos de Tiky">
+      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Recuerdos de Tiky</p>
+      <ul className="space-y-1">
+        {memorias.map((memoria, i) => (
+          <li key={`${memoria.topicKey ?? memoria.titulo}-${i}`} className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+              <span>{memoria.tipo ?? "aprendizaje"}</span>
+              {memoria.actualizado ? <span className="font-normal normal-case text-emerald-600">· hace {esperaTexto(memoria.actualizado)}</span> : null}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-emerald-900">{memoria.titulo}</p>
+            <p className="mt-0.5 text-xs text-emerald-800">{memoria.contenido}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Situacion({ visible }: { visible: boolean }) {
   const [resumen, setResumen] = useState<ResumenSituacion | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -143,6 +168,7 @@ function Situacion({ visible }: { visible: boolean }) {
             <div className="rounded-md bg-slate-50 p-2"><p className="text-lg font-semibold">{resumen.ultimaHora}</p><p className="text-xs text-slate-500">última hora</p></div>
           </div>
           {resumen.texto && <p className="text-sm text-slate-600">{resumen.texto}</p>}
+          <Recuerdos memorias={resumen.memorias} />
         </div>
       ) : null}
       <PrioridadesTurno visible={visible} />
@@ -152,16 +178,72 @@ function Situacion({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parte de turno ----------
+// S10 (v3, L26): en la PRIMERA apertura del turno se muestra SÓLO el relevo (parte del turno
+// anterior); al salir y volver aparece SÓLO el parte normal. Sin timers ni botones.
+const CLAVE_RELEVO_VISTO = "tp-relevo-visto";
+
+function ParteDeTurno({ p }: { p: ParteTurno }) {
+  if (p.titular && (p.puntos?.length ?? 0) > 0) {
+    return (
+      <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
+        <h5 className="text-sm font-semibold text-slate-800">{p.titular}</h5>
+        <ul className="mt-2 space-y-1">
+          {(p.puntos ?? []).map((punto) => (
+            <li key={punto} className="flex gap-2 text-sm leading-relaxed text-slate-700">
+              <span aria-hidden="true" className="text-emerald-600">•</span>
+              <span>{punto}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{p.texto}</pre>;
+}
+
+function EstadisticasParte({ p }: { p: ParteTurno }) {
+  const stats: [string, number][] = [["Reportes", p.total], ["Críticos", p.criticos], ["Sin clasificar", p.sinClasificar], ["Zonas vigentes", p.zonasVigentes], ["Tareas abiertas", p.tareasAbiertas], ["Tareas sin asignar", p.tareasSinAsignar]];
+  return (
+    <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
+  );
+}
+
 function ParteTurnoView({ visible }: { visible: boolean }) {
   const [parte, setParte] = useState<ParteTurno | null>(null);
+  const [relevo, setRelevo] = useState<ParteTurno | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!visible) return; let activo = true; setCargando(true); setError(false);
-    fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error()))).then((d: ParteTurno) => { if (activo) setParte(d); })
-      .catch(() => { if (activo) setError(true); }).finally(() => { if (activo) setCargando(false); });
+    if (!visible) return; let activo = true; setCargando(true); setError(false); setParte(null); setRelevo(null);
+    (async () => {
+      try {
+        const respuesta = await fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" });
+        if (!respuesta.ok) throw new Error();
+        const d = (await respuesta.json()) as ParteTurno;
+        if (!activo) return;
+        setParte(d);
+
+        // primera apertura del turno (marca distinta al inicio de mi turno) → sólo el relevo
+        const inicio = d.desde ?? null;
+        if (!d.turnoNombre || !inicio || localStorage.getItem(CLAVE_RELEVO_VISTO) === inicio) return;
+        try {
+          const rel = await fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" });
+          if (!activo) return;
+          if (rel.ok) {
+            const anterior = (await rel.json()) as ParteTurno;
+            if (activo) { setRelevo(anterior); localStorage.setItem(CLAVE_RELEVO_VISTO, inicio); }
+          } else if (rel.status === 404) {
+            localStorage.setItem(CLAVE_RELEVO_VISTO, inicio); // sin turno anterior: definitivo
+          }
+          // otro fallo (red/500): sin marca → el próximo acceso reintenta
+        } catch { /* sin relevo: queda el parte normal */ }
+      } catch {
+        if (activo) setError(true);
+      } finally {
+        if (activo) setCargando(false);
+      }
+    })();
     return () => { activo = false; };
   }, [visible]);
 
@@ -169,13 +251,34 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
   if (error) return <p className="text-sm text-red-700" role="alert">No se pudo cargar el parte de turno.</p>;
   if (!parte) return null;
 
-  const stats: [string, number][] = [["Reportes", parte.total], ["Críticos", parte.criticos], ["Sin clasificar", parte.sinClasificar], ["Zonas vigentes", parte.zonasVigentes], ["Tareas abiertas", parte.tareasAbiertas], ["Tareas sin asignar", parte.tareasSinAsignar]];
+  // primera apertura del turno: sólo el relevo, con la info del turno anterior
+  if (relevo) {
+    return (
+      <div className="space-y-3">
+        <section className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-sm font-semibold">Parte turno anterior · Turno {relevo.turnoNombre ?? "anterior"}</h4>
+            {relevo.ventana && <span className="text-xs text-slate-500">{relevo.ventana}</span>}
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs">{relevo.generadoPorIa ? "IA" : "Reglas"}</span>
+          </div>
+          <p className="text-xs text-slate-500">Lo que pasó antes de que entraras. Cambiá de pestaña y volvé para ver el parte de tu turno.</p>
+          <ParteDeTurno p={relevo} />
+        </section>
+        <EstadisticasParte p={relevo} />
+        <Recuerdos memorias={relevo.memorias} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2"><h4 className="text-sm font-semibold">Parte de turno</h4><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span></div>
-      <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{parte.texto}</pre>
-      <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
+      <div className="flex items-center gap-2">
+        <h4 className="text-sm font-semibold">Parte de turno{parte.turnoNombre ? ` · Turno ${parte.turnoNombre}` : ""}{parte.ventana ? ` (${parte.ventana})` : ""}</h4>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span>
+      </div>
+      <ParteDeTurno p={parte} />
+      <EstadisticasParte p={parte} />
+      <Recuerdos memorias={parte.memorias} />
     </div>
   );
 }

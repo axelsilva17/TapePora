@@ -58,7 +58,7 @@ function BarraLateral({ visible, alAlternarNavegacion }: { visible: boolean; alA
         <div className="tp-identidad">
           {/* Logo original TapePora. */}
           <Image className="tp-simbolo" src="/recursos/imagenes/tapepora-logo.svg" alt="" aria-hidden="true" draggable={false} width={36} height={36} unoptimized />
-          <span className="tp-marca">TapePoraApp</span>
+          <span className="tp-marca">TapePora</span>
         </div>
         <button type="button" className="tp-boton-navegacion" onClick={alAlternarNavegacion} aria-expanded={visible} aria-controls="navegacion-principal" aria-label={etiquetaNavegacion} title={etiquetaNavegacion}>
           {visible ? <ChevronsLeft size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}

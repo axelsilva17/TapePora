@@ -2,6 +2,7 @@
 
 import { LogIn, MapPin } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { login, type AuthFormState } from "@/app/actions/auth";
@@ -20,6 +21,9 @@ const descripcionPorRol: Record<Rol, string> = {
   Administrador: "Administrador: gestiona usuarios y supervisa el sistema.",
 };
 
+// S9: opción de turno que devuelve GET /api/copiloto/turno (camelCase por ASP.NET).
+type TurnoOpcion = { id: string; nombre: string; horaInicio: string; horaFin: string };
+
 function Errores({ id, mensajes }: { id: string; mensajes?: string[] }) {
   if (!mensajes || mensajes.length === 0) return null;
   return (
@@ -36,6 +40,45 @@ export function LoginForm() {
   const [administradorVisible, setAdministradorVisible] = useState(false);
   const clicsTitulo = useRef<number[]>([]);
   const temporizadorClics = useRef<number | undefined>(undefined);
+  const router = useRouter();
+
+  // S9: estado del paso de turno (soloOperadorCoe/Administrador, tras las credenciales).
+  const [turnos, setTurnos] = useState<TurnoOpcion[] | null>(null);
+  const [turnoSeleccionado, setTurnoSeleccionado] = useState<string | null>(null);
+  const [guardandoTurno, setGuardandoTurno] = useState(false);
+
+  // Al llegar el paso de turno: cargo las opciones y preselección (último elegido → reloj).
+  // Si la lectura falla queda lista vacía = "entrar directo", igual que antes de existir el paso.
+  useEffect(() => {
+    if (!state?.requiereTurno) return;
+    let vivo = true;
+    fetch("/api/copiloto/turno", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("sin sesión"))))
+      .then((d: { turnos?: TurnoOpcion[]; turnoActualId?: string | null; turnoElegidoId?: string | null }) => {
+        if (!vivo) return;
+        const lista = d.turnos ?? [];
+        setTurnos(lista);
+        setTurnoSeleccionado(d.turnoElegidoId ?? d.turnoActualId ?? lista[0]?.id ?? null);
+      })
+      .catch(() => { if (vivo) setTurnos([]); });
+    return () => { vivo = false; };
+  }, [state?.requiereTurno]);
+
+  async function confirmarTurno() {
+    if (!turnoSeleccionado) return;
+    setGuardandoTurno(true);
+    try {
+      await fetch("/api/copiloto/turno", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ turnoId: turnoSeleccionado }),
+        credentials: "include",
+      });
+    } catch {
+      // fallback S9: aunque falle el guardado se entra; el backend resuelve el turno por reloj
+    }
+    router.push("/");
+  }
 
   useEffect(() => () => window.clearTimeout(temporizadorClics.current), []);
 
@@ -61,7 +104,7 @@ export function LoginForm() {
     return (
       <div className="tp-tarjeta tp-login-tarjeta">
         <div className="tp-login-header">
-          <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePoraApp</button></h1>
+          <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePora</button></h1>
           <p className="tp-login-sub">Elegí tu rol para ingresar. Solo los vecinos pueden crear una cuenta nueva.</p>
         </div>
 
@@ -85,6 +128,51 @@ export function LoginForm() {
           <button type="button" onClick={confirmarRol} disabled={!rolSeleccionado} className="tp-boton tp-boton-primario tp-boton-ancho">Continuar</button>
           <Link href="/mapa" className="tp-boton tp-boton-secundario tp-boton-ancho"><span className="tp-boton-icono" aria-hidden="true"><MapPin size={14} /></span><span>Ver mapa como invitado</span></Link>
         </div>
+      </div>
+    );
+  }
+
+  if (state?.requiereTurno) {
+    return (
+      <div className="tp-tarjeta tp-login-tarjeta">
+        <div className="tp-login-header">
+          <h1 className="tp-login-titulo">¿En qué turno entras?</h1>
+          <p className="tp-login-sub">Elegí tu turno para arrancar. La próxima vez queda recordado.</p>
+        </div>
+
+        {turnos === null ? (
+          <p className="tp-login-sub">Cargando turnos…</p>
+        ) : turnos.length === 0 ? (
+          <>
+            <p className="tp-error-general" role="alert">No se pudieron cargar los turnos.</p>
+            <div className="tp-acciones">
+              <button type="button" onClick={() => router.push("/")} className="tp-boton tp-boton-primario tp-boton-ancho">Entrar</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <fieldset className="tp-grupo-roles">
+              <legend className="tp-legenda">Turno</legend>
+              {turnos.map((t) => {
+                const seleccionado = turnoSeleccionado === t.id;
+                return (
+                  <label key={t.id} className={seleccionado ? "tp-opcion-rol tp-opcion-rol-seleccionada" : "tp-opcion-rol"}>
+                    <input type="radio" name="turno" value={t.id} checked={seleccionado} onChange={() => setTurnoSeleccionado(t.id)} className="tp-opcion-rol-radio" />
+                    <span className="tp-opcion-rol-contenido">
+                      <span className="tp-opcion-rol-titulo">{t.nombre}</span>
+                      <span className="tp-opcion-rol-descripcion">{t.horaInicio} a {t.horaFin}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+            <div className="tp-acciones">
+              <button type="button" onClick={confirmarTurno} disabled={!turnoSeleccionado || guardandoTurno} className="tp-boton tp-boton-primario tp-boton-ancho">
+                {guardandoTurno ? "Ingresando…" : "Entrar al COE"}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     );
   }

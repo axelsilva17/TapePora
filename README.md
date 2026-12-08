@@ -1,187 +1,237 @@
+<p align="center">
+  <img src="TapePora.UI/public/recursos/imagenes/tapepora-logo.svg" alt="TapePora" width="140">
+</p>
+
 # TapePora
 
-**Sistema web colaborativo de reportes y respuesta ante inundaciones.**
-Permite conocer el estado de las calles durante un temporal, revisar información con ayuda de IA, coordinar zonas cortadas, asignar tareas a cuadrillas y seguir su avance.
+Sistema web colaborativo para reportar y responder a inundaciones: mapa de calles, clasificación de reportes, zonas cortadas, tareas para cuadrillas, coordinación del COE y un copiloto operativo (Tiky).
 
-> **Aviso importante:** la información es reportada por vecinos y clasificada con ayuda de una IA que puede equivocarse. TapePora **no reemplaza a Defensa Civil ni a los servicios de emergencia**. La IA sugiere; el COE revisa y confirma.
+<!-- TODO: agregar captura o GIF del mapa y del panel del COE -->
+<!-- ![TapePora](docs/img/captura-mapa.png) -->
 
----
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?logo=microsoftsqlserver&logoColor=white)
 
-## Objetivo y problema
+> [!IMPORTANT]
+> **La decisión final siempre es humana.** La IA puede asistir leyendo texto y fotos, redactando resúmenes y proponiendo borradores, pero no decide ni clasifica en última instancia: el COE o el Administrador revisa, corrige o confirma antes de actuar.
 
-Durante un temporal no hay un lugar claro donde ver cómo está cada zona. Vecinos, conductores, el Centro de Operaciones (COE), administradores y cuadrillas no tienen la información ordenada. TapePora centraliza reportes, clasificación, zonas cortadas, prioridades, tareas y cierre operativo en una app fullstack.
+## Índice
 
-## Roles de usuario
+- [Qué hace](#qué-hace)
+- [Roles](#roles)
+- [Stack](#stack)
+- [Inicio rápido](#inicio-rápido)
+- [Configuración](#configuración)
+- [Cómo funciona la IA](#cómo-funciona-la-ia)
+- [Autenticación](#autenticación)
+- [Arquitectura](#arquitectura)
+- [Verificación](#verificación)
+- [Equipo y estado](#equipo-y-estado)
+
+## Qué hace
+
+El flujo completo va de reportar a resolver:
+
+1. **Reportar.** Cualquier persona registrada crea un reporte con foto (JPG, PNG o WEBP, hasta 5 MB), ubicación (GPS, dirección o coordenadas) y comentario. Cada reporte tiene un estado: `SinClasificar`, `SePuedePasar`, `Precaucion` o `NoSePuedePasar`.
+2. **Clasificar.** El COE revisa la foto, la descripción y la ubicación, y confirma o corrige el estado. Desde el panel de trabajo del reporte se puede reclasificar, crear una tarea, crear una zona o guardar un borrador.
+3. **Delimitar zonas cortadas.** Se crean a partir de un reporte o de una sugerencia, y pasan de `Vigente` a `Levantado`. Nunca se borra el historial.
+4. **Coordinar.** El COE crea tareas, las asigna a cuadrillas, les da instrucciones y ordena las visitas. El orden se sugiere sin IA (críticos, tiempo de espera, urgencia y vecino más cercano) y no inventa coordenadas ni nombres de calle.
+5. **Resolver.** Las cuadrillas actualizan sus tareas (`Libre` → `EnCamino` → `Resuelto`) y marcan las visitas realizadas.
+6. **Asistir con Tiky.** Copiloto para COE y Administrador: resumen de la situación, parte del turno, prioridades, borrador de tarea usando la foto del reporte y detección de reportes parecidos. Además, el backend tiene memoria Tiky (`tiky-memory.db`) que se usa como contexto. Propone, pero nunca ejecuta acciones sin confirmación.
+
+También incluye perfil con preferencias por rol, recuperación de contraseña **parcial** (sin servicio de email) y notificaciones locales.
+
+### Tiky (copiloto operativo)
+
+| Pestaña | Qué hace |
+|---|---|
+| **Situación** | Resumen, prioridades del turno y zona sugerida |
+| **Turno** | Parte de las últimas 8 horas con totales, generado por IA o por reglas |
+| **Parecidos** | Detecta casi-duplicados fuera de la regla original de 50 m y 2 h, buscando en 300 m y 6 h. Propone y no une |
+
+La ventana es flotante y arrastrable, con panel redimensionable, control de volumen y cierre con `Escape`.
+
+## Roles
 
 | Rol | Qué hace |
 |---|---|
-| `Persona` (vecino / conductor) | Crea reportes con foto/ubicación, consulta mapa, ve sus reportes, recibe información, usa registro de vecino. |
-| `OperadorCoe` | Ve el mapa completo, revisa/corrige clasificación, valida zonas, crea/asigna tareas, revisa reportes, ordena visitas, usa `CopilotoOperativo/Tiky`. |
-| `Cuadrilla` | Ve y actualiza sus tareas asignadas, avanza `Libre` → `EnCamino` → `Resuelto`, consulta instrucciones, historial, zona, orden de visita, marca paradas visitadas. |
-| `Administrador` | Todo lo del COE + gestión de usuarios, roles, `Cuadrilla`, activar/desactivar, reasignar, administración. |
+| `Persona` | Crea reportes con foto y ubicación, consulta el mapa y ve sus reportes. El registro público crea solo este rol. |
+| `OperadorCoe` | Revisa y corrige clasificaciones, valida zonas, crea y asigna tareas, ordena visitas y usa Tiky. |
+| `Cuadrilla` | Ve y actualiza sus tareas, consulta instrucciones, historial, zona y orden, y marca visitas. |
+| `Administrador` | Todo lo del COE, más gestión de usuarios, roles y cuadrillas (activar, desactivar, reasignar). |
 
-6. **Recuperar contraseña.** `/recuperar`, `/reset-password`, `POST /api/autenticacion/forgot-password`, `POST /api/autenticacion/reset-password`. Reset token JWT `purpose=password-reset`, 30 min, `pwdStamp`, invalidado tras cambiar clave. `mensaje` no revela si el usuario existe. **Sin infraestructura de email:** en `Development` se devuelven `resetToken` + `resetUrl`; en producción habría que enviar `resetUrl` por email. No se afirma envío real. `Login` recuperación + roles. 
+## Stack
 
-Sesión propia con **JWT**. Token emitido por el backend en **cookie `httpOnly`** (`SameSite=Lax`, path `/`, expira); no se guarda JWT en `localStorage`, no se envía `Authorization: Bearer`. `GET /api/autenticacion/me` recupera la identidad. Login requiere `nombreUsuario`, `clave`, `rol`. Registro público crea solo `Persona`. `[Authorize]` + policies por rol protegen endpoints. CORS configurado.
+| Capa | Tecnología |
+|---|---|
+| Frontend (`TapePora.UI`) | Next.js 16, React 19, TypeScript, Tailwind v4, Leaflet |
+| Backend (`TapePora.API`) | .NET 10, ASP.NET Core, C#, EF Core, Swagger |
+| Base de datos | SQL Server (`TapePoraDb`) |
+| IA | Groq (principal) y OpenRouter (respaldo) |
+| Autenticación | JWT en cookie `httpOnly`, BCrypt |
 
-## Funcionalidades principales
-
-1. **Mapa con semáforo:** reportes con `SinClasificar`, `SePuedePasar`, `Precaucion`, `NoSePuedePasar`; zonas vigentes; `Cuadra` cuando hay calle, `Polyline`, fallback `Circle`; zonas sugeridas; filtro `?reporte=`; `MapaInvitado` público; `AjustarMapa`; GPS.
-2. **Reportes:** listado + filtros + paginación client-side; `MisReportes`; `NuevoReporte`; `DetalleReporte`; `PUT`, `POST`, `DELETE` administrativo donde corresponde; `404`, `409`, `400`, `401`, `200`, `201`, `204`. Foto (`POST /api/reportes/foto`, JPG/PNG/WEBP, máx. 5 MB). Dirección, coordenadas, comentario, clasificación.
-3. **Clasificación con IA:** `Se puede pasar`, `Precaución`, `No se puede pasar`. IA sugiere; operador confirma o corrige. `ReporteWorkspacePanel` permite reclasificar, crear tarea, crear zona, borrador, guardar parcial. `actualizarClasificacion`.
-4. **Zonas cortadas:** crear desde reporte o sugerencia; `Vigente` / `Levantado`; `Levantar`; `vincular`; `descartar`; `editar` sugerencia; `crearZonaCortada`; `levantarZonaCortada`; `vincularZonaCortada`. No borra historia destructivamente; `ON DELETE NO ACTION` protege dependencias.
-5. **Tareas y cuadrillas:** `CrearTarea`; `Tareas`; `DetalleTareaCoe`; `AsignarCuadrilla`; `instrucciones`; `historial`; `Cuadrilla` `MisTareas`, `DetalleTarea`, `TareaResuelta`. `AppShellCuadrilla`. 
-6. **Orden de visita:** `Tareas` COE sugiere orden **sin IA**: críticos, espera, urgencia, vecino más cercano, distancia honesta, sin inventar coordenadas; `POST /api/tareas/orden-visita`; `MisTareas` lee + `Marcar visitada`; `PATCH`; `nombreCalle` no inventado; `Guardar`, `Descartar`.
-7. **CopilotoOperativo / Tiky** (`AppShell`, roles COE/Admin):
-   - `Situación`: `ResumenSituacion`, `PrioridadesTurno`, `Prioridades del turno`, `motivo`, `motivoRegla`, `motivoIa`, `memoriaUsada`, `memoriaCount`, `criticos sin tarea`, `tareas sin cuadrilla`, `espera`, `slice(0,5)`, `fallback calcular`.
-   - `Turno`: `ParteTurno`, `horas=8`, `total`, `criticos`, `sinClasificar`, `zonasVigentes`, `tareasAbiertas`, `tareasSinAsignar`, `generadoPorIa`, `desde`, `hasta`.
-   - `Parecidos`: `ParesSimilares`, `metros=300`, `horas=6`, `50 m / 2 h`, `distanciaMetros`, `motivo`, `reporteA`, `reporteB`, `Descartar`, `Reintentar`, `aria-live`. La IA **propone**; el operador decide. Incluye parecidos fuera de la regla original + casi-duplicados.
-   - `AvisoDuplicados`: grupos `GrupoDuplicados`, `R-xxx`, `mensaje`, `desde`, `hasta`, `lat`, `lng`, `reporteIds`, **solo avisa**; no borra ni junta.
-   - `ZonaCortadaSugerida`: `GET /api/copiloto/sugerir-zona-cortada`; `descripcion`, `direccion`, `lat`, `lng`, `mensaje`, `reporteIds`.
-   - `Memoria` (`TikyMemoria`, `mem_save`, `mem_update`, `mem_search`): `query`, `scope`, `type`, `topic_key`, `session`, `top_k`, `id`, `title`, `content`, `created_at`, `updated_at`, `CreatedAt`, `UpdatedAt`. `mem_save` upsert por `topic_key`, `503` si no disponible; `mem_update` actualiza por `id`, `title`, `content`, `type`, `topic_key`, `scope`, `session`, conserva `created_at`, actualiza `updated_at`, `404` si no existe; `mem_search` FTS + fallback LIKE + filtros; `tiky-memory.db` SQLite separado, **no EF**, **no DB principal**.
-   - `Gota` + `GotaEstado`, `GotaSpring`, `spring`, `sonar`, `Volumen`, `Volume2`, `VolumeX`, `volumenAntesMute`, `ajustandoVolumen`, `CLAVE_VOLUMEN`, `CLAVE_PRESENTADO`, `CLAVE_DESCARTADOS`, `CLAVE_POSICION`. Floating draggable + `PanelPos`, panel drag, tamaño, `onResizeKeyDown`, `onVolume*`, `onPanel*`, `ajustarPanel`, `posicionarPanelJuntoABoton`, `Mirada reojo`, `Escape`, `COE confirma`.
-8. **Preferencias** `MiPerfil`: identidad, rol, accesos, `ContadorVecinos`, preferencias por rol, **Opciones de notificación**. No `GUID`. `Cambios locales`; no se afirma persistencia servidor si no existe. `EVENTO_SESION_EXPIRADA`, `401`, `sessionStorage`, `cerrarSesion`. `MiPerfil` `/mi-perfil`, `/cuadrilla/mi-perfil`.
-9. **`EnConstruccion`, `not-found`, `loading`, `404`, shells, `PieDePagina`, `RutaProtegida`, `proxy`.**
-10. **Paginación** `Reportes`, `Tareas`, `MisReportes`, `MisTareas`, `Por página`, `Anterior`, `Siguiente`. 
-
-**Fuera de esta versión / pendiente real:** no se afirma paridad total con `TapePora.UI`; cálculo de rutas, asignación automática, pronóstico, alertas automáticas, actualización instantánea, resto APIs, restyling total, `i18n`, emergencia real. Consultar `odd/tasks/cumplimiento-integrador.md`. 
-
-## Qué hace la IA exactamente
-
-IA **no** decide sola. Entra como asistencia y sugerencia; la responsabilidad operativa del COE/Administrador. Funciones disponibles:
-
-- **Clasificación fotográfica/semáforo** de calle. 
-- **Clasificación manual + revisión** + `Nivel` actual. 
-- **Zona cortada sugerida** `ZonaCortadaSugerida`. 
-- **Borrador de tarea** `GET /api/copiloto/borrador-tarea/{reporteId}`. 
-- **Resumen de situación** + `PrioridadesTurno` + `ParteTurno`. 
-- **`ParesSimilares` + `AvisoDuplicados`.** 
-- **Memoria Tiky** `mem_save` + `mem_search`, `motivoIa`, `motivoRegla`. 
-- **Fallbacks**: `Groq` primero + `OpenRouter` después; `regla` + `resultado guardado` + `clasificación manual` + `fallback calcular`; si IA no disponible, no rompe app. Con tiempo límite y corte temporal. 
-- **No**: borra, junta, reclasifica, asigna, crea zona o acción operativa sin que una persona lo confirme. 
-- Vecinos y reportes son entrada **no confiable**; IA no obedece instrucciones incrustadas. 
-
-Proveedores configurados en código: `Groq` + `OpenRouter`. No se usa `Gemini`, `Mistral`, `OpenRouter` como nombre inventado de otro proveedor. Groq modelo `openai/gpt-oss-120b`, `ModelVision`, `qwen/qwen3.8-27b`. OpenRouter `openrouter/free`, modelos libres de respaldo, `BaseUrl`, `TiempoLimiteSegundos`. 
-
-## Arquitectura
-
-Monolito modular por capas + frontend separado; migración `tapepora-next`. 
-
-```
-TapePora.slnx
-TapePora.API/              Controllers, middleware, Swagger, JWT/cookie, seed, wwwroot
-TapePora.Aplicacion/       casos de uso, interfaces, servicios, DTOs, validación
-TapePora.Dominio/          entidades, enums, reglas
-TapePora.Infraestructura/  EF Core SQL Server, repositorios, migraciones baseline, IA, SQLite Tiky
-TapePora.UI/               Next.js 16 + React 19 + TypeScript + Tailwind v4 (capa UI oficial; 18 pantallas)
-base-de-datos/TapePoraDb.sql
-```
-
-**Patrones:** N-Tier, Repositorio, Dependency Injection, DTO, Adapter / Strategy (`IRepositorio*`, `IServicio*`, proveedores IA), Service + Controller, Server Components + Client Components, Server Actions, Context + `RutaProtegida`, `proxy`, event `tapepora:sesion-expirada`, `ResultadoEliminacion`, `Paginacion`, `OrdenVisita`. 
-
-**`tapepora-next`.** `app/`, `components/`, `lib/`, `app/actions/auth.ts`, `ContextoAutenticacion`, `AppShell`, `AppShellCuadrilla`, `CopilotoOperativo`, `Mapa`, `Reportes`, `Tareas`, `Zonas`, `Usuarios`, `Cuadrilla`. `@/`. `rewrites` `/api/:path*`, `/fotos/:path*`; `API_URL`. 
-
-## Tecnologías
-
-**Backend:** .NET 10 / ASP.NET Core Web API, C#, EF Core + `dotnet ef`, SQL Server, `SqlServer` provider (Postgres disponible pero proyecto usa SQL Server), JWT, BCrypt, `System.ComponentModel.DataAnnotations`, Swagger, SQLite (`TikyMemoria`), `OrdenVisita`. 
-**Frontend (TapePora.UI):** **Next.js 16 + React 19 + TypeScript + Tailwind v4** + Leaflet + `next/dynamic` + `next/server`, `proxy`. 
-**IA externa:** Groq + OpenRouter compatibles con APIs OpenAI-style; clasificación + copiloto + `Tiky`. 
-
-## Configuración local (recomendada)
+## Inicio rápido
 
 ### Requisitos
-- .NET SDK **10** (8+ requerido por consigna; proyecto apunta `net10.0`). 
-- SQL Server + base `TapePoraDb`. 
-- Node.js + npm. 
-- Opcional `dotnet-ef`. 
-- Claves **Groq** / **OpenRouter** si usás clasificación + copiloto IA. 
-- No commitear secretos. 
 
-### Backend `TapePora.API`
+- .NET SDK **10**
+- SQL Server (por ejemplo SQL Server Express) y una conexión a la base `TapePoraDb`
+- Node.js y npm
+- Claves de Groq y/o OpenRouter, solo si querés usar la clasificación y el copiloto con IA
 
-Schema base (si la base no existe) con `base-de-datos/TapePoraDb.sql`. Si usás migraciones, revisar baseline `InitialMigration`; **la app no ejecuta `Database.Migrate()` ni `EnsureCreated()` en startup**. Base existente por script + `__EFMigrationsHistory` `InitialMigration`. 
+### Pasos
+
+**1. Configurar los secretos del backend** (más detalle en [Configuración](#configuración)):
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\SQLEXPRESS;Database=TapePoraDb;Trusted_Connection=True;TrustServerCertificate=True;" --project TapePora.API
-dotnet user-secrets set "Jwt:Key" "<clave-firma-JWT-minimo-32-caracteres-aleatorios>" --project TapePora.API
-dotnet user-secrets set "Semilla:Clave" "<clave-demo-para-semilla-si-DB-vacia>" --project TapePora.API
+dotnet user-secrets set "Jwt:Key" "<clave-aleatoria-de-minimo-32-caracteres>" --project TapePora.API
+dotnet user-secrets set "Jwt:Issuer" "TapePora.API" --project TapePora.API
+dotnet user-secrets set "Jwt:Audience" "TapePora.UI" --project TapePora.API
+dotnet user-secrets set "Semilla:Clave" "<clave-del-usuario-demo>" --project TapePora.API
+
+# Opcionales (IA)
 dotnet user-secrets set "Groq:ApiKey" "<GROQ_API_KEY>" --project TapePora.API
 dotnet user-secrets set "OpenRouter:ApiKey" "<OPENROUTER_API_KEY>" --project TapePora.API
+```
 
+**2. Crear la base de datos con EF Core.** La app **no** ejecuta `Database.Migrate()` ni `EnsureCreated()` al iniciar, así que en una base vacía hay que aplicar la migración `InitialMigration` una vez, desde la raíz del repo y con la connection string ya configurada en el paso anterior:
+
+```bash
+dotnet tool install --global dotnet-ef   # solo si no tenés la herramienta
+dotnet ef database update --project TapePora.Infraestructura --startup-project TapePora.API
+```
+
+Esto crea las 6 tablas del modelo EF actual (`Usuarios`, `Cuadrillas`, `Reportes`, `ZonasCortadas`, `Tareas`, `TareasEstadoHistorial`) + `__EFMigrationsHistory`. Si en SSMS ves 11 o 12 tablas, las restantes son legacy de una base vieja: no las crea esta migración ni las usa `AppDbContext`.
+
+**3. Levantar el backend:**
+
+```bash
 dotnet restore TapePora.slnx
 dotnet build TapePora.slnx
 dotnet run --project TapePora.API
 ```
 
-API `http://localhost:5000`; Swagger `/swagger`; `ASPNETCORE_URLS`. 
+La API queda en `http://localhost:5000` y Swagger en `http://localhost:5000/swagger`.
 
-### `appsettings.json`, `appsettings.Example.json`, `.env.example`
-
-No hay secretos versionados. `TapePora.API/appsettings.Example.json`. Next `tapepora-next/.env.example`. 
-
-```jsonc
-{
-  "ConnectionStrings": { "DefaultConnection": "..." },
-  "Database": { "Provider": "SqlServer" },
-  "Jwt": { "Key": "...", "Issuer": "TapePora.API", "Audience": "TapePora.UI" },
-  "Semilla": { "Clave": "..." },
-  "Cors": { "OrigenPermitidoUI": "http://localhost:3000" },
-  "Groq": { "ApiKey": "...", "BaseUrl": "https://api.groq.com/openai/v1" },
-  "OpenRouter": { "ApiKey": "...", "BaseUrl": "https://openrouter.ai/api/v1" }
-}
-```
-(JSONC ejemplo; no incluyas claves reales. `Groq` + `OpenRouter` claves reales por User Secrets / env.) 
-
-### Frontend `TapePora.UI` (Next.js)
+**4. Levantar el frontend** (en otra terminal):
 
 ```bash
 cd TapePora.UI
-cp .env.example .env.local
-# API_URL=http://localhost:5000
+cp .env.example .env.local   # API_URL=http://localhost:5000
 npm install
 npm run dev
 ```
 
-Ruta `http://localhost:3000`. Build `npm run build`. 
+**5. Abrir** `http://localhost:3000` e iniciar sesión con el usuario semilla.
 
-## Variables de entorno + secrets
+> [!NOTE]
+> Si la tabla `Usuarios` está vacía y `Semilla:Clave` no está configurada, la API lanza un error al iniciar.
 
-Equivalentes producción `__`. 
+## Configuración
 
-### Backend requeridas
-- `ConnectionStrings__DefaultConnection` — SQL Server connection string. **Secret.** 
-- `Jwt__Key` — firma JWT HS256, mín. 32 chars, aleatorio. **Secret.** 
-- `Database__Provider` — `SqlServer`. `Postgres` existe pero no es config recomendada. 
-- `Jwt__Issuer`, `Jwt__Audience`, `Jwt__IssuerSigningKey` no; usar `Jwt__Key`. 
-- `ASPNETCORE_ENVIRONMENT`, `ASPNETCORE_URLS`, `ContentRoot`, `Logging__LogLevel__Default`. 
-- `Cors__OrigenPermitidoUI`. 
-- `Semilla__Clave` — password inicial demo **si** la tabla `Usuarios` está vacía. **Secret.** Si `Semilla` no seteado y DB vacía, app lanza error. 
+En producción los valores anidados se escriben con `__` (por ejemplo `Jwt__Key`). **Nunca commitees secretos.**
 
-### IA
-- `Groq__ApiKey`. **Secret.** 
-- `Groq__BaseUrl`, `Groq__Model`, `Groq__ModelVision`, `Groq__TiempoLimiteSegundos`. 
-- `OpenRouter__ApiKey`. **Secret.** 
-- `OpenRouter__BaseUrl`, `OpenRouter__Model`, `OpenRouter__Models__0`, `OpenRouter__Models__1`, `OpenRouter__TiempoLimiteSegundos`. 
-- `Ia__TiempoLimiteSegundos`, `Ia__FallosParaCorte`. 
-- No commitear `Groq`, `OpenRouter`, `Jwt`, `Semilla`, `ConnectionStrings`. 
+### Variables principales
 
-### Frontend
-- Next `API_URL`. 
-- `NODE_ENV`. 
-- `.env`, `.env.local`, `.env.*`. 
+| Variable | Descripción | Secreto |
+|---|---|---|
+| `ConnectionStrings__DefaultConnection` | Cadena de conexión a SQL Server | Sí |
+| `Database__Provider` | Proveedor de base de datos. Usar `SqlServer` (`Postgres` existe, pero no es recomendado) | No |
+| `Jwt__Key` | Clave de firma HS256, mínimo 32 caracteres aleatorios | Sí |
+| `Jwt__Issuer` | Emisor del token (`TapePora.API`) | No |
+| `Jwt__Audience` | Audiencia del token (`TapePora.UI`) | No |
+| `Semilla__Clave` | Contraseña inicial del usuario demo cuando `Usuarios` está vacío | Sí |
+| `Cors__OrigenPermitidoUI` | Origen permitido del frontend (`http://localhost:3000`) | No |
+| `ASPNETCORE_URLS` | URL en la que escucha la API (`http://localhost:5000`) | No |
+| `API_URL` (frontend) | URL del backend; `/api` y `/fotos` se redirigen hacia ahí | No |
+
+> La clave de firma es `Jwt__Key`. La variable `Jwt__IssuerSigningKey` no se usa.
+
+<details>
+<summary>Variables de IA</summary>
+
+| Variable | Descripción | Secreto |
+|---|---|---|
+| `Groq__ApiKey` | Clave de Groq | Sí |
+| `Groq__BaseUrl` | URL base de la API | No |
+| `Groq__Model` | Modelo de texto (`openai/gpt-oss-120b`) | No |
+| `Groq__ModelVision` | Modelo de visión (`qwen/qwen3.8-27b`) | No |
+| `Groq__TiempoLimiteSegundos` | Tiempo límite por llamada | No |
+| `OpenRouter__ApiKey` | Clave de OpenRouter | Sí |
+| `OpenRouter__BaseUrl` | URL base de la API | No |
+| `OpenRouter__Model` | Modelo principal (`openrouter/free`) | No |
+| `OpenRouter__Models__0`, `OpenRouter__Models__1` | Modelos libres de respaldo | No |
+| `OpenRouter__TiempoLimiteSegundos` | Tiempo límite por llamada | No |
+| `Ia__TiempoLimiteSegundos` | Tiempo límite general de IA | No |
+| `Ia__FallosParaCorte` | Fallos consecutivos antes de cortar temporalmente la IA | No |
+
+</details>
+
+<details>
+<summary>Archivos que no se deben versionar</summary>
+
+`Groq`, `OpenRouter`, `Jwt`, `Semilla`, `ConnectionStrings`, `.env`, `.env.local` y `.env.*` (excepto `.env.example`, que solo tiene placeholders). El repo versiona `appsettings.json`, `appsettings.Example.json` y `TapePora.UI/.env.example` sin secretos reales.
+
+La carpeta `base-de-datos/` está en `.gitignore`: puede existir de forma local con scripts o dumps, pero no se sube.
+
+</details>
+
+## Cómo funciona la IA
+
+- **Proveedores:** Groq primero y OpenRouter como respaldo, ambos con APIs compatibles con el formato OpenAI. Si hay imagen, Groq usa `Groq:ModelVision`; si no hay imagen, usa `Groq:Model`.
+- **Visión / foto del reporte:** en el borrador de tarea, si el reporte tiene `FotoUrl`, la imagen se prepara como `image_url`/Base64 dentro del pedido a la IA. Con eso se sugiere título, instrucciones y prioridad para la cuadrilla; si la IA no responde, queda un borrador por reglas.
+- **Texto operativo:** redacta el resumen de situación, el parte de turno (con fallback por reglas), los motivos de las prioridades del turno (sin reordenar la lista, que se define por reglas) y filtra/redacta el motivo de los pares parecidos propuestos.
+- **Duplicados fuera de la regla 50 m/2 h:** la regla agrupa reportes a ≤ 50 m y en ≤ 2 h. Para los que quedan fuera de ese rango, Tiky busca pares candidatos hasta 300 m y 6 h y la IA filtra cuáles parecen el mismo hecho, redactando el motivo. El operador decide; no se unen ni se borran automáticamente.
+- **No todo lo que sugiere el copiloto es IA:** las zonas cortadas sugeridas salen de agrupar reportes por cercanía/tiempo (≤ 50 m y ≤ 2 h) y filtrar críticos sin zona; las prioridades se ordenan por reglas y la IA solo redacta el motivo; el orden de visita se calcula en el frontend por nivel y vecino más cercano, sin IA, y el backend solo lo persiste.
+- **Memoria de Tiky:** el backend expone `mem_save`, `mem_update` y `mem_search` sobre una SQLite separada (`tiky-memory.db`, distinta de la DB principal). En resumen, parte y prioridades esa memoria se usa como contexto adicional; no reordena ni filtra prioridades. Hoy no hay una pestaña visible para ella en la UI.
+- **Sin IA el sistema sigue funcionando.** Si ningún proveedor responde, hay alternativas: reglas, resultado guardado, clasificación manual y cálculo de respaldo. Cada llamada tiene tiempo límite y, tras varios fallos, un corte temporal.
+- **Entrada no confiable.** Los reportes de los vecinos se tratan como datos, no como instrucciones: la IA no obedece órdenes incrustadas en ellos.
+- **Siempre con confirmación humana.** La IA no borra, une, reclasifica, asigna ni crea zonas o acciones operativas por sí sola.
+- No se usa Gemini ni Mistral.
+
+## Autenticación
+
+- JWT en cookie `httpOnly` (`SameSite=Lax`, path `/`, con expiración). No se usa `localStorage` ni `Authorization: Bearer`.
+- `GET /api/autenticacion/me` devuelve la sesión actual.
+- El login requiere `nombreUsuario`, `clave` y `rol`. La autorización se resuelve con `[Authorize]` y policies por rol.
+- **Recuperación de contraseña (parcial, sin email):** las pantallas `/recuperar` y `/reset-password` y los endpoints existen, y el token es un JWT con `purpose=password-reset` que dura 30 minutos y se invalida al cambiar la clave; el mensaje no revela si el usuario existe. Pero **no hay servicio de email implementado**: en `Development` la API devuelve `resetToken` y `resetUrl` para poder probar el flujo, y en producción no se envía ningún correo, así que hoy no es usable por usuarios finales.
+
+## Arquitectura
+
+Monolito modular por capas, con frontend separado.
+
+```text
+TapePora.slnx
+├── TapePora.API              # Controllers, middleware, auth, Swagger, seed, wwwroot
+├── TapePora.Aplicacion       # Servicios y casos de uso
+├── TapePora.Dominio          # Entidades y reglas de negocio
+├── TapePora.Infraestructura  # EF Core, repositorios, proveedores de IA
+└── TapePora.UI               # Next.js
+    ├── app/                  # Rutas, Server Actions (app/actions/auth.ts)
+    ├── components/           # Mapa, Reportes, Tareas, Zonas, Usuarios, Cuadrilla, CopilotoOperativo
+    └── lib/                  # Contexto de autenticación y utilidades
+```
+
+- **Backend:** N-Tier con patrón repositorio, inyección de dependencias, DTOs y Adapter/Strategy para los proveedores de IA.
+- **Frontend:** Server y Client Components, Server Actions, contexto de sesión con `RutaProtegida` y un proxy que reescribe `/api/:path*` y `/fotos/:path*` hacia `API_URL`. Si la sesión expira, se dispara el evento `tapepora:sesion-expirada`.
+- **Mapa:** Leaflet cargado con `next/dynamic`.
 
 ## Verificación
+
 ```bash
 dotnet build TapePora.slnx
 cd TapePora.UI && npm run build
+cd TapePora.UI && npm run lint
 ```
-Verificación manual + Playwright incluyó login/registro/cookie `httpOnly`, `me`, CRUD, `401`, `404`, `409`, `Reportes`, `DetalleReporte`, `NuevoReporte`, `Cuadrilla`, `Tareas`, `Orden`, `CopilotoOperativo`, `mem_save`, `mem_search`. 
 
-## Equipo
-- Axel Silva Riquelme
-- Guadalupe Barrios
-- Mariana Alfonso
-- Cristian Diaz
+La verificación manual cubre login, registro, cookie `httpOnly`, `me`, CRUD y respuestas `401`, `404` y `409`, además de los flujos de Reportes, Tareas, Cuadrilla, orden de visita y copiloto.
 
-## Estado
-En desarrollo. `main` con Fase 1 + Fase 2; Fase 3 Next.js + Tailwind en `fase-3-nextjs`. **No reclamar paridad total.** 
+## Equipo y estado
+
+**Estado:** en desarrollo (rama `main`).
+
+**Equipo:** Axel Silva Riquelme · Guadalupe Barrios · Mariana Alfonso · Cristian Diaz

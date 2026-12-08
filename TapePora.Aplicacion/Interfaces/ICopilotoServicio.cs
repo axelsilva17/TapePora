@@ -19,7 +19,17 @@ public interface ICopilotoServicio
     Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, CancellationToken ct = default);
 
     // redacta el parte del turno (solo lectura): números, zonas y tareas de las últimas N horas.
-    Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, CancellationToken ct = default);
+    // S9: `usuarioId` resuelve el turno elegido al ingresar (si contiene ahora); sin él, el reloj.
+    Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, Guid? usuarioId = null, CancellationToken ct = default);
+
+    // S10: parte del turno anterior completo (relevo). null = sin turno anterior (la UI muestra el normal).
+    Task<ParteTurnoDto?> RedactarParteRelevoAsync(Guid? usuarioId = null, CancellationToken ct = default);
+
+    // S9: estado de turnos para el paso de login (opciones activas + turno del reloj + elección del usuario).
+    Task<TurnoEstadoDto> ObtenerEstadoTurnoAsync(Guid? usuarioId, CancellationToken ct = default);
+
+    // S9: persiste el turno elegido por el usuario al ingresar. false = turno inválido.
+    Task<bool> GuardarTurnoElegidoAsync(Guid usuarioId, Guid turnoId, CancellationToken ct = default);
 
     // propone pares de reportes que podrían ser el mismo hecho, fuera de la regla de 50 m / 2 h.
     Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(double metros = 300, int horas = 6, CancellationToken ct = default);

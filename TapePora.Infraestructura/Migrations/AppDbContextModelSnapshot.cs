@@ -244,6 +244,46 @@ namespace TapePora.Infraestructura.Migrations
                     b.ToTable("TareasEstadoHistorial", (string)null);
                 });
 
+            modelBuilder.Entity("TapePora.Dominio.Modulos.Turnos.Entities.Turno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<TimeSpan>("HoraFin")
+                        .HasColumnType("time")
+                        .HasColumnName("HoraFin");
+
+                    b.Property<TimeSpan>("HoraInicio")
+                        .HasColumnType("time")
+                        .HasColumnName("HoraInicio");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Nombre");
+
+                    b.Property<DateTime?>("UltimoAprendizajeEnUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UltimoAprendizajeEnUtc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Turnos", (string)null);
+                });
+
             modelBuilder.Entity("TapePora.Dominio.Modulos.Usuarios.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -282,6 +322,10 @@ namespace TapePora.Infraestructura.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("TurnoElegidoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TurnoElegidoId");
 
                     b.HasKey("Id");
 
