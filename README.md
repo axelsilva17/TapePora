@@ -29,7 +29,6 @@ Sistema web colaborativo para reportar y responder a inundaciones: mapa de calle
 - [Autenticación](#autenticación)
 - [Arquitectura](#arquitectura)
 - [Verificación](#verificación)
-- [Limitaciones conocidas](#limitaciones-conocidas)
 - [Equipo y estado](#equipo-y-estado)
 
 ## Qué hace
@@ -228,20 +227,6 @@ cd TapePora.UI && npm run lint
 ```
 
 La verificación manual cubre login, registro, cookie `httpOnly`, `me`, CRUD y respuestas `401`, `404` y `409`, además de los flujos de Reportes, Tareas, Cuadrilla, orden de visita y copiloto.
-
-## Limitaciones conocidas
-
-Esto **no** está incluido por ahora:
-
-- Cálculo de rutas.
-- Asignación automática de tareas.
-- Pronóstico meteorológico y alertas automáticas.
-- Actualización instantánea (en tiempo real) de la UI.
-- Internacionalización (`i18n`).
-- Recuperación de contraseña por email (no hay servicio de correo; ver [Autenticación](#autenticación)).
-- Uso en emergencias reales: ver el aviso del inicio.
-
-Además, las preferencias de perfil y las notificaciones son locales: no se persisten en el servidor.
 
 ## Equipo y estado
 
