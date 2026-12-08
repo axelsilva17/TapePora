@@ -8,6 +8,11 @@ public class ParteTurnoDto
     public DateTime Desde { get; set; }
     public DateTime Hasta { get; set; }
 
+    // S10: turno de la ventana (en el relevo, el del turno anterior) y ventana en hora local
+    // del COE ("07:00 a 15:00") para el encabezado; null si no hay turno definido.
+    public string? TurnoNombre { get; set; }
+    public string? Ventana { get; set; }
+
     // agregados numéricos de los reportes en la ventana
     public int Total { get; set; }
     public int Criticos { get; set; }

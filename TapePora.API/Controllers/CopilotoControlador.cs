@@ -88,6 +88,20 @@ public class CopilotoControlador : ControllerBase
         return Ok(parte);
     }
 
+    /// <summary>Parte del turno ANTERIOR completo (relevo, S10). 404 si no hay turno anterior.</summary>
+    // GET /api/copiloto/parte-turno-anterior
+    [HttpGet("parte-turno-anterior")]
+    [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ParteTurnoDto>> ParteTurnoAnterior(CancellationToken ct)
+    {
+        var parte = await _copiloto.RedactarParteRelevoAsync(UsuarioId, ct);
+        if (parte is null)
+            return NotFound(new { mensaje = "No hay turno anterior definido." });
+
+        return Ok(parte);
+    }
+
     /// <summary>Turnos activos + turno del reloj + último turno elegido del usuario (S9, paso de login).</summary>
     // GET /api/copiloto/turno
     [HttpGet("turno")]

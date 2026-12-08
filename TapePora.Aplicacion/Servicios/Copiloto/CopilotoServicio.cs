@@ -281,6 +281,41 @@ public class CopilotoServicio : ICopilotoServicio
         var inicioTurnoUtc = turnoActual?.InicioUtcPara(hasta);
         var desde = inicioTurnoUtc is { } inicio && inicio < hasta ? inicio : hasta.AddHours(-horas);
 
+        return await RedactarParteAsync(desde, hasta, turnoActual, esRelevo: false, ct);
+    }
+
+    // S10: parte del turno ANTERIOR completo (relevo para quien entra). null = no hay turno
+    // anterior definido: la UI cae directo al parte normal (fallback sin errores visibles).
+    public async Task<ParteTurnoDto?> RedactarParteRelevoAsync(Guid? usuarioId = null, CancellationToken ct = default)
+    {
+        var hasta = DateTime.UtcNow;
+        var turnoActual = await ResolverTurnoAsync(usuarioId, ct);
+        if (turnoActual?.InicioUtcPara(hasta) is not { } inicioActual)
+            return null; // sin turno que contenga ahora: sin relevo
+
+        try
+        {
+            // el turno anterior es el que contiene al minuto previo al inicio del actual
+            var corte = inicioActual.AddMinutes(-1);
+            var activos = await _turnos.ObtenerActivosAsync(ct);
+            var anterior = activos.FirstOrDefault(t => t.Id != turnoActual.Id && t.InicioUtcPara(corte) is not null);
+            var desde = anterior?.InicioUtcPara(corte);
+            if (anterior is null || desde is null)
+                return null;
+
+            return await RedactarParteAsync(desde.Value, inicioActual, anterior, esRelevo: true, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    // Cuerpo común del parte (normal y relevo): ventana explícita + turno ya resuelto.
+    private async Task<ParteTurnoDto> RedactarParteAsync(DateTime desde, DateTime hasta, Turno? turno, bool esRelevo, CancellationToken ct)
+    {
+        var horas = Math.Max(1, (int)Math.Round((hasta - desde).TotalHours));
+
         // los tres servicios comparten el DbContext del request: las consultas van en serie.
         // En paralelo, EF tira "A second operation was started on this context instance".
         var todosLosReportes = await _reportes.ObtenerTodosAsync(ct);
@@ -307,6 +342,10 @@ public class CopilotoServicio : ICopilotoServicio
             TareasAbiertas = tareasAbiertas.Count,
             // una tarea abierta sin cuadrilla es la que nadie tomó todavía
             TareasSinAsignar = tareasAbiertas.Count(t => t.CuadrillaId is null),
+            // S10: nombre del turno de la ventana (en el relevo es el del turno anterior) y
+            // ventana en hora local del COE (UTC-3) para mostrarla en el encabezado.
+            TurnoNombre = turno?.Nombre,
+            Ventana = turno is null ? null : $"{HoraCoe(desde)} a {HoraCoe(hasta)}",
         };
 
         // sin reportes en la ventana el parte es honesto y no gastamos una llamada a la IA
@@ -354,7 +393,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.ZonaCortadaId,
                 }),
                 instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
-                nombreTurno = turnoActual?.Nombre,
+                nombreTurno = turno?.Nombre,
             });
         }
         else
@@ -380,7 +419,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.ZonaCortadaId,
                 }),
                 instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
-                nombreTurno = turnoActual?.Nombre,
+                nombreTurno = turno?.Nombre,
                 memoria = memoria.Select(m => new
                 {
                     m.Title,
@@ -412,10 +451,18 @@ public class CopilotoServicio : ICopilotoServicio
         // Aprendizaje automático (S1): al cierre del parte, Tiky destila 0-2 memorias de estos
         // mismos datos y las guarda con mem_save. Corre en ambas salidas (IA o reglas) y no
         // puede romper el parte: cualquier fallo queda cubierto adentro del método.
-        await AprenderDelTurnoAsync(parte, recientes, memoria, turnoActual, ct);
+        // S10: el relevo NO dispara aprendizaje (sólo el parte normal del turno actual; el gate
+        // S7 ya asegura una-vez-por-turno).
+        if (!esRelevo)
+            await AprenderDelTurnoAsync(parte, recientes, memoria, turno, ct);
 
         return parte;
     }
+
+    // Hora en local del COE (UTC-3) para mostrar en la UI; el valor llega en UTC sin importar
+    // el Kind de DateTime (los dos caminos lo construyen con aritmética UTC).
+    private static string HoraCoe(DateTime valorUtc) =>
+        DateTime.SpecifyKind(valorUtc, DateTimeKind.Utc).AddHours(Turno.OffsetHorasCoe).ToString("HH:mm");
 
     public async Task<PrioridadesTurnoRespuesta> ObtenerPrioridadesTurnoAsync(CancellationToken ct = default)
     {

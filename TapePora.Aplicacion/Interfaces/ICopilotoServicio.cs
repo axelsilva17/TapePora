@@ -22,6 +22,9 @@ public interface ICopilotoServicio
     // S9: `usuarioId` resuelve el turno elegido al ingresar (si contiene ahora); sin él, el reloj.
     Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, Guid? usuarioId = null, CancellationToken ct = default);
 
+    // S10: parte del turno anterior completo (relevo). null = sin turno anterior (la UI muestra el normal).
+    Task<ParteTurnoDto?> RedactarParteRelevoAsync(Guid? usuarioId = null, CancellationToken ct = default);
+
     // S9: estado de turnos para el paso de login (opciones activas + turno del reloj + elección del usuario).
     Task<TurnoEstadoDto> ObtenerEstadoTurnoAsync(Guid? usuarioId, CancellationToken ct = default);
 
