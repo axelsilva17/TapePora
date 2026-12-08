@@ -195,6 +195,19 @@ La carpeta `base-de-datos/` está en `.gitignore`: puede existir de forma local 
 
 ## Autenticación
 
+### Usuarios de prueba
+
+Los cuatro usuarios de demostración se crean con la semilla (`ServicioSemilla`) y comparten la misma contraseña de demo. Si la base ya existe, la contraseña se sincroniza en cada arranque con `Semilla:Clave` (`Semilla__Clave` en el deploy).
+
+| Usuario | Rol | Contraseña |
+|---|---|---|
+| `lucia.fernandez` | Operador COE | `tapeDemo123` |
+| `marcos.sosa` | Cuadrilla | `tapeDemo123` |
+| `ramiro.ojeda` | Vecino (`Persona`) | `tapeDemo123` |
+| `admin.tapepora` | Administrador | `tapeDemo123` |
+
+> ⚠️ Son cuentas de demostración: en un despliegue real hay que cambiar `Semilla__Clave` por un secreto fuerte y no publicar estas credenciales.
+
 - JWT en cookie `httpOnly` (`SameSite=Lax`, path `/`, con expiración). No se usa `localStorage` ni `Authorization: Bearer`.
 - `GET /api/autenticacion/me` devuelve la sesión actual.
 - El login requiere `nombreUsuario`, `clave` y `rol`. La autorización se resuelve con `[Authorize]` y policies por rol.

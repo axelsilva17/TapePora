@@ -50,10 +50,17 @@ public class ServicioSemilla : IServicioSemilla
     {
         await SembrarTurnosAsync(ct);
 
+        var claveSemilla = _configuracion["Semilla:Clave"];
+
+        // Usuarios de prueba (demo): si hay clave de semilla configurada, sus contraseñas se
+        // sincronizan con ella en cada arranque. Así el entorno desplegado siempre acepta la
+        // clave documentada (ej. tapeDemo123) aunque la base ya exista de un deploy anterior.
+        // Sin clave configurada no se toca nada (comportamiento histórico en local).
+        if (!string.IsNullOrWhiteSpace(claveSemilla))
+            await SincronizarClavesDemoAsync(claveSemilla, ct);
+
         if (await _context.Usuarios.AnyAsync(ct))
             return;
-
-        var claveSemilla = _configuracion["Semilla:Clave"];
 
         if (string.IsNullOrWhiteSpace(claveSemilla))
             throw new InvalidOperationException(
@@ -85,5 +92,27 @@ public class ServicioSemilla : IServicioSemilla
 
         await _context.Usuarios.AddRangeAsync(usuarios, ct);
         await _context.SaveChangesAsync(ct);
+    }
+
+    // Igual la contraseña de los usuarios de prueba a la clave de semilla vigente.
+    private async Task SincronizarClavesDemoAsync(string claveSemilla, CancellationToken ct)
+    {
+        var nombres = UsuariosIniciales.Select(usuario => usuario.NombreUsuario).ToList();
+        var existentes = await _context.Usuarios
+            .Where(usuario => nombres.Contains(usuario.NombreUsuario))
+            .ToListAsync(ct);
+
+        var cambiaron = false;
+        foreach (var usuario in existentes)
+        {
+            if (!_claves.Verificar(claveSemilla, usuario.ClaveHash))
+            {
+                usuario.ClaveHash = _claves.Hash(claveSemilla);
+                cambiaron = true;
+            }
+        }
+
+        if (cambiaron)
+            await _context.SaveChangesAsync(ct);
     }
 }
