@@ -104,7 +104,7 @@ export function LoginForm() {
     return (
       <div className="tp-tarjeta tp-login-tarjeta">
         <div className="tp-login-header">
-          <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePoraApp</button></h1>
+          <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePora</button></h1>
           <p className="tp-login-sub">Elegí tu rol para ingresar. Solo los vecinos pueden crear una cuenta nueva.</p>
         </div>
 
