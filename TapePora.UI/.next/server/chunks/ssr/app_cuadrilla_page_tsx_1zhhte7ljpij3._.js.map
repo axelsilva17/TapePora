@@ -1,9 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/cuadrilla/page.tsx"],"sourcesContent":["import { redirect } from \"next/navigation\";\n\nexport default function CuadrillaPage() {\n  redirect(\"/cuadrilla/mis-tareas\");\n}\n"],"names":["CuadrillaPage"],"mappings":"AAAA,EAAA,CAAA,CAAA,OAAA,IAAA,EAAA,EAAA,CAAA,CAAA,wBAEe,SAASA,EACtB,CAAA,EAAA,EAAA,QAAQ,EAAC,wBACX"}},
-    {"offset": {"line": 0, "column": 138}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
-    {"offset": {"line": 0, "column": 145}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
-    {"offset": {"line": 0, "column": 173}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
-}

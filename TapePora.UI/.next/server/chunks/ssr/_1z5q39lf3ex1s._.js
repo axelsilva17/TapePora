@@ -1,3 +1,0 @@
-module.exports=[(()=>{"use strict";return[98681,a=>{var b=a.i(7997),c=a.i(76460);a.s(["default",0,function(){return(0,b.jsx)(c.default,{})}])},5523,a=>{let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call the default export of [project]/components/EnConstruccion.tsx from the server, but it's on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/EnConstruccion.tsx","default");a.s(["default",0,b])},76460,a=>{var b=a.i(5523);a.n(b)}]})(),87400,function(a){a.n(a.i(98681))}];
-
-//# sourceMappingURL=_1z5q39lf3ex1s._.js.map
