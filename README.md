@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="TapePora.UI/public/recursos/imagenes/tapepora-logo.svg" alt="TapePora" width="140">
+</p>
+
 # TapePora
 
 Sistema web colaborativo para reportar y responder a inundaciones: mapa de calles, clasificación de reportes, zonas cortadas, tareas para cuadrillas, coordinación del COE y un copiloto operativo (Tiky).
@@ -12,9 +16,7 @@ Sistema web colaborativo para reportar y responder a inundaciones: mapa de calle
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?logo=microsoftsqlserver&logoColor=white)
 
 > [!IMPORTANT]
-> La información proviene de vecinos y la clasificación por IA puede tener errores.
-> **TapePora no reemplaza a Defensa Civil ni a los servicios de emergencia.**
-> La IA sugiere; el COE o el Administrador revisan y confirman.
+> **La decisión final siempre es humana.** La IA puede asistir leyendo texto y fotos, redactando resúmenes y proponiendo borradores, pero no decide ni clasifica en última instancia: el COE o el Administrador revisa, corrige o confirma antes de actuar.
 
 ## Índice
 
@@ -35,11 +37,11 @@ Sistema web colaborativo para reportar y responder a inundaciones: mapa de calle
 El flujo completo va de reportar a resolver:
 
 1. **Reportar.** Cualquier persona registrada crea un reporte con foto (JPG, PNG o WEBP, hasta 5 MB), ubicación (GPS, dirección o coordenadas) y comentario. Cada reporte tiene un estado: `SinClasificar`, `SePuedePasar`, `Precaucion` o `NoSePuedePasar`.
-2. **Clasificar.** La IA sugiere un estado y el COE lo revisa, lo corrige o lo confirma. Desde el panel de trabajo del reporte se puede reclasificar, crear una tarea, crear una zona o guardar un borrador.
+2. **Clasificar.** El COE revisa la foto, la descripción y la ubicación, y confirma o corrige el estado. Desde el panel de trabajo del reporte se puede reclasificar, crear una tarea, crear una zona o guardar un borrador.
 3. **Delimitar zonas cortadas.** Se crean a partir de un reporte o de una sugerencia, y pasan de `Vigente` a `Levantado`. Nunca se borra el historial.
 4. **Coordinar.** El COE crea tareas, las asigna a cuadrillas, les da instrucciones y ordena las visitas. El orden se sugiere sin IA (críticos, tiempo de espera, urgencia y vecino más cercano) y no inventa coordenadas ni nombres de calle.
 5. **Resolver.** Las cuadrillas actualizan sus tareas (`Libre` → `EnCamino` → `Resuelto`) y marcan las visitas realizadas.
-6. **Asistir con Tiky.** Copiloto para COE y Administrador: resumen de la situación, parte del turno y detección de reportes parecidos. Propone, pero nunca ejecuta acciones sin confirmación.
+6. **Asistir con Tiky.** Copiloto para COE y Administrador: resumen de la situación, parte del turno, prioridades, borrador de tarea usando la foto del reporte y detección de reportes parecidos. Además, el backend tiene memoria Tiky (`tiky-memory.db`) que se usa como contexto. Propone, pero nunca ejecuta acciones sin confirmación.
 
 También incluye perfil con preferencias por rol, recuperación de contraseña **parcial** (sin servicio de email) y notificaciones locales.
 
@@ -181,11 +183,13 @@ La carpeta `base-de-datos/` está en `.gitignore`: puede existir de forma local 
 
 ## Cómo funciona la IA
 
-- **Proveedores:** Groq primero y OpenRouter como respaldo, ambos con APIs compatibles con el formato OpenAI.
+- **Proveedores:** Groq primero y OpenRouter como respaldo, ambos con APIs compatibles con el formato OpenAI. Si hay imagen, Groq usa `Groq:ModelVision`; si no hay imagen, usa `Groq:Model`.
+- **Visión / foto del reporte:** en el borrador de tarea, si el reporte tiene `FotoUrl`, la imagen se prepara como `image_url`/Base64 dentro del pedido a la IA. Con eso se sugiere título, instrucciones y prioridad para la cuadrilla; si la IA no responde, queda un borrador por reglas.
+- **Texto operativo:** redacta el resumen de situación, el parte de turno (con fallback por reglas), los motivos de las prioridades del turno (sin reordenar la lista, que se define por reglas) y filtra/redacta el motivo de los pares parecidos propuestos.
+- **Memoria de Tiky:** el backend expone `mem_save`, `mem_update` y `mem_search` sobre una SQLite separada (`tiky-memory.db`, distinta de la DB principal). En resumen, parte y prioridades esa memoria se usa como contexto adicional; no reordena ni filtra prioridades. Hoy no hay una pestaña visible para ella en la UI.
 - **Sin IA el sistema sigue funcionando.** Si ningún proveedor responde, hay alternativas: reglas, resultado guardado, clasificación manual y cálculo de respaldo. Cada llamada tiene tiempo límite y, tras varios fallos, un corte temporal.
 - **Entrada no confiable.** Los reportes de los vecinos se tratan como datos, no como instrucciones: la IA no obedece órdenes incrustadas en ellos.
 - **Siempre con confirmación humana.** La IA no borra, une, reclasifica, asigna ni crea zonas o acciones operativas por sí sola.
-- **Memoria de Tiky.** El backend guarda memoria en una base SQLite separada (`tiky-memory.db`), distinta de la base principal. Hoy no hay una pestaña visible para ella en la UI.
 - No se usa Gemini ni Mistral.
 
 ## Autenticación
