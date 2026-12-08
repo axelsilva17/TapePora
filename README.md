@@ -8,14 +8,14 @@ Sistema web colaborativo para reportes y respuesta ante inundaciones: mapa, clas
 
 | Rol | Qué hace |
 |---|---|
-| `Persona` | Crea reportes con foto/ubicación, consulta mapa, ve sus reportes, recupera contraseña. Registro público crea solo `Persona`. |
+| `Persona` | Crea reportes con foto/ubicación, consulta mapa, ve sus reportes. Registro público crea solo `Persona`. |
 | `OperadorCoe` | Revisa/corrige clasificación, valida zonas, crea/asigna tareas, ordena visitas, usa `CopilotoOperativo` / Tiky. |
 | `Cuadrilla` | Ve y actualiza sus tareas: `Libre` → `EnCamino` → `Resuelto`; consulta instrucciones, historial, zona y orden; marca visitadas. |
 | `Administrador` | Todo lo del COE + gestión de usuarios, roles, cuadrillas, activar/desactivar y reasignar. |
 
 ## Funcionalidades
 
-- **Mapa y reportes:** estado `SinClasificar` / `SePuedePasar` / `Precaucion` / `NoSePuedePasar`; zonas vigentes; sugerencias; GPS; dirección; coordenadas; comentario; foto JPG/PNG/WEBP hasta 5 MB; listado, filtros, paginación; `MisReportes`; `NuevoReporte`; `DetalleReporte`; recuperación de contraseña (`/recuperar`, `/reset-password`; en `Development`, `resetToken`/`resetUrl`; sin envío real de email).
+- **Mapa y reportes:** estado `SinClasificar` / `SePuedePasar` / `Precaucion` / `NoSePuedePasar`; zonas vigentes; sugerencias; GPS; dirección; coordenadas; comentario; foto JPG/PNG/WEBP hasta 5 MB; listado, filtros, paginación; `MisReportes`; `NuevoReporte`; `DetalleReporte`; recuperación de contraseña **parcial** (`/recuperar`, `/reset-password`): el frontend y los endpoints existen, pero **no hay servicio de email**; en `Development` la API devuelve `resetToken`/`resetUrl` para probar el flujo, y en producción no se envía correo.
 - **Clasificación IA:** sugiere `Se puede pasar`, `Precaución`, `No se puede pasar`; revisión manual; `ReporteWorkspacePanel` permite reclasificar, crear tarea, crear zona, borrador, guardar parcial. No decide sola ni reclasifica sin confirmación.
 - **Zonas cortadas:** crear desde reporte o sugerencia; `Vigente` / `Levantado`; levantar; vincular; descartar; editar sugerencia. No borra historia destructivamente.
 - **Tareas y cuadrillas:** crear, asignar, instrucciones, historial, zona, `CrearTarea`, `AsignarCuadrilla`, `MisTareas`, `DetalleTarea`, `TareaResuelta`.
@@ -35,12 +35,12 @@ Proveedores: **Groq + OpenRouter** compatibles con APIs OpenAI-style. `Groq` pri
 
 ## Autenticación
 
-JWT `httpOnly`, `SameSite=Lax`, path `/`, expiración; no `localStorage`; no `Authorization: Bearer`. `GET /api/autenticacion/me`. Login requiere `nombreUsuario`, `clave`, `rol`. `[Authorize]` + policies por rol. Reset token JWT `purpose=password-reset`, 30 min, `pwdStamp`, invalidado tras cambiar clave; `mensaje` no revela si el usuario existe.
+JWT `httpOnly`, `SameSite=Lax`, path `/`, expiración; no `localStorage`; no `Authorization: Bearer`. `GET /api/autenticacion/me`. Login requiere `nombreUsuario`, `clave`, `rol`. `[Authorize]` + policies por rol. Reset token JWT `purpose=password-reset`, 30 min, `pwdStamp`, invalidado tras cambiar clave; `mensaje` no revela si el usuario existe. **Recuperación parcial:** no hay servicio de email; el enlace/token solo se expone en `Development` (`resetToken`/`resetUrl`) para pruebas, por lo que hoy no es un flujo usable para usuarios en producción.
 
 ## Requisitos
 
 - .NET SDK **10** (proyecto `net10.0`).
-- SQL Server + base `TapePoraDb`. No `Database.Migrate()` ni `EnsureCreated()` en startup. Revisar baseline `InitialMigration`; si la base no existe, aplicar el schema/migraciones del proyecto antes de ejecutar. `Database__Provider=SqlServer`; `Postgres` existe pero no es recomendado. `dotnet-ef` opcional.
+- SQL Server + base `TapePoraDb`. La app **no** aplica migraciones en startup (`Database.Migrate()` no se ejecuta solo): en una base vacía hay que aplicar `InitialMigration` con EF Core una vez, desde la raíz del repo, con la connection string ya configurada (User Secrets o `ConnectionStrings__DefaultConnection`). Si no tenés la herramienta: `dotnet tool install --global dotnet-ef`. Comando: `dotnet ef database update --project TapePora.Infraestructura --startup-project TapePora.API`. `Database__Provider=SqlServer`; `Postgres` existe pero no es recomendado.
 - Node.js + npm.
 - Claves Groq / OpenRouter si usás clasificación + copiloto IA. Nunca commitear secretos.
 
@@ -57,6 +57,8 @@ dotnet user-secrets set "OpenRouter:ApiKey" "<OPENROUTER_API_KEY>" --project Tap
 
 dotnet restore TapePora.slnx
 dotnet build TapePora.slnx
+# Crear/actualizar una base vacía con EF Core (manual, una vez por base):
+dotnet ef database update --project TapePora.Infraestructura --startup-project TapePora.API
 dotnet run --project TapePora.API
 ```
 
@@ -102,6 +104,12 @@ cd TapePora.UI && npm run build
 Verificación manual/Playwright incluye login, registro, cookie `httpOnly`, `me`, CRUD, `401`, `404`, `409`, Reportes, DetalleReporte, NuevoReporte, Cuadrilla, Tareas, Orden, `CopilotoOperativo`. Build verificado.
 
 ## Base de datos
+
+La migración EF Core vigente es `InitialMigration` en `TapePora.Infraestructura/Migrations/`. En una base vacía se aplica una sola vez con `dotnet ef database update --project TapePora.Infraestructura --startup-project TapePora.API` (con `ConnectionStrings:DefaultConnection` ya configurada). La app no la aplica automáticamente en startup.
+
+**Tablas que crea `InitialMigration`:** 6 de negocio usadas por `AppDbContext` (`Usuarios`, `Cuadrillas`, `Reportes`, `ZonasCortadas`, `Tareas`, `TareasEstadoHistorial`) + `__EFMigrationsHistory` = 7 en una base nueva.
+
+En SSMS, una base ya preparada puede mostrar 12 tablas al incluir `__EFMigrationsHistory` (11 de negocio si se excluye ese historial). Las 5 restantes (`ProveedoresIa`, `ClasificacionesFoto`, `CorreccionesReporte`, `IntentosClasificacion`, `OrdenVisita`) pueden existir como tablas legacy en una DB vieja, pero hoy **no están en `AppDbContext` ni las crea `InitialMigration`**: están fuera del modelo EF actual. Si la consigna exige 11 tablas de negocio, hay que agregar entidades/`DbSet`s y una migración para esas 5; con el código actual, el modelo persistido por EF es de 6.
 
 `base-de-datos/` está en `.gitignore` y no se versiona; puede quedar local con scripts/dumps. No commitear secretos en scripts SQL.
 
