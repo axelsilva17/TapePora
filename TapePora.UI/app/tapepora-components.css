@@ -16,6 +16,8 @@
 .tp-marca-nombre { font-size: var(--tipografia-20); font-weight: var(--peso-regular); color: var(--color-texto-principal); }
 .tp-pagina-simple-contenido { display: flex; flex-direction: column; gap: var(--espacio-24); width: 100%; max-width: 880px; margin: 0 auto; }
 .tp-pagina-simple-contenido.tp-login { max-width: 460px; }
+/* La pantalla de login lleva la tarjeta de usuarios de prueba al costado: necesita mas ancho. */
+.tp-pagina-simple-contenido:has(.tp-login-layout) { max-width: 920px; }
 
 .tp-login-tarjeta { display: flex; flex-direction: column; gap: var(--espacio-16); animation: var(--animacion-escalar) var(--transicion-lenta) both; }
 .tp-login-header { display: flex; flex-direction: column; gap: var(--espacio-6); }
@@ -58,5 +60,5 @@
 .tp-usuarios-prueba-clave:focus-visible, .tp-usuarios-prueba-boton:focus-visible { outline: 2px solid var(--color-primario); outline-offset: 2px; }
 .tp-usuarios-prueba-copiar-icono { display: inline-flex; align-items: center; }
 .tp-usuarios-prueba-nota { margin: var(--espacio-10) 0 0; font-size: var(--tipografia-11); line-height: 1.4; color: var(--color-texto-secundario); }
-@media (max-width: 900px) { .tp-login-layout { flex-direction: column; align-items: center; } .tp-login-col { order: 1; } .tp-usuarios-prueba { order: 2; position: static; width: min(360px, 100%); flex-basis: auto; } }
+@media (max-width: 760px) { .tp-login-layout { flex-direction: column; align-items: center; } .tp-login-col { order: 1; } .tp-usuarios-prueba { order: 2; position: static; width: min(360px, 100%); flex-basis: auto; } }
 @media (max-width: 479px) { .tp-pagina-simple { padding-left: var(--espacio-16); padding-right: var(--espacio-16); } }
