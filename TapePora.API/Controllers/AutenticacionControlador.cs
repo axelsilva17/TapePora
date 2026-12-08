@@ -121,7 +121,7 @@ public class AutenticacionControlador : ControllerBase
         {
             HttpOnly = true,
             SameSite = SameSiteMode.Lax,
-            Secure = !_entorno.IsDevelopment(),
+            Secure = EsHttps,
             Path = "/",
         });
 
@@ -136,9 +136,15 @@ public class AutenticacionControlador : ControllerBase
         {
             HttpOnly = true,
             SameSite = SameSiteMode.Lax,
-            Secure = !_entorno.IsDevelopment(),
+            Secure = EsHttps,
             Path = "/",
             Expires = expira,
         });
     }
+
+    // Detrás del proxy de Next/Vercel la API recibe HTTP aunque el navegador use HTTPS:
+    // hay que mirar el esquema original, no sólo el de esta conexión.
+    private bool EsHttps =>
+        Request.IsHttps ||
+        string.Equals(Request.Headers["X-Forwarded-Proto"].ToString().Split(',')[0].Trim(), "https", StringComparison.OrdinalIgnoreCase);
 }

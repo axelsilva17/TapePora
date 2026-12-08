@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 const API_URL = process.env.API_URL ?? "http://localhost:5000";
@@ -65,10 +65,19 @@ async function relayarCookieDeSesion(setCookieHeader: string | null): Promise<vo
   if (!recibida) return;
 
   const jar = await cookies();
+  const cabeceras = await headers();
+  const host = cabeceras.get("host") ?? "";
+  const esLocalhost = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  const esHttps =
+    !esLocalhost &&
+    (cabeceras.get("x-forwarded-proto")?.split(",")[0].trim() === "https" ||
+      cabeceras.get("x-forwarded-protocol") === "https");
   jar.set(NOMBRE_COOKIE, recibida.value, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // La cookie viaja al navegador sobre el esquema con el que el navegador pidió el front:
+    // en Vercel (HTTPS) secure:true; en HTTP local, secure omitiría la cookie por completo.
+    secure: esHttps,
     path: "/",
     expires: recibida.expires,
   });

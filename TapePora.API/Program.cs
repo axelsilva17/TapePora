@@ -1,4 +1,5 @@
-﻿using TapePora.API.Extensions;
+﻿using Microsoft.EntityFrameworkCore;
+using TapePora.API.Extensions;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Infraestructura;
 
@@ -29,6 +30,15 @@ app.UseMiddleware<TapePora.API.Middleware.ManejadorErroresMiddleware>();
 
 using (var ambito = app.Services.CreateScope())
 {
+    // Migraciones al iniciar: APAGADO por defecto (en local se usa 'dotnet ef database update').
+    // Se activa con Database__AplicarMigracionesAlIniciar=true, necesario en hosting compartido
+    // donde la base no es alcanzable desde fuera (ej. MonsterASP: el SQL solo responde desde el servidor).
+    if (string.Equals(builder.Configuration["Database:AplicarMigracionesAlIniciar"], "true", StringComparison.OrdinalIgnoreCase))
+    {
+        var contexto = ambito.ServiceProvider.GetRequiredService<TapePora.Infraestructura.Persistence.AppDbContext>();
+        await contexto.Database.MigrateAsync();
+    }
+
     var semilla = ambito.ServiceProvider.GetRequiredService<IServicioSemilla>();
     await semilla.SembrarAsync();
 }

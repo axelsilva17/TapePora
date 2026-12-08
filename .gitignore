@@ -46,3 +46,12 @@ tiky-memory.db-shm
 
 # Scripts SQL y dumps de base de datos (no commitear)
 base-de-datos/
+
+# Artefactos de despliegue (se regeneran con deploy/deploy-api.ps1)
+deploy/publish/
+deploy/api.zip
+
+# Credenciales de despliegue (bajar del portal, NUNCA commitear)
+*.PublishSettings
+*.publishsettings
+deploy/publish-*/
