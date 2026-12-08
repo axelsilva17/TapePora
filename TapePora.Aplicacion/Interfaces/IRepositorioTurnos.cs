@@ -10,4 +10,10 @@ public interface IRepositorioTurnos
 
     // Marca el gate de aprendizaje una-vez-por-turno (UltimoAprendizajeEnUtc).
     Task MarcarAprendizajeAsync(Guid turnoId, DateTime enUtc, CancellationToken ct = default);
+
+    // S9: último turno que el usuario eligió al ingresar (null = nunca eligió).
+    Task<Guid?> ObtenerTurnoElegidoAsync(Guid usuarioId, CancellationToken ct = default);
+
+    // S9: persiste la elección del usuario. false = turno inexistente/inactivo o usuario no hallado.
+    Task<bool> GuardarTurnoElegidoAsync(Guid usuarioId, Guid turnoId, CancellationToken ct = default);
 }

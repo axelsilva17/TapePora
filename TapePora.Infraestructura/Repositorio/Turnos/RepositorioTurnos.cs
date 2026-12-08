@@ -29,4 +29,25 @@ public class RepositorioTurnos : IRepositorioTurnos
         turno.UltimoAprendizajeEnUtc = enUtc;
         await _context.SaveChangesAsync(ct);
     }
+
+    public async Task<Guid?> ObtenerTurnoElegidoAsync(Guid usuarioId, CancellationToken ct = default)
+        => await _context.Usuarios
+            .Where(usuario => usuario.Id == usuarioId)
+            .Select(usuario => usuario.TurnoElegidoId)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<bool> GuardarTurnoElegidoAsync(Guid usuarioId, Guid turnoId, CancellationToken ct = default)
+    {
+        // sólo turnos activos: una elección vieja de un turno dado de baja no sirve
+        if (!await _context.Turnos.AnyAsync(turno => turno.Id == turnoId && turno.Activo, ct))
+            return false;
+
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId, ct);
+        if (usuario is null)
+            return false;
+
+        usuario.TurnoElegidoId = turnoId;
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
 }

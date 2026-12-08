@@ -323,6 +323,10 @@ namespace TapePora.Infraestructura.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid?>("TurnoElegidoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TurnoElegidoId");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NombreUsuario")

@@ -270,13 +270,14 @@ public class CopilotoServicio : ICopilotoServicio
         return resultado;
     }
 
-    public async Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, CancellationToken ct = default)
+    public async Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, Guid? usuarioId = null, CancellationToken ct = default)
     {
         horas = Math.Clamp(horas, 1, 24);
         var hasta = DateTime.UtcNow;
 
         // S7: con turno definido la ventana arranca en su inicio; sin turno, la móvil de siempre.
-        var turnoActual = await ObtenerTurnoActualAsync(ct);
+        // S9: el turno se resuelve con la elección del usuario (si contiene ahora) y si no con el reloj.
+        var turnoActual = await ResolverTurnoAsync(usuarioId, ct);
         var inicioTurnoUtc = turnoActual?.InicioUtcPara(hasta);
         var desde = inicioTurnoUtc is { } inicio && inicio < hasta ? inicio : hasta.AddHours(-horas);
 
@@ -585,13 +586,24 @@ public class CopilotoServicio : ICopilotoServicio
         return turno.UltimoAprendizajeEnUtc is not { } ultimo || ultimo < inicioTurnoUtc;
     }
 
-    // Turno actual según el reloj (UTC-3). Sin turnos activos o con fallo -> null (aplican fallbacks).
-    private async Task<Turno?> ObtenerTurnoActualAsync(CancellationToken ct)
+    // Turno del usuario (S9): el que eligió al ingresar si su ventana contiene el momento actual;
+    // si no (o si no eligió), el del reloj. Sin turnos activos o con fallo -> null (aplican fallbacks).
+    private async Task<Turno?> ResolverTurnoAsync(Guid? usuarioId, CancellationToken ct)
     {
         try
         {
             var ahoraUtc = DateTime.UtcNow;
-            foreach (var turno in await _turnos.ObtenerActivosAsync(ct))
+            var activos = await _turnos.ObtenerActivosAsync(ct);
+
+            if (usuarioId is { } id)
+            {
+                var elegidoId = await _turnos.ObtenerTurnoElegidoAsync(id, ct);
+                var elegido = activos.FirstOrDefault(t => t.Id == elegidoId && t.InicioUtcPara(ahoraUtc) is not null);
+                if (elegido is not null)
+                    return elegido;
+            }
+
+            foreach (var turno in activos)
             {
                 if (turno.InicioUtcPara(ahoraUtc) is not null)
                     return turno;
@@ -604,6 +616,44 @@ public class CopilotoServicio : ICopilotoServicio
             return null;
         }
     }
+
+    // Estado de turnos para el paso de login (S9). Cualquier fallo -> estado vacío (la UI
+    // cae en "entrar directo", igual que antes de existir el paso).
+    public async Task<TurnoEstadoDto> ObtenerEstadoTurnoAsync(Guid? usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var activos = await _turnos.ObtenerActivosAsync(ct);
+            var ahoraUtc = DateTime.UtcNow;
+            Turno? actual = null;
+            foreach (var turno in activos)
+            {
+                if (turno.InicioUtcPara(ahoraUtc) is not null) { actual = turno; break; }
+            }
+
+            Guid? elegido = usuarioId is { } id ? await _turnos.ObtenerTurnoElegidoAsync(id, ct) : null;
+
+            return new TurnoEstadoDto
+            {
+                Turnos = activos.Select(t => new TurnoOpcionDto
+                {
+                    Id = t.Id,
+                    Nombre = t.Nombre,
+                    HoraInicio = t.HoraInicio.ToString(@"hh\:mm"),
+                    HoraFin = t.HoraFin.ToString(@"hh\:mm"),
+                }).ToList(),
+                TurnoActualId = actual?.Id,
+                TurnoElegidoId = elegido,
+            };
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return new TurnoEstadoDto();
+        }
+    }
+
+    public Task<bool> GuardarTurnoElegidoAsync(Guid usuarioId, Guid turnoId, CancellationToken ct = default)
+        => _turnos.GuardarTurnoElegidoAsync(usuarioId, turnoId, ct);
 
     // Aprendizaje automático (S1): Tiky guarda 0-2 memorias derivadas SOLO de los datos del
     // turno (mismos números que ya lleva el parte). topic_key estable -> upsert actualiza en

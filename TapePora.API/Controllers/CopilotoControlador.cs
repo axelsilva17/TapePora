@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
@@ -23,6 +24,10 @@ public class CopilotoControlador : ControllerBase
         _copiloto = copiloto;
         _memoria = memoria;
     }
+
+    // Id del usuario de la cookie JWT (la policy CoeOAdministrador garantiza sesión válida).
+    private Guid? UsuarioId =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
     /// <summary>Agrupa los reportes que parecen ser del mismo problema (a menos de 50 m y 2 horas).</summary>
     // GET /api/copiloto/duplicados
@@ -79,8 +84,28 @@ public class CopilotoControlador : ControllerBase
     [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ParteTurnoDto>> ParteTurno([FromQuery] int horas = 8, CancellationToken ct = default)
     {
-        var parte = await _copiloto.RedactarParteTurnoAsync(horas, ct);
+        var parte = await _copiloto.RedactarParteTurnoAsync(horas, UsuarioId, ct);
         return Ok(parte);
+    }
+
+    /// <summary>Turnos activos + turno del reloj + último turno elegido del usuario (S9, paso de login).</summary>
+    // GET /api/copiloto/turno
+    [HttpGet("turno")]
+    [ProducesResponseType(typeof(TurnoEstadoDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TurnoEstadoDto>> ObtenerTurno(CancellationToken ct)
+        => Ok(await _copiloto.ObtenerEstadoTurnoAsync(UsuarioId, ct));
+
+    /// <summary>Persiste el turno que el usuario eligió al ingresar (S9).</summary>
+    // PUT /api/copiloto/turno  { "turnoId": "guid" }
+    [HttpPut("turno")]
+    [ProducesResponseType(typeof(TurnoEstadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TurnoEstadoDto>> GuardarTurno([FromBody] GuardarTurnoDto dto, CancellationToken ct)
+    {
+        if (UsuarioId is not { } usuarioId || !await _copiloto.GuardarTurnoElegidoAsync(usuarioId, dto.TurnoId, ct))
+            return BadRequest(new { mensaje = "Turno inválido." });
+
+        return Ok(await _copiloto.ObtenerEstadoTurnoAsync(usuarioId, ct));
     }
 
     /// <summary>
