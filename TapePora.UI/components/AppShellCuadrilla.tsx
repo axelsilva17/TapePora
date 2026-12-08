@@ -33,7 +33,7 @@ export function AppShellCuadrilla({ children }: { children: ReactNode }) {
         <div className="tp-encabezado">
           <div className="tp-identidad">
             <Image className="tp-simbolo" src="/recursos/imagenes/tapepora-logo.svg" alt="" aria-hidden="true" draggable={false} width={36} height={36} unoptimized />
-            <span className="tp-marca">TapePoraApp</span>
+            <span className="tp-marca">TapePora</span>
           </div>
           <button type="button" className="tp-boton-navegacion" onClick={() => setNavegacionVisible((visible) => !visible)} aria-expanded={navegacionVisible} aria-controls="navegacion-cuadrilla" aria-label={etiquetaNavegacion} title={etiquetaNavegacion}>
             {navegacionVisible ? <ChevronsLeft size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
