@@ -24,6 +24,12 @@ public class ParteTurnoDto
     // true solo si el texto vino de la IA; false si es fallback determinístico
     public bool GeneradoPorIa { get; set; }
 
+    // Encabezado del parte (IA estructurada). Null si la IA no devolvió JSON utilizable.
+    public string? Titular { get; set; }
+
+    // Viñetas del parte (IA estructuradas). Vacías si hubo fallback al texto por reglas.
+    public IReadOnlyList<string> Puntos { get; set; } = Array.Empty<string>();
+
     // memorias Tiky recuperadas para mostrar como chips "Recuerdos de Tiky". Vacía si no hay.
     public IReadOnlyList<MemoriaRecuerdoDto> Memorias { get; set; } = Array.Empty<MemoriaRecuerdoDto>();
 }

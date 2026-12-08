@@ -15,4 +15,7 @@ public class MemoriaRecuerdoDto
 
     // Clave estable usada por mem_save para el upsert; null si no se registró.
     public string? TopicKey { get; set; }
+
+    // updated_at ISO-8601 UTC de la memoria; vacío si no viene. Para mostrar "hace X".
+    public string Actualizado { get; set; } = string.Empty;
 }

@@ -21,6 +21,9 @@ public class CopilotoServicio : ICopilotoServicio
     private const int MaximaMemoriaTurno = 5;
     // aprendizaje automático (S1): máximo 2 memorias por llamada y una llamada por hora.
     private const int MaximoAprendizaje = 2;
+    // S5: tope del parte estructurado (titular + viñetas).
+    private const int MaximoPuntosParte = 6;
+    private const int MaximasPalabrasPunto = 30;
     private static readonly TimeSpan IntervaloAprendizaje = TimeSpan.FromMinutes(60);
     private static readonly object CandadoAprendizaje = new();
     private static DateTime _ultimoAprendizajeUtc = DateTime.MinValue;
@@ -205,7 +208,7 @@ public class CopilotoServicio : ICopilotoServicio
 
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior.
-        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        var memoria = await RecuperarMemoriaTurnoAsync("zona critico", ct);
         resultado.Memorias = memoria.Select(ARecuerdo).ToList();
 
         string usuario;
@@ -308,12 +311,12 @@ public class CopilotoServicio : ICopilotoServicio
         parte.Texto = ArmarPartePorReglas(horas, parte);
 
         const string sistema =
-            "Sos copiloto de COE. Redactá el parte de turno en español, máximo 10 líneas, sin inventar datos, " +
-            "usando solo los números y reportes provistos. No des órdenes; informá.";
+            "Sos copiloto de COE. Redactá el parte de turno en español claro, sin inventar datos, usando solo " +
+            "los números y reportes provistos. No des órdenes; informá.";
 
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
-        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        var memoria = await RecuperarMemoriaTurnoAsync("turno tarea", ct);
         parte.Memorias = memoria.Select(ARecuerdo).ToList();
 
         string usuario;
@@ -339,7 +342,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.TareaEstado,
                     r.ZonaCortadaId,
                 }),
-                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+                instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
             });
         }
         else
@@ -364,7 +367,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.TareaEstado,
                     r.ZonaCortadaId,
                 }),
-                instruccionSalida = "Devolvé SOLO JSON válido con la clave \"texto\".",
+                instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
                 memoria = memoria.Select(m => new
                 {
                     m.Title,
@@ -377,12 +380,20 @@ public class CopilotoServicio : ICopilotoServicio
         }
 
         var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
-        var textoIa = ExtraerTextoParte(json);
-
-        if (textoIa is not null)
+        // S5: primero el camino estructurado {titular, puntos}; si el JSON no sirve, el camino
+        // viejo ({"texto"} o texto suelto); si tampoco, queda el texto por reglas.
+        if (AplicarParteEstructurado(parte, json))
         {
-            parte.Texto = textoIa;
             parte.GeneradoPorIa = true;
+        }
+        else
+        {
+            var textoIa = ExtraerTextoParte(json);
+            if (textoIa is not null)
+            {
+                parte.Texto = textoIa;
+                parte.GeneradoPorIa = true;
+            }
         }
 
         // Aprendizaje automático (S1): al cierre del parte, Tiky destila 0-2 memorias de estos
@@ -461,7 +472,7 @@ public class CopilotoServicio : ICopilotoServicio
 
         // Recall de memoria Tiky: se agrega como contexto, NUNCA reordena ni filtra `ordenadas`.
         // Fallback sin memoria: si la memoria falla o no hay nada, sigue exactamente como antes (memoriaCount=0).
-        var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        var memoria = await RecuperarMemoriaTurnoAsync(query: null, ct);
         var memoriaCount = memoria.Count;
 
         if (ordenadas.Count > 0)
@@ -489,10 +500,19 @@ public class CopilotoServicio : ICopilotoServicio
         => _memoria.mem_search(query, scope, type, topicKey, session, topK, ct);
 
     // Recall de memoria Tiky para el turno. No toca el orden. Cualquier fallo -> lista vacía (fallback sin memoria).
-    private async Task<IReadOnlyList<TikyMemoriaDto>> RecuperarMemoriaTurnoAsync(CancellationToken ct)
+    // S6: recall con acote temático por panel; si la consulta contextual no trae nada, se cae
+    // al global top-5 (comportamiento previo) para no perder recuerdos. No toca el orden.
+    private async Task<IReadOnlyList<TikyMemoriaDto>> RecuperarMemoriaTurnoAsync(string? query, CancellationToken ct)
     {
         try
         {
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                var contextuales = await _memoria.mem_search(query: query, scope: null, type: null, topicKey: null, session: null, topK: MaximaMemoriaTurno, ct: ct);
+                if (contextuales.Count > 0)
+                    return contextuales;
+            }
+
             return await _memoria.mem_search(query: null, scope: null, type: null, topicKey: null, session: null, topK: MaximaMemoriaTurno, ct: ct);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
@@ -508,6 +528,7 @@ public class CopilotoServicio : ICopilotoServicio
         Contenido = memoria.Content,
         Tipo = memoria.Type,
         TopicKey = memoria.TopicKey,
+        Actualizado = memoria.UpdatedAt,
     };
 
     // Throttle atómico del aprendizaje: el COE puede reabrir el tab Turno muchas veces por
@@ -654,6 +675,57 @@ public class CopilotoServicio : ICopilotoServicio
             .ToArray());
 
         return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
+    }
+
+    // S5: la IA estructura el parte como {"titular":"...","puntos":["..."]}. Si el JSON es
+    // utilizable se usa titular + viñetas y `Texto` se arma con ellos, para los consumidores
+    // que siguen leyendo el campo viejo. Cualquier fallo -> false y manda el camino anterior.
+    private static bool AplicarParteEstructurado(ParteTurnoDto parte, string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return false;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(ExtraerJson(json));
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
+
+            var titular = ObtenerString(root, "titular", "Titular");
+            if (titular is null)
+                return false;
+
+            var puntos = new List<string>();
+            if (root.TryGetProperty("puntos", out var prop) && prop.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in prop.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.String)
+                        continue;
+
+                    var punto = item.GetString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(punto))
+                        puntos.Add(LimitarPalabras(punto, MaximasPalabrasPunto));
+
+                    if (puntos.Count == MaximoPuntosParte)
+                        break;
+                }
+            }
+
+            if (puntos.Count == 0)
+                return false;
+
+            parte.Titular = titular;
+            parte.Puntos = puntos;
+            parte.Texto = string.Join("\n", new[] { titular }.Concat(puntos.Select(p => $"• {p}")));
+            return true;
+        }
+        catch
+        {
+            // JSON inválido: se cae al camino viejo ({"texto"} o texto por reglas)
+            return false;
+        }
     }
 
     public async Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(
