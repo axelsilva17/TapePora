@@ -23,4 +23,7 @@ public class ParteTurnoDto
 
     // true solo si el texto vino de la IA; false si es fallback determinístico
     public bool GeneradoPorIa { get; set; }
+
+    // memorias Tiky recuperadas para mostrar como chips "Recuerdos de Tiky". Vacía si no hay.
+    public IReadOnlyList<MemoriaRecuerdoDto> Memorias { get; set; } = Array.Empty<MemoriaRecuerdoDto>();
 }

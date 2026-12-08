@@ -19,6 +19,11 @@ public class CopilotoServicio : ICopilotoServicio
     private const int MaximaPrioridadesTurno = 5;
     // memoria Tiky recuperada como contexto: NO reordena ni filtra; tope de recall.
     private const int MaximaMemoriaTurno = 5;
+    // aprendizaje automático (S1): máximo 2 memorias por llamada y una llamada por hora.
+    private const int MaximoAprendizaje = 2;
+    private static readonly TimeSpan IntervaloAprendizaje = TimeSpan.FromMinutes(60);
+    private static readonly object CandadoAprendizaje = new();
+    private static DateTime _ultimoAprendizajeUtc = DateTime.MinValue;
 
     private readonly IReportesServicio _reportes;
     private readonly IOpenRouterServicio _openRouter;
@@ -201,6 +206,7 @@ public class CopilotoServicio : ICopilotoServicio
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior.
         var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        resultado.Memorias = memoria.Select(ARecuerdo).ToList();
 
         string usuario;
         if (memoria.Count == 0)
@@ -308,6 +314,7 @@ public class CopilotoServicio : ICopilotoServicio
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
         var memoria = await RecuperarMemoriaTurnoAsync(ct);
+        parte.Memorias = memoria.Select(ARecuerdo).ToList();
 
         string usuario;
         if (memoria.Count == 0)
@@ -372,11 +379,17 @@ public class CopilotoServicio : ICopilotoServicio
         var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
         var textoIa = ExtraerTextoParte(json);
 
-        if (textoIa is null)
-            return parte; // queda el texto por reglas y GeneradoPorIa = false
+        if (textoIa is not null)
+        {
+            parte.Texto = textoIa;
+            parte.GeneradoPorIa = true;
+        }
 
-        parte.Texto = textoIa;
-        parte.GeneradoPorIa = true;
+        // Aprendizaje automático (S1): al cierre del parte, Tiky destila 0-2 memorias de estos
+        // mismos datos y las guarda con mem_save. Corre en ambas salidas (IA o reglas) y no
+        // puede romper el parte: cualquier fallo queda cubierto adentro del método.
+        await AprenderDelTurnoAsync(parte, recientes, memoria, ct);
+
         return parte;
     }
 
@@ -486,6 +499,161 @@ public class CopilotoServicio : ICopilotoServicio
         {
             return Array.Empty<TikyMemoriaDto>();
         }
+    }
+
+    // Proyección memoria Tiky -> chip para el COE.
+    private static MemoriaRecuerdoDto ARecuerdo(TikyMemoriaDto memoria) => new()
+    {
+        Titulo = memoria.Title,
+        Contenido = memoria.Content,
+        Tipo = memoria.Type,
+        TopicKey = memoria.TopicKey,
+    };
+
+    // Throttle atómico del aprendizaje: el COE puede reabrir el tab Turno muchas veces por
+    // turno; sólo la primera apertura de cada hora dispara la llamada de aprendizaje.
+    private static bool TomarTurnoAprendizaje()
+    {
+        lock (CandadoAprendizaje)
+        {
+            var ahora = DateTime.UtcNow;
+            if (ahora - _ultimoAprendizajeUtc < IntervaloAprendizaje)
+                return false;
+
+            _ultimoAprendizajeUtc = ahora;
+            return true;
+        }
+    }
+
+    // Aprendizaje automático (S1): Tiky guarda 0-2 memorias derivadas SOLO de los datos del
+    // turno (mismos números que ya lleva el parte). topic_key estable -> upsert actualiza en
+    // vez de acumular. Fallback total: si falla la IA o la memoria, no se guarda nada y el
+    // parte queda exactamente como estaba.
+    private async Task AprenderDelTurnoAsync(
+        ParteTurnoDto parte,
+        IReadOnlyList<ReporteDto> reportes,
+        IReadOnlyList<TikyMemoriaDto> memoria,
+        CancellationToken ct)
+    {
+        if (parte.Total == 0 || !TomarTurnoAprendizaje())
+            return;
+
+        try
+        {
+            var sistema =
+                "Sos Tiky, copiloto de un COE. Elegís qué vale la pena recordar para los próximos turnos. " +
+                "Devolvé SOLO JSON válido con la clave \"memorias\": un array de 0 a " + MaximoAprendizaje + " objetos " +
+                "{\"titulo\":\"...\",\"contenido\":\"...\",\"tipo\":\"aprendizaje\",\"topicKey\":\"...\"}. " +
+                "Reglas: usá SOLO los datos provistos, sin inventar hechos, números ni zonas; topicKey en minúsculas y sin " +
+                "espacios (ej. \"turno-zona-norte-duplicados\") para que un turno futuro actualice esa misma memoria por " +
+                "upsert; titulo corto; contenido en español claro de una a dos oraciones; si nada merece recordarse, " +
+                "devolvé {\"memorias\":[]}.";
+
+            var usuario = JsonSerializer.Serialize(new
+            {
+                parte = new
+                {
+                    parte.Desde,
+                    parte.Hasta,
+                    parte.Total,
+                    parte.Criticos,
+                    parte.SinClasificar,
+                    parte.ZonasVigentes,
+                    parte.TareasAbiertas,
+                    parte.TareasSinAsignar,
+                    texto = parte.Texto,
+                },
+                reportes = reportes.Take(20).Select(r => new
+                {
+                    r.Descripcion,
+                    r.Nivel,
+                    r.Direccion,
+                    r.TareaEstado,
+                }),
+                memoria = memoria.Select(m => new
+                {
+                    m.Title,
+                    m.Content,
+                    m.Type,
+                    m.TopicKey,
+                }),
+            });
+
+            var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
+
+            foreach (var aprendida in ExtraerMemoriasAprendidas(json))
+                await _memoria.mem_save(aprendida, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // IA o memoria caída: el parte sigue siendo válido; el aprendizaje espera al próximo turno.
+        }
+    }
+
+    // La IA pide {"memorias":[...]}; acepto también un array suelto y descarto lo inválido.
+    private static List<TikyMemoriaDto> ExtraerMemoriasAprendidas(string? json)
+    {
+        var aprendidas = new List<TikyMemoriaDto>();
+        if (string.IsNullOrWhiteSpace(json))
+            return aprendidas;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(ExtraerJson(json));
+            var root = doc.RootElement;
+
+            JsonElement arreglo;
+            if (root.ValueKind == JsonValueKind.Array)
+                arreglo = root;
+            else if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("memorias", out var propiedad)
+                && propiedad.ValueKind == JsonValueKind.Array)
+                arreglo = propiedad;
+            else
+                return aprendidas;
+
+            foreach (var item in arreglo.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                var titulo = ObtenerString(item, "titulo", "title");
+                var contenido = ObtenerString(item, "contenido", "content");
+                if (titulo is null || contenido is null)
+                    continue;
+
+                aprendidas.Add(new TikyMemoriaDto
+                {
+                    Title = titulo,
+                    Content = contenido,
+                    Type = ObtenerString(item, "tipo", "type") ?? "aprendizaje",
+                    TopicKey = TopicKeyEstable(ObtenerString(item, "topicKey", "topic_key"), titulo),
+                });
+
+                if (aprendidas.Count == MaximoAprendizaje)
+                    break;
+            }
+        }
+        catch
+        {
+            // JSON inválido: no se guarda nada (fallback sin memoria)
+        }
+
+        return aprendidas;
+    }
+
+    // topic_key estable para que el upsert actualice en vez de acumular. Si la IA no da uno,
+    // se deriva del título de forma determinística; nunca se inventa contenido, sólo la clave.
+    private static string? TopicKeyEstable(string? topicKey, string titulo)
+    {
+        var base64 = !string.IsNullOrWhiteSpace(topicKey) ? topicKey : $"turno-{titulo}";
+        var limpio = new string(base64
+            .Trim()
+            .ToLowerInvariant()
+            .Where(c => char.IsLetterOrDigit(c) || c is '-' or '_' or ':')
+            .ToArray());
+
+        return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
     }
 
     public async Task<IReadOnlyList<ParSimilarDto>> DetectarParesSimilaresAsync(
