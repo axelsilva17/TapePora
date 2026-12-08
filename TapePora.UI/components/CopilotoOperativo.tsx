@@ -12,10 +12,11 @@ import { CLAVE_POSICION } from "@/lib/sonar";
 import { spring } from "@/lib/spring";
 
 // ---------- tipos ----------
-interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string }
+interface MemoriaRecuerdo { titulo: string; contenido: string; tipo: string | null; topicKey?: string | null }
+interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string; memorias?: MemoriaRecuerdo[] }
 interface PrioridadTurno { clave: string; titulo: string; motivo: string; critica: boolean; ruta: string; peso: number; desde: number; motivoRegla: string; motivoIa: string | null }
 interface PrioridadesTurnoRespuesta { prioridades: PrioridadTurno[]; memoriaUsada: boolean; memoriaCount: number }
-interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean }
+interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean; memorias?: MemoriaRecuerdo[] }
 interface ParSimilar { reporteAId: string; reporteBId: string; distanciaMetros: number; motivo: string }
 
 const PESTANAS = [
@@ -119,6 +120,26 @@ function PrioridadesTurno({ visible }: { visible: boolean }) {
   );
 }
 
+// ---------- Recuerdos ----------
+// Chips "Recuerdos de Tiky": memorias que Tiky recuperó (y ahora también aprendió solo).
+// Sin memorias no se muestra nada nuevo: el panel queda exactamente como estaba.
+function Recuerdos({ memorias }: { memorias?: MemoriaRecuerdo[] }) {
+  if (!memorias || memorias.length === 0) return null;
+  return (
+    <div className="space-y-1" aria-label="Recuerdos de Tiky">
+      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Recuerdos de Tiky</p>
+      <ul className="space-y-1">
+        {memorias.map((memoria, i) => (
+          <li key={`${memoria.topicKey ?? memoria.titulo}-${i}`} className="rounded-md border border-emerald-200 bg-emerald-50 p-2">
+            <p className="text-xs font-medium text-emerald-900">{memoria.titulo}</p>
+            <p className="mt-0.5 text-xs text-emerald-800">{memoria.contenido}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Situacion({ visible }: { visible: boolean }) {
   const [resumen, setResumen] = useState<ResumenSituacion | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -143,6 +164,7 @@ function Situacion({ visible }: { visible: boolean }) {
             <div className="rounded-md bg-slate-50 p-2"><p className="text-lg font-semibold">{resumen.ultimaHora}</p><p className="text-xs text-slate-500">última hora</p></div>
           </div>
           {resumen.texto && <p className="text-sm text-slate-600">{resumen.texto}</p>}
+          <Recuerdos memorias={resumen.memorias} />
         </div>
       ) : null}
       <PrioridadesTurno visible={visible} />
@@ -176,6 +198,7 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
       <div className="flex items-center gap-2"><h4 className="text-sm font-semibold">Parte de turno</h4><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span></div>
       <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{parte.texto}</pre>
       <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
+      <Recuerdos memorias={parte.memorias} />
     </div>
   );
 }
