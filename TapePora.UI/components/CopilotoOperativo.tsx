@@ -16,7 +16,7 @@ interface MemoriaRecuerdo { titulo: string; contenido: string; tipo: string | nu
 interface ResumenSituacion { total: number; criticos: number; ultimaHora: number; texto: string; desde: string; hasta: string; memorias?: MemoriaRecuerdo[] }
 interface PrioridadTurno { clave: string; titulo: string; motivo: string; critica: boolean; ruta: string; peso: number; desde: number; motivoRegla: string; motivoIa: string | null }
 interface PrioridadesTurnoRespuesta { prioridades: PrioridadTurno[]; memoriaUsada: boolean; memoriaCount: number }
-interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean; titular?: string | null; puntos?: string[]; memorias?: MemoriaRecuerdo[] }
+interface ParteTurno { desde: string; hasta: string; total: number; criticos: number; sinClasificar: number; zonasVigentes: number; tareasAbiertas: number; tareasSinAsignar: number; texto: string; generadoPorIa: boolean; titular?: string | null; puntos?: string[]; memorias?: MemoriaRecuerdo[]; turnoNombre?: string | null; ventana?: string | null }
 interface ParSimilar { reporteAId: string; reporteBId: string; distanciaMetros: number; motivo: string }
 
 const PESTANAS = [
@@ -178,33 +178,77 @@ function Situacion({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parte de turno ----------
+// S10: la primera vez en cada turno se muestra el relevo (parte del turno anterior) y después
+// manda el parte normal. La marca vive en el navegador contra el inicio del turno (desde).
+const CLAVE_RELEVO_VISTO = "tp-relevo-visto";
+
 function ParteTurnoView({ visible }: { visible: boolean }) {
   const [parte, setParte] = useState<ParteTurno | null>(null);
+  const [relevo, setRelevo] = useState<ParteTurno | null>(null);
+  const [mostrandoRelevo, setMostrandoRelevo] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!visible) return; let activo = true; setCargando(true); setError(false);
-    fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error()))).then((d: ParteTurno) => { if (activo) setParte(d); })
-      .catch(() => { if (activo) setError(true); }).finally(() => { if (activo) setCargando(false); });
+    if (!visible) return; let activo = true; setCargando(true); setError(false); setRelevo(null); setMostrandoRelevo(false);
+    (async () => {
+      try {
+        const respuesta = await fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" });
+        if (!respuesta.ok) throw new Error();
+        const d = (await respuesta.json()) as ParteTurno;
+        if (!activo) return;
+
+        // S10: primera vez en este turno (marca distinta al inicio de mi turno) → relevo.
+        const inicio = d.desde ?? null;
+        let verRelevo = false;
+        if (d.turnoNombre && inicio && localStorage.getItem(CLAVE_RELEVO_VISTO) !== inicio) {
+          localStorage.setItem(CLAVE_RELEVO_VISTO, inicio);
+          try {
+            const rel = await fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" });
+            if (rel.ok) {
+              const anterior = (await rel.json()) as ParteTurno;
+              if (activo) { setRelevo(anterior); verRelevo = true; }
+            }
+          } catch { /* sin relevo: sigue el parte normal */ }
+        }
+        if (!activo) return;
+        setParte(d);
+        setMostrandoRelevo(verRelevo);
+      } catch {
+        if (activo) setError(true);
+      } finally {
+        if (activo) setCargando(false);
+      }
+    })();
     return () => { activo = false; };
   }, [visible]);
 
   if (cargando) return <p className="text-sm text-slate-500" role="status">Generando parte de turno…</p>;
   if (error) return <p className="text-sm text-red-700" role="alert">No se pudo cargar el parte de turno.</p>;
-  if (!parte) return null;
+  const esRelevo = mostrandoRelevo && relevo !== null;
+  const parteMostrado = esRelevo ? relevo : parte;
+  if (!parteMostrado) return null;
 
-  const stats: [string, number][] = [["Reportes", parte.total], ["Críticos", parte.criticos], ["Sin clasificar", parte.sinClasificar], ["Zonas vigentes", parte.zonasVigentes], ["Tareas abiertas", parte.tareasAbiertas], ["Tareas sin asignar", parte.tareasSinAsignar]];
+  const stats: [string, number][] = [["Reportes", parteMostrado.total], ["Críticos", parteMostrado.criticos], ["Sin clasificar", parteMostrado.sinClasificar], ["Zonas vigentes", parteMostrado.zonasVigentes], ["Tareas abiertas", parteMostrado.tareasAbiertas], ["Tareas sin asignar", parteMostrado.tareasSinAsignar]];
+  const encabezado = `${esRelevo ? "Relevo" : "Parte de turno"}${parteMostrado.turnoNombre ? ` · Turno ${parteMostrado.turnoNombre}` : ""}${parteMostrado.ventana ? ` (${parteMostrado.ventana})` : ""}`;
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2"><h4 className="text-sm font-semibold">Parte de turno</h4><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span></div>
-      {parte.titular && (parte.puntos?.length ?? 0) > 0 ? (
+      <div className="flex items-center gap-2">
+        <h4 className="text-sm font-semibold">{encabezado}</h4>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parteMostrado.generadoPorIa ? "IA" : "Reglas"}</span>
+        {esRelevo && (
+          <button type="button" onClick={() => setMostrandoRelevo(false)} className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 hover:bg-emerald-100">
+            Ver mi turno →
+          </button>
+        )}
+      </div>
+      {esRelevo && <p className="text-xs text-slate-500">Parte del turno anterior, para el relevo. Es lo que pasó antes de que entraras.</p>}
+      {parteMostrado.titular && (parteMostrado.puntos?.length ?? 0) > 0 ? (
         <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
-          <h5 className="text-sm font-semibold text-slate-800">{parte.titular}</h5>
+          <h5 className="text-sm font-semibold text-slate-800">{parteMostrado.titular}</h5>
           <ul className="mt-2 space-y-1">
-            {(parte.puntos ?? []).map((punto) => (
+            {(parteMostrado.puntos ?? []).map((punto) => (
               <li key={punto} className="flex gap-2 text-sm leading-relaxed text-slate-700">
                 <span aria-hidden="true" className="text-emerald-600">•</span>
                 <span>{punto}</span>
@@ -213,10 +257,10 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
           </ul>
         </div>
       ) : (
-        <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{parte.texto}</pre>
+        <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{parteMostrado.texto}</pre>
       )}
       <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
-      <Recuerdos memorias={parte.memorias} />
+      <Recuerdos memorias={parteMostrado.memorias} />
     </div>
   );
 }
