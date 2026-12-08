@@ -56,9 +56,9 @@ export function UsuariosPrueba() {
             <button
               type="button"
               className="tp-usuarios-prueba-boton"
-              onClick={() => copiar(u.nombre, `${u.nombre} / ${CLAVE_DEMO}`)}
-              aria-label={`Copiar usuario y contraseña de ${u.nombre}`}
-              title="Copiar usuario y contraseña"
+              onClick={() => copiar(u.nombre, u.nombre)}
+              aria-label={`Copiar usuario ${u.nombre}`}
+              title="Copiar usuario"
             >
               <span className="tp-usuarios-prueba-copiar-icono" aria-hidden="true">
                 {copiado === u.nombre ? <Check size={12} /> : <Copy size={12} />}
@@ -69,7 +69,7 @@ export function UsuariosPrueba() {
         ))}
       </ul>
 
-      <p className="tp-usuarios-prueba-nota">Cuentas de demostración: el botón copia el usuario y la clave juntos.</p>
+      <p className="tp-usuarios-prueba-nota">Cada botón copia solo el usuario; la clave se copia desde el chip de arriba.</p>
     </>
   );
 }
