@@ -8,13 +8,32 @@ export default function LoginPage() {
       <LoginForm />
       <p className="tp-login-enlaces">¿No tenés cuenta? <Link href="/registro">Registrarme</Link></p>
       <p className="tp-login-enlaces">¿Olvidaste tu contraseña? <Link href="/recuperar">Recuperar</Link></p>
-      <div className="tp-login-enlaces" style={{ marginTop: "1rem" }}>
-        <p><strong>Usuarios de prueba</strong> (clave para todos: <code>tapeDemo123</code>):</p>
-        <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
-          <li><code>lucia.fernandez</code> — COE</li>
-          <li><code>marcos.sosa</code> — Cuadrilla</li>
-          <li><code>ramiro.ojeda</code> — Vecino</li>
-          <li><code>admin.tapepora</code> — Administrador</li>
+      <div className="tp-usuarios-prueba" aria-label="Usuarios de prueba">
+        <p className="tp-usuarios-prueba-titulo">
+          <span>Usuarios de prueba</span>
+          <span className="tp-usuarios-prueba-clave">Clave: <code>tapeDemo123</code></span>
+        </p>
+        <ul className="tp-usuarios-prueba-lista">
+          <li className="tp-usuarios-prueba-item">
+            <span className="tp-usuarios-prueba-avatar" aria-hidden="true">L</span>
+            <span className="tp-usuarios-prueba-nombre">lucia.fernandez</span>
+            <span className="tp-usuarios-prueba-rol">COE</span>
+          </li>
+          <li className="tp-usuarios-prueba-item">
+            <span className="tp-usuarios-prueba-avatar" aria-hidden="true">M</span>
+            <span className="tp-usuarios-prueba-nombre">marcos.sosa</span>
+            <span className="tp-usuarios-prueba-rol">Cuadrilla</span>
+          </li>
+          <li className="tp-usuarios-prueba-item">
+            <span className="tp-usuarios-prueba-avatar" aria-hidden="true">R</span>
+            <span className="tp-usuarios-prueba-nombre">ramiro.ojeda</span>
+            <span className="tp-usuarios-prueba-rol">Vecino</span>
+          </li>
+          <li className="tp-usuarios-prueba-item">
+            <span className="tp-usuarios-prueba-avatar" aria-hidden="true">A</span>
+            <span className="tp-usuarios-prueba-nombre">admin.tapepora</span>
+            <span className="tp-usuarios-prueba-rol">Admin</span>
+          </li>
         </ul>
       </div>
     </div>
