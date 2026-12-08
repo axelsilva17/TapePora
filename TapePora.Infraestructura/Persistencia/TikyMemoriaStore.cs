@@ -176,6 +176,22 @@ public sealed partial class TikyMemoriaStore : ITikyMemoriaStore, IDisposable
         };
     }
 
+    /// <summary>mem_update: actualiza por id exacto. Conserva created_at; actualiza updated_at; null si no existe.</summary>
+    public async Task<TikyMemoriaDto?> mem_update(TikyMemoriaDto memoria, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(memoria);
+        var id = (memoria.Id ?? string.Empty).Trim(); if (id.Length == 0) return null;
+        var title = (memoria.Title ?? string.Empty).Trim(); if (title.Length == 0) throw new ArgumentException("mem_update requiere title no vacío.", nameof(memoria));
+        await EnsureTableAsync(ct);
+
+        var content = memoria.Content ?? string.Empty; var type = NormalizarNull(memoria.Type); var topicKey = NormalizarNull(memoria.TopicKey); var scope = NormalizarNull(memoria.Scope); var session = NormalizarNull(memoria.Session); var ahora = AhoraIso();
+        await _writeLock.WaitAsync(ct);
+        try { await using var connection = await AbrirAsync(ct); await using var command = connection.CreateCommand(); command.CommandText = """UPDATE TikyMemoria SET title=@title, content=@content, type=@type, topic_key=@topic_key, scope=@scope, session=@session, updated_at=@updated_at WHERE id=@id;"""; Agregar(command,"@id",id); Agregar(command,"@title",title); Agregar(command,"@content",content); Agregar(command,"@type",type); Agregar(command,"@topic_key",topicKey); Agregar(command,"@scope",scope); Agregar(command,"@session",session); Agregar(command,"@updated_at",ahora); var filas = await command.ExecuteNonQueryAsync(ct); if (filas == 0) return null; }
+        finally { _writeLock.Release(); }
+
+        await using var readConnection = await AbrirAsync(ct); await using var read = readConnection.CreateCommand(); read.CommandText = $"SELECT {ColumnasSelect} FROM {NombreTabla} WHERE id=@id LIMIT 1;"; Agregar(read,"@id",id); await using var reader = await read.ExecuteReaderAsync(ct); return await reader.ReadAsync(ct) ? Leer(reader) : null;
+    }
+
     /// <summary>mem_search: FTS5 con fallback LIKE + filtros + top_k. Lanza ante fallo; el servicio aplica fallback sin memoria.</summary>
     public async Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
         string? query = null,

@@ -15,11 +15,13 @@ namespace TapePora.API.Controllers;
 public class CopilotoControlador : ControllerBase
 {
     private readonly ICopilotoServicio _copiloto;
+    private readonly ITikyMemoriaServicio _memoria;
 
     // inyección de dependencias: ASP.NET me pasa el CopilotoServicio que registré con AddScoped
-    public CopilotoControlador(ICopilotoServicio copiloto)
+    public CopilotoControlador(ICopilotoServicio copiloto, ITikyMemoriaServicio memoria)
     {
         _copiloto = copiloto;
+        _memoria = memoria;
     }
 
     /// <summary>Agrupa los reportes que parecen ser del mismo problema (a menos de 50 m y 2 horas).</summary>
@@ -123,6 +125,19 @@ public class CopilotoControlador : ControllerBase
             return StatusCode(StatusCodes.Status503ServiceUnavailable, "Memoria Tiky no disponible.");
 
         return Ok(guardada);
+    }
+
+    /// <summary>mem_update: actualizar memoria por id exacto; `mem_save` para crear/upsert.</summary>
+    // POST tiky-memoria/update
+    [HttpPost("tiky-memoria/update")]
+    [ProducesResponseType(typeof(TikyMemoriaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TikyMemoriaDto>> ActualizarMemoriaTiky([FromBody] TikyMemoriaDto memoria, CancellationToken ct = default)
+    {
+        var actualizada = await _memoria.mem_update(memoria, ct);
+        if (actualizada is null)
+            return NotFound("Memoria no encontrada o no disponible.");
+        return Ok(actualizada);
     }
 
     /// <summary>

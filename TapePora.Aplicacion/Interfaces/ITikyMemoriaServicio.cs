@@ -16,6 +16,12 @@ public interface ITikyMemoriaServicio
     Task<TikyMemoriaDto?> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default);
 
     /// <summary>
+    /// mem_update: actualizar por `id` exacto. `id` no vacío; `title` no vacío. `content/type/topic_key/scope/session`
+    /// se actualizan; `created_at` se conserva; `updated_at` cambia. Devuelve null si no existe o memoria no disponible.
+    /// </summary>
+    Task<TikyMemoriaDto?> mem_update(TikyMemoriaDto memoria, CancellationToken ct = default);
+
+    /// <summary>
     /// mem_search: recall. FTS5 con fallback LIKE + filtros (scope/type/topic_key/session) + limit/top_k.
     /// No reordena nada ajeno. Devuelve lista vacía si la memoria no está disponible (fallback sin memoria).
     /// </summary>
@@ -36,6 +42,8 @@ public interface ITikyMemoriaServicio
 public interface ITikyMemoriaStore
 {
     Task<TikyMemoriaDto> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default);
+
+    Task<TikyMemoriaDto?> mem_update(TikyMemoriaDto memoria, CancellationToken ct = default);
 
     Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
         string? query = null,

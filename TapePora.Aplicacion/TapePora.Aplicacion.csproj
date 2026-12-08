@@ -7,4 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="..\TapePora.Dominio\TapePora.Dominio.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+  </ItemGroup>
 </Project>

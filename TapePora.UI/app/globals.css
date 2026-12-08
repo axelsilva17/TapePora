@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@import "./tapepora-tokens.css";
+@import "./tapepora-motion.css";
+@import "./tapepora-design.css";
+@import "./tapepora-components.css";
+@import "./tapepora-pildora.css";
+@import "./tapepora-reportes.css";
+@import "./tapepora-gota.css";
+@import "./tapepora-copiloto.css";

@@ -89,6 +89,29 @@ public class AutenticacionControlador : ControllerBase
         });
     }
 
+    /// <summary>Recuperación de contraseña. No revela si el usuario existe; reset link/token solo en Development (no hay infraestructura de email).</summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult> ForgotPassword([FromBody] RecuperarClaveDto dto, CancellationToken ct)
+    {
+        var resetToken = await _autenticacion.CrearResetClaveAsync(dto.NombreUsuario, ct);
+        var respuesta = new Dictionary<string, object?> { ["mensaje"] = "Si la cuenta existe, se enviaron instrucciones para recuperar la contraseña." };
+        if (_entorno.IsDevelopment() && resetToken is not null) { respuesta["resetToken"] = resetToken; respuesta["resetUrl"] = $"/recuperar?token={Uri.EscapeDataString(resetToken)}"; }
+        return Ok(respuesta);
+    }
+
+    /// <summary>Restablece contraseña con un reset token válido (JWT `purpose=password-reset`, 30 min, un solo uso efectivo por cambio de clave).</summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ResetPassword([FromBody] RestablecerClaveDto dto, CancellationToken ct)
+    {
+        var actualizado = await _autenticacion.RestablecerClaveAsync(dto.ResetToken, dto.NuevaContrasena, ct); if (!actualizado) return Unauthorized(new { mensaje = "Token inválido, expirado o ya usado." });
+        return Ok(new { mensaje = "Contraseña actualizada." });
+    }
+
     /// <summary>Cierra la sesión borrando la cookie; es idempotente.</summary>
     [HttpPost("salir")]
     [AllowAnonymous]

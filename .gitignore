@@ -43,3 +43,6 @@ TapePora.API/wwwroot/fotos/*
 tiky-memory.db
 tiky-memory.db-wal
 tiky-memory.db-shm
+
+# Scripts SQL y dumps de base de datos (no commitear)
+base-de-datos/
