@@ -4,7 +4,7 @@ using TapePora.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var origenPermitidoUi = builder.Configuration["Cors:OrigenPermitidoUI"] ?? "http://localhost:5173";
+var origenPermitidoUi = builder.Configuration["Cors:OrigenPermitidoUI"] ?? "http://localhost:3000";
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

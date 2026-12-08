@@ -1,0 +1,32 @@
+1:"/_next/static/chunks/0q8qrx9ppt-s1.js"
+2:"/_next/static/chunks/2qi7yj4wymxs8.js"
+3:"LoadingBoundaryProvider"
+4:I[39756,["$1","$2"],"$3"]
+5:"$Sreact.fragment"
+6:"ContextoAutenticacion"
+7:I[66092,["$1","$2"],"$6"]
+8:I[99650,["$1","$2"],"ShellSwitcher"]
+9:I[39756,["$1","$2"],"default"]
+a:I[37457,["$1","$2"],"default"]
+b:I[22016,["$1","$2"],""]
+12:I[97367,["$1","$2"],"OutletBoundary"]
+13:"$Sreact.suspense"
+16:"ViewportBoundary"
+17:I[97367,["$1","$2"],"$16"]
+18:"MetadataBoundary"
+19:I[97367,["$1","$2"],"$18"]
+:HL["/_next/static/chunks/3fehp7le_ng1h.css","style"]
+d:X
+10:X
+10:C
+11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$5","c",{"children":[["$","div",null,{"className":"mx-auto max-w-md rounded-lg border border-[var(--color-menta)] bg-white p-8 text-center","children":[["$","h1",null,{"className":"text-2xl font-semibold","children":"Página no encontrada"}],["$","p",null,{"className":"mt-2 text-sm text-slate-600","children":"La dirección que buscás no existe o fue movida. Podés volver al inicio para seguir navegando."}],["$","$Lb",null,{"href":"/","className":"tp-boton tp-boton-primario mt-5","children":"Volver al inicio"}]]}],null,["$","$L12",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@14"}]}]]}],"p":"$@15","v":null,"s":"$d"}}]]
+e:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$5","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
+0:{"t":{"t":{"s":"","h":84,"d":{"r":["$","$L4",null,{"loading":[["$","div","l",{"className":"space-y-3","aria-busy":"true","aria-live":"polite","children":[["$","p",null,{"className":"text-sm text-slate-500","children":"Cargando…"}],["$","div",null,{"className":"h-4 w-2/3 animate-pulse rounded bg-slate-200"}],["$","div",null,{"className":"h-4 w-1/2 animate-pulse rounded bg-slate-200"}],["$","div",null,{"className":"h-4 w-3/4 animate-pulse rounded bg-slate-200"}]]}],[],null],"children":["$","$5","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/3fehp7le_ng1h.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/0q8qrx9ppt-s1.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2qi7yj4wymxs8.js","async":true}]],["$","html",null,{"lang":"es","children":["$","body",null,{"className":"tp-body antialiased","children":["$","$L7",null,{"children":["$","$L8",null,{"children":["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}],"notFound":[["$","div",null,{"className":"mx-auto max-w-md rounded-lg border border-[var(--color-menta)] bg-white p-8 text-center","children":[["$","h1",null,{"className":"text-2xl font-semibold","children":"Página no encontrada"}],["$","p",null,{"className":"mt-2 text-sm text-slate-600","children":"La dirección que buscás no existe o fue movida. Podés volver al inicio para seguir navegando."}],["$","$Lb",null,{"href":"/","className":"tp-boton tp-boton-primario mt-5","children":"Volver al inicio"}]]}],[]]}]}]}]}]}]]}]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$5","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L17",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L19",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"TapePora"}],["$","meta","1",{"name":"description","content":"TapePora — migración a Next.js + Tailwind"}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$d"}},"u":"$@1b","b":"W74pPK6VLwplk1XaK-OkE"}
+14:null
+d:300
+1b:true
+d:C
+f:"$undefined"
+c:"$undefined"
+1a:"$undefined"
+15:"$undefined"

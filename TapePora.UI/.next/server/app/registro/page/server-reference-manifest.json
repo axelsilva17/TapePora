@@ -1,0 +1,15 @@
+{
+  "node": {
+    "6071d93667dbf692911afc58c7cbbaa253075c518d": {
+      "workers": {
+        "app/registro/page": {
+          "moduleId": 14173,
+          "async": false
+        }
+      },
+      "exportedName": "registrar",
+      "filename": "app/actions/auth.ts"
+    }
+  },
+  "edge": {}
+}

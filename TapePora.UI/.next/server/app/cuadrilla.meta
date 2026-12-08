@@ -1,0 +1,35 @@
+{
+  "status": 307,
+  "headers": {
+    "location": "/cuadrilla/mis-tareas",
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/cuadrilla/layout,_N_T_/cuadrilla/page,_N_T_/cuadrilla"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/cuadrilla/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 160,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/cf49dc4333c786de77cfcff8f182e492b38b30ebeba578dfe106e7e02975a97f/$/cuadrilla",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/cuadrilla/page"
+    },
+    "isFallback": false
+  }
+}

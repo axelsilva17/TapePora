@@ -1,0 +1,104 @@
+/* Etiquetas del sistema: punto de color + texto, sin fondo, sin borde y sin
+   forma de pastilla. El color queda solo en el punto. */
+
+.pildora {
+  --punto: var(--color-texto-secundario);
+  color: var(--color-texto-principal);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-6);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--tipografia-12);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.pildora::before {
+  content: "";
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--punto);
+}
+
+/* Cada estado se distingue por el color del punto (y el peso del texto). El
+   texto toma el mismo color que el punto. */
+.estadoSinAsignar { --punto: var(--color-peligro); color: var(--color-peligro); }
+.estadoLibre { --punto: var(--color-texto-secundario); color: var(--color-texto-secundario); }
+.estadoAsignada { --punto: var(--primitiva-dorado-700); color: var(--primitiva-dorado-700); }
+.estadoEnCamino { --punto: var(--primitiva-dorado-500); font-weight: var(--peso-semibold); color: var(--primitiva-dorado-500); }
+.estadoResuelto { --punto: var(--color-exito); font-weight: var(--peso-semibold); color: var(--color-exito); }
+
+/* Clasificación: el semáforo va en el punto y en el texto. */
+.exito { --punto: var(--color-exito); color: var(--color-exito); }
+.alerta { --punto: var(--color-alerta); color: var(--color-alerta); }
+.peligro { --punto: var(--color-peligro); color: var(--color-peligro); }
+
+/* ---------- Chip de filtro ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  background-color: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: var(--tipografia-12);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transicion-rapida),
+    border-color var(--transicion-rapida),
+    color var(--transicion-rapida);
+}
+
+.chipActivo {
+  border-color: transparent;
+  background-color: var(--color-superficie-informativa);
+  color: var(--color-primario);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--color-borde);
+    color: var(--color-primario);
+  }
+
+  .chipActivo:hover {
+    border-color: transparent;
+    background-color: var(--color-superficie-informativa);
+  }
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* ---------- Chip de corte ---------- */
+
+.corte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  height: 22px;
+  padding: 0 var(--espacio-8);
+  border-radius: 4px;
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+  font-size: var(--tipografia-11);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.iconoCorte {
+  flex: 0 0 auto;
+}

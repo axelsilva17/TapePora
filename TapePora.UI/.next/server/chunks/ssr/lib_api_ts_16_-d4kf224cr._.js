@@ -1,0 +1,3 @@
+module.exports=[89679,a=>{"use strict";var b=a.i(5246);let c="tapepora.token",d=process.env.API_URL??"http://localhost:5000";class e extends Error{status;constructor(a,b){super(b),this.status=a,this.name="ErrorApi"}}a.s(["h",0,e,"j",0,async function(a){let f=await async function(a,e){let f=await (0,b.cookies)(),g=f.get(c)?.value,h=new Headers(e?.headers);return g&&h.set("cookie",`${c}=${g}`),e?.body&&!h.has("content-type")&&h.set("content-type","application/json"),fetch(`${d}/api${a}`,{...e,headers:h,cache:"no-store"})}(a,{method:"GET"});if(401===f.status)return null;if(!f.ok)throw new e(f.status,`Error ${f.status}`);return f.json()}])}];
+
+//# sourceMappingURL=lib_api_ts_16_-d4kf224cr._.js.map

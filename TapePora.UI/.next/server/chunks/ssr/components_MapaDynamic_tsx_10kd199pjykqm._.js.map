@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../components/MapaDynamic.tsx"],"sourcesContent":["\"use client\";\n\nimport dynamic from \"next/dynamic\";\n\nconst MapaCliente = dynamic(() => import(\"@/components/Mapa\"), {\n  ssr: false,\n  loading: () => <div className=\"h-[70vh] w-full animate-pulse rounded-lg bg-slate-100\" />,\n});\n\n/** Envoltorio cliente para montar Leaflet sin SSR (Next no permite ssr:false en Server Components). */\nexport function MapaDynamic({ publico }: { publico?: boolean }) {\n  return <MapaCliente publico={publico} />;\n}\n"],"names":["MapaCliente","ssr","loading","className","MapaDynamic","publico"],"mappings":"iBAIA,IAAMA,EAAc,CAAA,EAAA,AAFpB,EAAA,CAAA,CAAA,OAEoB,OAAO,EAAA,UAAA,EAAA,qCACzBC,KAAK,EACLC,QAAS,IAAM,CAAA,EAAA,EAAA,GAAA,EAAC,MAAA,CAAIC,UAAU,iFAIzB,SAASC,AAAY,SAAEC,CAAO,CAAyB,EAC5D,MAAO,CAAA,EAAA,EAAA,GAAA,EAACL,EAAAA,CAAYK,QAASA,GAC/B"}},
+    {"offset": {"line": 0, "column": 317}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

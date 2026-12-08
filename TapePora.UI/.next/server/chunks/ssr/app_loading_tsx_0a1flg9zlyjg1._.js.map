@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/loading.tsx"],"sourcesContent":["export default function Loading() {\n  return (\n    <div className=\"space-y-3\" aria-busy=\"true\" aria-live=\"polite\">\n      <p className=\"text-sm text-slate-500\">Cargando…</p>\n      <div className=\"h-4 w-2/3 animate-pulse rounded bg-slate-200\" />\n      <div className=\"h-4 w-1/2 animate-pulse rounded bg-slate-200\" />\n      <div className=\"h-4 w-3/4 animate-pulse rounded bg-slate-200\" />\n    </div>\n  );\n}\n"],"names":["Loading","className"],"mappings":"iCAAe,SAASA,EACtB,MACE,CAAA,EAAA,EAAA,IAAA,EAAC,MAAA,CAAIC,UAAU,YAAY,YAAU,OAAO,YAAU,mBACpD,CAAA,EAAA,EAAA,GAAA,EAAC,IAAA,CAAEA,UAAU,kCAAyB,cACtC,CAAA,EAAA,EAAA,GAAA,EAAC,MAAA,CAAIA,UAAU,iDACf,CAAA,EAAA,EAAA,GAAA,EAAC,MAAA,CAAIA,UAAU,iDACf,CAAA,EAAA,EAAA,GAAA,EAAC,MAAA,CAAIA,UAAU,mDAGrB"}},
+    {"offset": {"line": 0, "column": 486}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 493}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 521}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

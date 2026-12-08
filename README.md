@@ -73,8 +73,7 @@ TapePora.API/              Controllers, middleware, Swagger, JWT/cookie, seed, w
 TapePora.Aplicacion/       casos de uso, interfaces, servicios, DTOs, validación
 TapePora.Dominio/          entidades, enums, reglas
 TapePora.Infraestructura/  EF Core SQL Server, repositorios, migraciones baseline, IA, SQLite Tiky
-TapePora.UI/               Vite + React 18 + CSS Modules (app actual verificada)
-tapepora-next/             Next.js 16 + React 19 + TypeScript + Tailwind v4 (migración; 18 pantallas)
+TapePora.UI/               Next.js 16 + React 19 + TypeScript + Tailwind v4 (capa UI oficial; 18 pantallas)
 base-de-datos/TapePoraDb.sql
 ```
 
@@ -85,8 +84,7 @@ base-de-datos/TapePoraDb.sql
 ## Tecnologías
 
 **Backend:** .NET 10 / ASP.NET Core Web API, C#, EF Core + `dotnet ef`, SQL Server, `SqlServer` provider (Postgres disponible pero proyecto usa SQL Server), JWT, BCrypt, `System.ComponentModel.DataAnnotations`, Swagger, SQLite (`TikyMemoria`), `OrdenVisita`. 
-**Frontend actual:** React 18 + Vite + TypeScript + CSS Modules + Leaflet + Lucide + React Router. 
-**Frontend migrado:** **Next.js 16 + React 19 + TypeScript + Tailwind v4** + Leaflet + `next/dynamic` + `next/server`, `proxy`. 
+**Frontend (TapePora.UI):** **Next.js 16 + React 19 + TypeScript + Tailwind v4** + Leaflet + `next/dynamic` + `next/server`, `proxy`. 
 **IA externa:** Groq + OpenRouter compatibles con APIs OpenAI-style; clasificación + copiloto + `Tiky`. 
 
 ## Configuración local (recomendada)
@@ -127,28 +125,17 @@ No hay secretos versionados. `TapePora.API/appsettings.Example.json`. Next `tape
   "Database": { "Provider": "SqlServer" },
   "Jwt": { "Key": "...", "Issuer": "TapePora.API", "Audience": "TapePora.UI" },
   "Semilla": { "Clave": "..." },
-  "Cors": { "OrigenPermitidoUI": "http://localhost:5173" },
+  "Cors": { "OrigenPermitidoUI": "http://localhost:3000" },
   "Groq": { "ApiKey": "...", "BaseUrl": "https://api.groq.com/openai/v1" },
   "OpenRouter": { "ApiKey": "...", "BaseUrl": "https://openrouter.ai/api/v1" }
 }
 ```
 (JSONC ejemplo; no incluyas claves reales. `Groq` + `OpenRouter` claves reales por User Secrets / env.) 
 
-### Frontend actual `TapePora.UI`
+### Frontend `TapePora.UI` (Next.js)
 
 ```bash
 cd TapePora.UI
-cp .env.example .env
-npm install
-npm run dev
-```
-
-`.env.example`: `VITE_API_URL=/api`. Vite proxies `/api` + `/fotos`. `VITE_API_URL`. Build `npm run build`; lint `npm run lint`. UI `http://localhost:5173`. 
-
-### Frontend Next `tapepora-next`
-
-```bash
-cd tapepora-next
 cp .env.example .env.local
 # API_URL=http://localhost:5000
 npm install
@@ -179,7 +166,6 @@ Equivalentes producción `__`.
 - No commitear `Groq`, `OpenRouter`, `Jwt`, `Semilla`, `ConnectionStrings`. 
 
 ### Frontend
-- `VITE_API_URL`. 
 - Next `API_URL`. 
 - `NODE_ENV`. 
 - `.env`, `.env.local`, `.env.*`. 
@@ -188,7 +174,6 @@ Equivalentes producción `__`.
 ```bash
 dotnet build TapePora.slnx
 cd TapePora.UI && npm run build
-cd ../tapepora-next && npm run build
 ```
 Verificación manual + Playwright incluyó login/registro/cookie `httpOnly`, `me`, CRUD, `401`, `404`, `409`, `Reportes`, `DetalleReporte`, `NuevoReporte`, `Cuadrilla`, `Tareas`, `Orden`, `CopilotoOperativo`, `mem_save`, `mem_search`. 
 

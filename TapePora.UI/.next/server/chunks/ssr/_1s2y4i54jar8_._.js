@@ -1,0 +1,3 @@
+module.exports=[(()=>{"use strict";return[48690,a=>{var b=a.i(7997),c=a.i(77583);a.s(["default",0,function(){return(0,b.jsx)(c.RecuperarForm,{})}])},17854,a=>{let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call RecuperarForm() from the server but RecuperarForm is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/RecuperarForm.tsx","RecuperarForm");a.s(["RecuperarForm",0,b])},77583,a=>{var b=a.i(17854);a.n(b)}]})(),12919,function(a){a.n(a.i(48690))}];
+
+//# sourceMappingURL=_1s2y4i54jar8_._.js.map
