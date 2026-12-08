@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, MapPin } from "lucide-react";
+import { ArrowUp, LogIn, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -106,6 +106,12 @@ export function LoginForm() {
         <div className="tp-login-header">
           <h1 className="tp-login-titulo"><button type="button" className="tp-titulo-boton" onClick={registrarClicTitulo}>Entrar a TapePora</button></h1>
           <p className="tp-login-sub">Elegí tu rol para ingresar. Solo los vecinos pueden crear una cuenta nueva.</p>
+          {!administradorVisible && (
+            <p className="tp-login-sub tp-login-pista-admin">
+              <ArrowUp size={13} strokeWidth={2.5} aria-hidden="true" />
+              <span>Tocá <strong>5 veces</strong> el título <strong>“Entrar a TapePora”</strong> para mostrar el usuario Administrador.</span>
+            </p>
+          )}
         </div>
 
         <fieldset className="tp-grupo-roles">

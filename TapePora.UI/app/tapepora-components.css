@@ -24,6 +24,8 @@
 .tp-login-titulo { margin: 0; font-size: var(--tipografia-20); font-weight: var(--peso-semibold); line-height: 1.3; color: var(--color-texto-principal); }
 .tp-titulo-boton { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: default; }
 .tp-login-sub { margin: 0; font-size: var(--tipografia-13); color: var(--color-texto-secundario); }
+.tp-login-pista-admin { display: flex; align-items: flex-start; gap: var(--espacio-6); color: var(--primitiva-verde-800); }
+.tp-login-pista-admin svg { flex: 0 0 auto; margin-top: 2px; color: var(--color-primario); }
 .tp-grupo-roles { display: flex; flex-direction: column; gap: var(--espacio-8); margin: 0; padding: 0; border: 0; }
 .tp-legenda { padding: 0; margin-bottom: var(--espacio-6); font-size: var(--tipografia-12); color: var(--color-texto-secundario); }
 .tp-opcion-rol { display: flex; align-items: flex-start; gap: var(--espacio-10); padding: var(--espacio-12) var(--espacio-14); border: 1px solid var(--color-borde); border-radius: var(--radio-item); background-color: var(--color-superficie); cursor: pointer; transition: background-color var(--transicion-rapida), border-color var(--transicion-rapida); }
