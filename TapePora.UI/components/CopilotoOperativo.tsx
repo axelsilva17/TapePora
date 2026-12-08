@@ -178,8 +178,10 @@ function Situacion({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parte de turno ----------
-// S10 (corrección L25): el relevo (parte del turno anterior) queda FIJO arriba del parte
-// normal desde la primera apertura del turno; no se borra ni se descarta. Ambos se piden juntos.
+// S10 (v3, L26): en la PRIMERA apertura del turno se muestra SÓLO el relevo (parte del turno
+// anterior); al salir y volver aparece SÓLO el parte normal. Sin timers ni botones.
+const CLAVE_RELEVO_VISTO = "tp-relevo-visto";
+
 function ParteDeTurno({ p }: { p: ParteTurno }) {
   if (p.titular && (p.puntos?.length ?? 0) > 0) {
     return (
@@ -199,6 +201,13 @@ function ParteDeTurno({ p }: { p: ParteTurno }) {
   return <pre className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm leading-relaxed">{p.texto}</pre>;
 }
 
+function EstadisticasParte({ p }: { p: ParteTurno }) {
+  const stats: [string, number][] = [["Reportes", p.total], ["Críticos", p.criticos], ["Sin clasificar", p.sinClasificar], ["Zonas vigentes", p.zonasVigentes], ["Tareas abiertas", p.tareasAbiertas], ["Tareas sin asignar", p.tareasSinAsignar]];
+  return (
+    <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
+  );
+}
+
 function ParteTurnoView({ visible }: { visible: boolean }) {
   const [parte, setParte] = useState<ParteTurno | null>(null);
   const [relevo, setRelevo] = useState<ParteTurno | null>(null);
@@ -209,22 +218,26 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
     if (!visible) return; let activo = true; setCargando(true); setError(false); setParte(null); setRelevo(null);
     (async () => {
       try {
-        // los dos juntos: el del turno anterior puede cambiar por reportes que llegan tarde
-        const [respuesta, rel] = await Promise.all([
-          fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" }).catch(() => null),
-          fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" }).catch(() => null),
-        ]);
-        if (!respuesta || !respuesta.ok) throw new Error();
+        const respuesta = await fetch("/api/copiloto/parte-turno?horas=8", { credentials: "include" });
+        if (!respuesta.ok) throw new Error();
         const d = (await respuesta.json()) as ParteTurno;
         if (!activo) return;
         setParte(d);
 
-        // sin turno anterior (404) o fallo de lectura: queda sólo el parte normal, sin errores
-        let anterior: ParteTurno | null = null;
-        if (rel?.ok) {
-          try { anterior = (await rel.json()) as ParteTurno; } catch { anterior = null; }
-        }
-        if (activo) setRelevo(anterior);
+        // primera apertura del turno (marca distinta al inicio de mi turno) → sólo el relevo
+        const inicio = d.desde ?? null;
+        if (!d.turnoNombre || !inicio || localStorage.getItem(CLAVE_RELEVO_VISTO) === inicio) return;
+        try {
+          const rel = await fetch("/api/copiloto/parte-turno-anterior", { credentials: "include" });
+          if (!activo) return;
+          if (rel.ok) {
+            const anterior = (await rel.json()) as ParteTurno;
+            if (activo) { setRelevo(anterior); localStorage.setItem(CLAVE_RELEVO_VISTO, inicio); }
+          } else if (rel.status === 404) {
+            localStorage.setItem(CLAVE_RELEVO_VISTO, inicio); // sin turno anterior: definitivo
+          }
+          // otro fallo (red/500): sin marca → el próximo acceso reintenta
+        } catch { /* sin relevo: queda el parte normal */ }
       } catch {
         if (activo) setError(true);
       } finally {
@@ -238,31 +251,34 @@ function ParteTurnoView({ visible }: { visible: boolean }) {
   if (error) return <p className="text-sm text-red-700" role="alert">No se pudo cargar el parte de turno.</p>;
   if (!parte) return null;
 
-  const stats: [string, number][] = [["Reportes", parte.total], ["Críticos", parte.criticos], ["Sin clasificar", parte.sinClasificar], ["Zonas vigentes", parte.zonasVigentes], ["Tareas abiertas", parte.tareasAbiertas], ["Tareas sin asignar", parte.tareasSinAsignar]];
-
-  return (
-    <div className="space-y-3">
-      {relevo && (
+  // primera apertura del turno: sólo el relevo, con la info del turno anterior
+  if (relevo) {
+    return (
+      <div className="space-y-3">
         <section className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold">Relevo · Turno {relevo.turnoNombre ?? "anterior"}</h4>
+            <h4 className="text-sm font-semibold">Parte turno anterior · Turno {relevo.turnoNombre ?? "anterior"}</h4>
             {relevo.ventana && <span className="text-xs text-slate-500">{relevo.ventana}</span>}
             <span className="rounded-full bg-white px-2 py-0.5 text-xs">{relevo.generadoPorIa ? "IA" : "Reglas"}</span>
           </div>
-          <p className="text-xs text-slate-500">Resumen del turno anterior: lo que pasó antes de que entraras.</p>
+          <p className="text-xs text-slate-500">Lo que pasó antes de que entraras. Cambiá de pestaña y volvé para ver el parte de tu turno.</p>
           <ParteDeTurno p={relevo} />
         </section>
-      )}
+        <EstadisticasParte p={relevo} />
+        <Recuerdos memorias={relevo.memorias} />
+      </div>
+    );
+  }
 
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <h4 className="text-sm font-semibold">Parte de turno{parte.turnoNombre ? ` · Turno ${parte.turnoNombre}` : ""}{parte.ventana ? ` (${parte.ventana})` : ""}</h4>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span>
-        </div>
-        <ParteDeTurno p={parte} />
-        <div className="grid grid-cols-2 gap-2">{stats.map(([label, valor]) => (<div key={label} className="rounded-md border border-slate-100 p-2 text-xs"><p className="font-semibold">{valor}</p><p className="text-slate-500">{label}</p></div>))}</div>
-        <Recuerdos memorias={parte.memorias} />
-      </section>
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h4 className="text-sm font-semibold">Parte de turno{parte.turnoNombre ? ` · Turno ${parte.turnoNombre}` : ""}{parte.ventana ? ` (${parte.ventana})` : ""}</h4>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{parte.generadoPorIa ? "IA" : "Reglas"}</span>
+      </div>
+      <ParteDeTurno p={parte} />
+      <EstadisticasParte p={parte} />
+      <Recuerdos memorias={parte.memorias} />
     </div>
   );
 }
