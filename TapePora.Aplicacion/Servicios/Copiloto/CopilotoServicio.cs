@@ -3,6 +3,7 @@ using System.Text.Json;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios.Copiloto.DTOs;
 using TapePora.Aplicacion.Servicios.DTOs;
+using TapePora.Dominio.Modulos.Turnos.Entities;
 using TapePora.Aplicacion.Servicios.Reportes.DTOs;
 
 namespace TapePora.Aplicacion.Servicios.Copiloto;
@@ -33,19 +34,22 @@ public class CopilotoServicio : ICopilotoServicio
     private readonly IZonasServicio _zonas;
     private readonly ITareasServicio _tareas;
     private readonly ITikyMemoriaServicio _memoria;
+    private readonly IRepositorioTurnos _turnos;
 
     public CopilotoServicio(
         IReportesServicio reportes,
         IOpenRouterServicio openRouter,
         IZonasServicio zonas,
         ITareasServicio tareas,
-        ITikyMemoriaServicio memoria)
+        ITikyMemoriaServicio memoria,
+        IRepositorioTurnos turnos)
     {
         _reportes = reportes;
         _openRouter = openRouter;
         _zonas = zonas;
         _tareas = tareas;
         _memoria = memoria;
+        _turnos = turnos;
     }
 
     public async Task<IReadOnlyList<GrupoDuplicadosDto>> DetectarDuplicadosAsync(CancellationToken ct = default)
@@ -270,7 +274,11 @@ public class CopilotoServicio : ICopilotoServicio
     {
         horas = Math.Clamp(horas, 1, 24);
         var hasta = DateTime.UtcNow;
-        var desde = hasta.AddHours(-horas);
+
+        // S7: con turno definido la ventana arranca en su inicio; sin turno, la móvil de siempre.
+        var turnoActual = await ObtenerTurnoActualAsync(ct);
+        var inicioTurnoUtc = turnoActual?.InicioUtcPara(hasta);
+        var desde = inicioTurnoUtc is { } inicio && inicio < hasta ? inicio : hasta.AddHours(-horas);
 
         // los tres servicios comparten el DbContext del request: las consultas van en serie.
         // En paralelo, EF tira "A second operation was started on this context instance".
@@ -317,7 +325,9 @@ public class CopilotoServicio : ICopilotoServicio
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
         var memoria = await RecuperarMemoriaTurnoAsync("turno tarea", ct);
-        parte.Memorias = memoria.Select(ARecuerdo).ToList();
+        // S8: los chips del tab Turno muestran SOLO lo aprendido en turnos anteriores
+        // (type=aprendizaje). El contexto para la IA sigue siendo el recall contextual de arriba.
+        parte.Memorias = (await MemoriasAprendidasAsync(ct)).Select(ARecuerdo).ToList();
 
         string usuario;
         if (memoria.Count == 0)
@@ -343,6 +353,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.ZonaCortadaId,
                 }),
                 instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
+                nombreTurno = turnoActual?.Nombre,
             });
         }
         else
@@ -368,6 +379,7 @@ public class CopilotoServicio : ICopilotoServicio
                     r.ZonaCortadaId,
                 }),
                 instruccionSalida = "Devolvé SOLO JSON válido con las claves \"titular\" (una línea) y \"puntos\" (array de strings, una oración por punto).",
+                nombreTurno = turnoActual?.Nombre,
                 memoria = memoria.Select(m => new
                 {
                     m.Title,
@@ -399,7 +411,7 @@ public class CopilotoServicio : ICopilotoServicio
         // Aprendizaje automático (S1): al cierre del parte, Tiky destila 0-2 memorias de estos
         // mismos datos y las guarda con mem_save. Corre en ambas salidas (IA o reglas) y no
         // puede romper el parte: cualquier fallo queda cubierto adentro del método.
-        await AprenderDelTurnoAsync(parte, recientes, memoria, ct);
+        await AprenderDelTurnoAsync(parte, recientes, memoria, turnoActual, ct);
 
         return parte;
     }
@@ -531,6 +543,19 @@ public class CopilotoServicio : ICopilotoServicio
         Actualizado = memoria.UpdatedAt,
     };
 
+    // Memorias type=aprendizaje para los chips del tab Turno (S8). Cualquier fallo -> vacío.
+    private async Task<IReadOnlyList<TikyMemoriaDto>> MemoriasAprendidasAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await _memoria.mem_search(query: null, scope: null, type: "aprendizaje", topicKey: null, session: null, topK: MaximaMemoriaTurno, ct: ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return Array.Empty<TikyMemoriaDto>();
+        }
+    }
+
     // Throttle atómico del aprendizaje: el COE puede reabrir el tab Turno muchas veces por
     // turno; sólo la primera apertura de cada hora dispara la llamada de aprendizaje.
     private static bool TomarTurnoAprendizaje()
@@ -546,6 +571,40 @@ public class CopilotoServicio : ICopilotoServicio
         }
     }
 
+    // Gate del aprendizaje (S7): una vez por turno si hay turno definido; sin turno, el
+    // throttle en memoria de 60 min de siempre. El persistido se marca al terminar de aprender.
+    private async Task<bool> PuedeAprenderAsync(Turno? turno, DateTime hastaUtc, CancellationToken ct)
+    {
+        if (turno is null)
+            return TomarTurnoAprendizaje();
+
+        var inicioTurnoUtc = turno.InicioUtcPara(hastaUtc);
+        if (inicioTurnoUtc is null)
+            return TomarTurnoAprendizaje();
+
+        return turno.UltimoAprendizajeEnUtc is not { } ultimo || ultimo < inicioTurnoUtc;
+    }
+
+    // Turno actual según el reloj (UTC-3). Sin turnos activos o con fallo -> null (aplican fallbacks).
+    private async Task<Turno?> ObtenerTurnoActualAsync(CancellationToken ct)
+    {
+        try
+        {
+            var ahoraUtc = DateTime.UtcNow;
+            foreach (var turno in await _turnos.ObtenerActivosAsync(ct))
+            {
+                if (turno.InicioUtcPara(ahoraUtc) is not null)
+                    return turno;
+            }
+
+            return null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     // Aprendizaje automático (S1): Tiky guarda 0-2 memorias derivadas SOLO de los datos del
     // turno (mismos números que ya lleva el parte). topic_key estable -> upsert actualiza en
     // vez de acumular. Fallback total: si falla la IA o la memoria, no se guarda nada y el
@@ -554,9 +613,10 @@ public class CopilotoServicio : ICopilotoServicio
         ParteTurnoDto parte,
         IReadOnlyList<ReporteDto> reportes,
         IReadOnlyList<TikyMemoriaDto> memoria,
+        Turno? turnoActual,
         CancellationToken ct)
     {
-        if (parte.Total == 0 || !TomarTurnoAprendizaje())
+        if (parte.Total == 0 || !await PuedeAprenderAsync(turnoActual, parte.Hasta, ct))
             return;
 
         try
@@ -604,6 +664,10 @@ public class CopilotoServicio : ICopilotoServicio
 
             foreach (var aprendida in ExtraerMemoriasAprendidas(json))
                 await _memoria.mem_save(aprendida, ct);
+
+            // gate DESPUÉS de aprender: si la IA falló, se reintenta en el mismo turno
+            if (turnoActual is not null)
+                await _turnos.MarcarAprendizajeAsync(turnoActual.Id, DateTime.UtcNow, ct);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
@@ -647,7 +711,8 @@ public class CopilotoServicio : ICopilotoServicio
                 {
                     Title = titulo,
                     Content = contenido,
-                    Type = ObtenerString(item, "tipo", "type") ?? "aprendizaje",
+                    // forzado: el motor sólo guarda aprendizajes de turno (los chips S8 dependen de este tipo)
+                    Type = "aprendizaje",
                     TopicKey = TopicKeyEstable(ObtenerString(item, "topicKey", "topic_key"), titulo),
                 });
 
