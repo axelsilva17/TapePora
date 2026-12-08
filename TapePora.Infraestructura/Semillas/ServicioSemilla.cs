@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
+using TapePora.Dominio.Modulos.Turnos.Entities;
 using TapePora.Dominio.Modulos.Usuarios.Entities;
 using TapePora.Dominio.Modulos.Usuarios.Enums;
 using TapePora.Infraestructura.Persistence;
@@ -30,8 +31,25 @@ public class ServicioSemilla : IServicioSemilla
         _configuracion = configuracion;
     }
 
+    // Turnos del COE: 3 horarios fijos, idempotente (cualquier fila existente corta el seed).
+    // Va ANTES del early-return de usuarios porque ese se saltea todo si la tabla ya tiene filas.
+    private async Task SembrarTurnosAsync(CancellationToken ct)
+    {
+        if (await _context.Turnos.AnyAsync(ct))
+            return;
+
+        _context.Turnos.AddRange(
+            new Turno { Nombre = "Mañana", HoraInicio = new TimeSpan(7, 0, 0), HoraFin = new TimeSpan(15, 0, 0) },
+            new Turno { Nombre = "Tarde", HoraInicio = new TimeSpan(15, 0, 0), HoraFin = new TimeSpan(23, 0, 0) },
+            new Turno { Nombre = "Noche", HoraInicio = new TimeSpan(23, 0, 0), HoraFin = new TimeSpan(7, 0, 0) });
+
+        await _context.SaveChangesAsync(ct);
+    }
+
     public async Task SembrarAsync(CancellationToken ct = default)
     {
+        await SembrarTurnosAsync(ct);
+
         if (await _context.Usuarios.AnyAsync(ct))
             return;
 
