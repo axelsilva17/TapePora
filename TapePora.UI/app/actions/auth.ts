@@ -11,7 +11,7 @@ const rutaInicioPorRol: Record<RolUsuario, string> = {
   Persona: "/nuevo-reporte",
   OperadorCoe: "/",
   Cuadrilla: "/cuadrilla/mis-tareas",
-  Administrador: "/",
+  Administrador: "/admin",
 };
 const ROL_LOGIN_DEFECTO = "Persona";
 
@@ -112,8 +112,8 @@ export async function login(state: AuthFormState, formData: FormData): Promise<A
   const usuario = (await respuesta.json().catch(() => null)) as { rol?: string } | null;
   const rolKey = (usuario?.rol ?? "Persona") as RolUsuario;
 
-  // S9: el operador/admin del COE elige su turno antes de entrar (paso con preselección).
-  if (rolKey === "OperadorCoe" || rolKey === "Administrador") return { requiereTurno: true };
+  // S9: solo el operador del COE elige turno; el administrador entra directo a su panel.
+  if (rolKey === "OperadorCoe") return { requiereTurno: true };
 
   redirect(rutaInicioPorRol[rolKey] ?? "/");
 }

@@ -11,6 +11,7 @@ const rutasProtegidas = [
   "/nuevo-reporte",
   "/zonas-cortadas",
   "/usuarios",
+  "/admin",
   "/cuadrilla",
 ];
 

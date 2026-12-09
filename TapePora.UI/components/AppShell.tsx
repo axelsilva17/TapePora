@@ -31,10 +31,11 @@ type Seccion = {
 };
 
 const enlaces: Seccion[] = [
-  { etiqueta: "Centro de operaciones", ruta: "/", icono: LayoutDashboard, roles: ["OperadorCoe", "Administrador"] },
-  { etiqueta: "Reportes", ruta: "/reportes", icono: MapPin, roles: ["OperadorCoe", "Administrador"] },
-  { etiqueta: "Zonas cortadas", ruta: "/zonas-cortadas", icono: Ban, roles: ["OperadorCoe", "Administrador"] },
-  { etiqueta: "Tareas y cuadrillas", ruta: "/tareas", icono: ClipboardList, roles: ["OperadorCoe", "Administrador"] },
+  { etiqueta: "Centro de operaciones", ruta: "/", icono: LayoutDashboard, roles: ["OperadorCoe"] },
+  { etiqueta: "Reportes", ruta: "/reportes", icono: MapPin, roles: ["OperadorCoe"] },
+  { etiqueta: "Zonas cortadas", ruta: "/zonas-cortadas", icono: Ban, roles: ["OperadorCoe"] },
+  { etiqueta: "Tareas y cuadrillas", ruta: "/tareas", icono: ClipboardList, roles: ["OperadorCoe"] },
+  { etiqueta: "Panel", ruta: "/admin", icono: LayoutDashboard, roles: ["Administrador"] },
   { etiqueta: "Gestión de Usuarios", ruta: "/usuarios", icono: Users, roles: ["Administrador"] },
   { etiqueta: "Nuevo reporte", ruta: "/nuevo-reporte", icono: MapPin, roles: ["Persona"] },
 ];

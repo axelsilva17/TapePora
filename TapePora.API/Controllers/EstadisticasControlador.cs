@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Estadisticas.DTOs;
 
 namespace TapePora.API.Controllers;
 
@@ -10,10 +11,14 @@ namespace TapePora.API.Controllers;
 public class EstadisticasControlador : ControllerBase
 {
     private readonly IUsuariosServicio _usuariosServicio;
+    private readonly IEstadisticasServicio _estadisticasServicio;
 
-    public EstadisticasControlador(IUsuariosServicio usuariosServicio)
+    public EstadisticasControlador(
+        IUsuariosServicio usuariosServicio,
+        IEstadisticasServicio estadisticasServicio)
     {
         _usuariosServicio = usuariosServicio;
+        _estadisticasServicio = estadisticasServicio;
     }
 
     /// <summary>Devuelve la cantidad de vecinos registrados.</summary>
@@ -23,5 +28,15 @@ public class EstadisticasControlador : ControllerBase
     {
         var cantidad = await _usuariosServicio.ObtenerCantidadVecinosAsync(ct);
         return Ok(cantidad);
+    }
+
+    /// <summary>Devuelve el resumen agregado para el panel de administración.</summary>
+    [HttpGet("resumen")]
+    [Authorize(Policy = "SoloAdministrador")]
+    [ProducesResponseType(typeof(ResumenEstadisticasDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResumenEstadisticasDto>> ObtenerResumen(CancellationToken ct)
+    {
+        var resumen = await _estadisticasServicio.ObtenerResumenAsync(ct);
+        return Ok(resumen);
     }
 }
