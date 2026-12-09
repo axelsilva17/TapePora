@@ -77,8 +77,9 @@
 .tp-content h3, .tp-content h4 { margin: 0; color: var(--color-texto-principal); }
 
 @media (max-width: 899px) {
-  .tp-shell { flex-direction: column; height: 100dvh; min-height: 0; }
-  .tp-area-principal { height: auto; min-height: 0; }
+  .tp-body:has(.tp-shell) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .tp-shell { flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; }
+  .tp-area-principal { flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
   .tp-sidebar { position: static; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: var(--espacio-12); width: 100%; height: auto; padding: var(--espacio-12) var(--espacio-16); }
   .tp-perfil { display: none; }
   .tp-menu { flex-direction: column; gap: var(--espacio-4); }
