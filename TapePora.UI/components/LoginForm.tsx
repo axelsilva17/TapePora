@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, LogIn, MapPin } from "lucide-react";
+import { ArrowUp, Eye, EyeOff, LogIn, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -38,6 +38,7 @@ export function LoginForm() {
   const [rolSeleccionado, setRolSeleccionado] = useState<Rol | null>(null);
   const [rolElegido, setRolElegido] = useState<Rol | null>(null);
   const [administradorVisible, setAdministradorVisible] = useState(false);
+  const [mostrarClave, setMostrarClave] = useState(false);
   const clicsTitulo = useRef<number[]>([]);
   const temporizadorClics = useRef<number | undefined>(undefined);
   const router = useRouter();
@@ -202,7 +203,19 @@ export function LoginForm() {
 
       <div className="tp-campo">
         <label htmlFor="clave" className="tp-campo-etiqueta">Contraseña</label>
-        <input id="clave" name="clave" type="password" autoComplete="current-password" className="tp-campo-control" aria-invalid={Boolean(state?.fieldErrors?.clave)} aria-describedby={state?.fieldErrors?.clave ? "error-clave" : undefined} />
+        <div className="relative">
+          <input id="clave" name="clave" type={mostrarClave ? "text" : "password"} autoComplete="current-password" className="tp-campo-control" style={{ width: "100%", paddingRight: "2.75rem", boxSizing: "border-box" }} aria-invalid={Boolean(state?.fieldErrors?.clave)} aria-describedby={state?.fieldErrors?.clave ? "error-clave" : undefined} />
+          <button
+            type="button"
+            onClick={() => setMostrarClave((visible) => !visible)}
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[var(--radio-item)] text-[var(--color-texto-secundario)] transition-colors hover:text-[var(--color-texto-principal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-primario)]"
+            aria-label={mostrarClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-pressed={mostrarClave}
+            title={mostrarClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+          >
+            {mostrarClave ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+          </button>
+        </div>
         <Errores id="error-clave" mensajes={state?.fieldErrors?.clave} />
       </div>
 
