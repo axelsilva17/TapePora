@@ -9,6 +9,9 @@ public class ResumenEstadisticasDto
     public ResumenUsuariosDto Usuarios { get; set; } = new();
     public int CuadrillasActivas { get; set; }
     public IReadOnlyList<ReporteRecienteDto> UltimosReportes { get; set; } = Array.Empty<ReporteRecienteDto>();
+    public IReadOnlyList<RankingCuadrillaDto> RankingCuadrillas { get; set; } = Array.Empty<RankingCuadrillaDto>();
+    public IReadOnlyList<ZonaReportadaDto> ZonasMasReportadas { get; set; } = Array.Empty<ZonaReportadaDto>();
+    public IReadOnlyList<TendenciaDiaDto> ReportesPorDia { get; set; } = Array.Empty<TendenciaDiaDto>();
 }
 
 public class ResumenReportesDto
@@ -62,4 +65,25 @@ public class ReporteRecienteDto
     public string Nivel { get; set; } = string.Empty;
     public string? Direccion { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>Cuadrilla con su cantidad de tareas resueltas, para el ranking del panel.</summary>
+public class RankingCuadrillaDto
+{
+    public string Nombre { get; set; } = string.Empty;
+    public int Resueltas { get; set; }
+}
+
+/// <summary>Zona cortada con su cantidad de reportes asociados, para el ranking del panel.</summary>
+public class ZonaReportadaDto
+{
+    public string Descripcion { get; set; } = string.Empty;
+    public int Reportes { get; set; }
+}
+
+/// <summary>Cantidad de reportes creados en un día (fecha ya expresada en hora local del COE).</summary>
+public class TendenciaDiaDto
+{
+    public DateTime Fecha { get; set; }
+    public int Reportes { get; set; }
 }

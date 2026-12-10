@@ -46,6 +46,9 @@ export interface ResumenEstadisticas {
   };
   cuadrillasActivas: number;
   ultimosReportes: ReporteReciente[];
+  rankingCuadrillas: { nombre: string; resueltas: number }[];
+  zonasMasReportadas: { descripcion: string; reportes: number }[];
+  reportesPorDia: { fecha: string; reportes: number }[];
 }
 
 // Semáforo de calles: son los mismos colores del mapa, para que el panel hable
@@ -218,6 +221,75 @@ function EstadoCiudad({ resumen }: { resumen: ResumenEstadisticas }) {
   );
 }
 
+function TendenciaReportes({ dias }: { dias: ResumenEstadisticas["reportesPorDia"] }) {
+  const formateadorDia = new Intl.DateTimeFormat("es-AR", { weekday: "short" });
+  const maximo = Math.max(1, ...dias.map((dia) => dia.reportes));
+
+  return (
+    <Tarjeta
+      titulo="Reportes por día"
+      icono={Activity}
+      acento="var(--color-primario)"
+      tinte="var(--color-primario-suave)"
+      className="md:col-span-2"
+    >
+      {dias.length === 0 ? (
+        <p className="text-sm text-[var(--color-texto-secundario)]">Sin datos todavía.</p>
+      ) : (
+        <div className="flex items-stretch justify-between gap-2">
+          {dias.map((dia) => {
+            // "YYYY-MM-DD..." → fecha local sin corrimiento de zona horaria.
+            const [anio, mes, fechaDia] = dia.fecha.slice(0, 10).split("-").map(Number);
+            const fechaLocal = new Date(anio, mes - 1, fechaDia);
+            const etiqueta = Number.isNaN(fechaLocal.getTime()) ? "" : formateadorDia.format(fechaLocal);
+            return (
+              <div key={dia.fecha} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                <span className="text-[11px] font-semibold tabular-nums text-[var(--color-texto-principal)]">{dia.reportes}</span>
+                <div className="flex h-24 w-full items-end">
+                  <div
+                    className="w-full rounded-t-[3px]"
+                    style={{
+                      height: `${(dia.reportes / maximo) * 100}%`,
+                      minHeight: dia.reportes > 0 ? 4 : 2,
+                      backgroundColor: dia.reportes > 0 ? "var(--color-primario)" : "var(--color-neutro-suave)",
+                    }}
+                    title={`${etiqueta}: ${dia.reportes} reportes`}
+                  />
+                </div>
+                <span className="text-[10px] uppercase tracking-wide text-[var(--color-texto-secundario)]">{etiqueta}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Tarjeta>
+  );
+}
+
+function ListaRanking({ items, color }: { items: { etiqueta: string; valor: number }[]; color: string }) {
+  const maximo = Math.max(1, ...items.map((item) => item.valor));
+
+  if (items.length === 0) {
+    return <p className="text-sm text-[var(--color-texto-secundario)]">Sin datos todavía.</p>;
+  }
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map((item, indice) => (
+        <li key={`${item.etiqueta}-${indice}`} className="min-w-0">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate text-sm text-[var(--color-texto-principal)]">{item.etiqueta}</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--color-texto-principal)]">{item.valor}</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-neutro-suave)]">
+            <div className="h-full rounded-full" style={{ width: `${(item.valor / maximo) * 100}%`, backgroundColor: color }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }) {
   const { reportes, tareas, zonas, usuarios } = resumen;
 
@@ -264,45 +336,57 @@ export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }
             <FilaMetrica etiqueta="Administradores" valor={usuarios.administradores} punto="var(--color-texto-principal)" />
           </div>
         </Tarjeta>
+      </div>
 
-        <Tarjeta
-          titulo="Últimos reportes"
-          icono={Activity}
-          acento="var(--color-primario)"
-          tinte="var(--color-primario-suave)"
-          className="md:col-span-2 xl:col-span-4"
-        >
-          {resumen.ultimosReportes.length === 0 ? (
-            <p className="text-sm text-[var(--color-texto-secundario)]">Sin reportes todavía.</p>
-          ) : (
-            <ul className="flex flex-col gap-2.5">
-              {resumen.ultimosReportes.map((reporte) => (
-                <li
-                  key={reporte.id}
-                  className="flex min-w-0 flex-col gap-1 rounded-[var(--radio-item)] border-l-2 bg-[var(--color-neutro-suave)]/40 py-2.5 pl-3 pr-2"
-                  style={{ borderColor: colorEstado[reporte.estado] ?? "var(--color-borde)" }}
-                >
-                  <p className="min-w-0 break-words text-sm font-medium text-[var(--color-texto-principal)]">
-                    {reporte.descripcion || "Sin descripción"}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className={`pildora ${claseEstadoReporte[reporte.estado] ?? ""}`}>
-                      {etiquetaEstado[reporte.estado] ?? reporte.estado}
-                    </span>
-                    <span className={`pildora ${claseNivel[reporte.nivel] ?? ""}`}>
-                      {etiquetaNivel[reporte.nivel] ?? reporte.nivel}
-                    </span>
-                    <FechaCorta iso={reporte.createdAt} />
-                  </div>
-                  <p className="min-w-0 break-words text-xs text-[var(--color-texto-secundario)]">
-                    {reporte.direccion ?? "Sin dirección"}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <TendenciaReportes dias={resumen.reportesPorDia} />
+
+        <Tarjeta titulo="Ranking de cuadrillas" icono={ClipboardList} acento="var(--color-transitable)" tinte="var(--color-primario-suave)">
+          <ListaRanking
+            items={resumen.rankingCuadrillas.map((cuadrilla) => ({ etiqueta: cuadrilla.nombre, valor: cuadrilla.resueltas }))}
+            color="var(--color-transitable)"
+          />
+        </Tarjeta>
+
+        <Tarjeta titulo="Zonas más reportadas" icono={MapPin} acento="var(--color-cortada)" tinte="var(--color-alerta-suave)">
+          <ListaRanking
+            items={resumen.zonasMasReportadas.map((zona) => ({ etiqueta: zona.descripcion, valor: zona.reportes }))}
+            color="var(--color-cortada)"
+          />
         </Tarjeta>
       </div>
+
+      <Tarjeta titulo="Últimos reportes" icono={Activity} acento="var(--color-primario)" tinte="var(--color-primario-suave)">
+        {resumen.ultimosReportes.length === 0 ? (
+          <p className="text-sm text-[var(--color-texto-secundario)]">Sin reportes todavía.</p>
+        ) : (
+          <ul className="flex flex-col gap-2.5">
+            {resumen.ultimosReportes.map((reporte) => (
+              <li
+                key={reporte.id}
+                className="flex min-w-0 flex-col gap-1 rounded-[var(--radio-item)] border-l-2 bg-[var(--color-neutro-suave)]/40 py-2.5 pl-3 pr-2"
+                style={{ borderColor: colorEstado[reporte.estado] ?? "var(--color-borde)" }}
+              >
+                <p className="min-w-0 break-words text-sm font-medium text-[var(--color-texto-principal)]">
+                  {reporte.descripcion || "Sin descripción"}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className={`pildora ${claseEstadoReporte[reporte.estado] ?? ""}`}>
+                    {etiquetaEstado[reporte.estado] ?? reporte.estado}
+                  </span>
+                  <span className={`pildora ${claseNivel[reporte.nivel] ?? ""}`}>
+                    {etiquetaNivel[reporte.nivel] ?? reporte.nivel}
+                  </span>
+                  <FechaCorta iso={reporte.createdAt} />
+                </div>
+                <p className="min-w-0 break-words text-xs text-[var(--color-texto-secundario)]">
+                  {reporte.direccion ?? "Sin dirección"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
     </div>
   );
 }

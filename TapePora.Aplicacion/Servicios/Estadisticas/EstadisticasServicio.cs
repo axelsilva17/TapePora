@@ -101,6 +101,54 @@ public class EstadisticasServicio : IEstadisticasServicio
             })
             .ToList();
 
+        // Ranking de cuadrillas por tareas resueltas (el nombre sale de las cuadrillas activas).
+        var nombreCuadrilla = cuadrillas.ToDictionary(cuadrilla => cuadrilla.Id, cuadrilla => cuadrilla.Nombre);
+        resumen.RankingCuadrillas = tareas
+            .Where(tarea => tarea.Estado == EstadoTarea.Resuelto && tarea.CuadrillaId.HasValue)
+            .GroupBy(tarea => tarea.CuadrillaId!.Value)
+            .Select(grupo => new RankingCuadrillaDto
+            {
+                Nombre = nombreCuadrilla.TryGetValue(grupo.Key, out var nombre) ? nombre : "Cuadrilla sin nombre",
+                Resueltas = grupo.Count(),
+            })
+            .OrderByDescending(fila => fila.Resueltas)
+            .Take(5)
+            .ToList();
+
+        // Zonas cortadas con más reportes asociados.
+        var descripcionZona = zonas.ToDictionary(zona => zona.Id, zona => zona.Descripcion);
+        resumen.ZonasMasReportadas = reportes
+            .Where(reporte => reporte.ZonaCortadaId.HasValue)
+            .GroupBy(reporte => reporte.ZonaCortadaId!.Value)
+            .Select(grupo => new ZonaReportadaDto
+            {
+                Descripcion = descripcionZona.TryGetValue(grupo.Key, out var descripcion) ? descripcion : "Zona sin descripción",
+                Reportes = grupo.Count(),
+            })
+            .OrderByDescending(fila => fila.Reportes)
+            .Take(5)
+            .ToList();
+
+        // Tendencia: reportes creados por día en los últimos 7 días (incluye los días en cero).
+        // Se agrupa por fecha local del COE (UTC-3) para que el "día" coincida con el del operador.
+        const int offsetCoe = -3;
+        var hoyLocal = DateTime.UtcNow.AddHours(offsetCoe).Date;
+        var inicioLocal = hoyLocal.AddDays(-6);
+        var reportesPorFecha = reportes
+            .Select(reporte => reporte.CreatedAt.AddHours(offsetCoe).Date)
+            .Where(fecha => fecha >= inicioLocal && fecha <= hoyLocal)
+            .GroupBy(fecha => fecha)
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.Count());
+        resumen.ReportesPorDia = Enumerable
+            .Range(0, 7)
+            .Select(indice => inicioLocal.AddDays(indice))
+            .Select(fecha => new TendenciaDiaDto
+            {
+                Fecha = fecha,
+                Reportes = reportesPorFecha.TryGetValue(fecha, out var cantidad) ? cantidad : 0,
+            })
+            .ToList();
+
         return resumen;
     }
 }

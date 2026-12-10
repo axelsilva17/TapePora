@@ -49,8 +49,9 @@ function BarraLateral({ visible, alAlternarNavegacion }: { visible: boolean; alA
   const { usuario, cerrarSesion } = useAutenticacion();
   const seccionesVisibles = enlaces.filter((seccion) => !seccion.roles || (usuario != null && seccion.roles.includes(usuario.rol)));
   const esVecino = usuario?.rol === "Persona";
-  const etiquetaContexto = esVecino ? "VECINO" : "CENTRO DE OPERACIONES";
-  const ariaMenu = esVecino ? "Secciones del vecino" : "Secciones del centro de operaciones";
+  const esAdmin = usuario?.rol === "Administrador";
+  const etiquetaContexto = esVecino ? "VECINO" : esAdmin ? "ADMINISTRACIÓN" : "CENTRO DE OPERACIONES";
+  const ariaMenu = esVecino ? "Secciones del vecino" : esAdmin ? "Secciones de administración" : "Secciones del centro de operaciones";
   const etiquetaNavegacion = visible ? "Ocultar navegación" : "Mostrar navegación";
 
   return (
@@ -100,7 +101,8 @@ function Cabecera() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [navegacionVisible, setNavegacionVisible] = useNavegacionVisible();
   const { usuario } = useAutenticacion();
-  const esCoe = usuario?.rol === "OperadorCoe" || usuario?.rol === "Administrador";
+  // El copiloto es una herramienta operativa del COE: el administrador no lo usa.
+  const mostrarCopiloto = usuario?.rol === "OperadorCoe";
 
   return (
     <div className="tp-shell">
@@ -110,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="tp-content">{children}</main>
         <PieDePagina />
       </div>
-      {esCoe ? <CopilotoOperativo /> : null}
+      {mostrarCopiloto ? <CopilotoOperativo /> : null}
     </div>
   );
 }
