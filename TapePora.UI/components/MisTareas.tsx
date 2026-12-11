@@ -51,6 +51,16 @@ function TarjetaTarea({ tarea, onAvanzar, ocupada }: { tarea: TareaDto; onAvanza
   );
 }
 
+function Paginador({ pagina, total, onCambiar, etiqueta }: { pagina: number; total: number; onCambiar: (pagina: number) => void; etiqueta: string }) {
+  return (
+    <nav aria-label={`Paginación de ${etiqueta}`} className="flex items-center justify-between gap-2 pt-1">
+      <button type="button" onClick={() => onCambiar(pagina - 1)} disabled={pagina <= 1} className="tp-boton tp-boton-secundario">Anterior</button>
+      <span className="text-xs text-slate-500">Página {pagina} de {total}</span>
+      <button type="button" onClick={() => onCambiar(pagina + 1)} disabled={pagina >= total} className="tp-boton tp-boton-secundario">Siguiente</button>
+    </nav>
+  );
+}
+
 export default function MisTareas() {
   const [tareas, setTareas] = useState<TareaDto[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -137,8 +147,13 @@ export default function MisTareas() {
 
   const pendientesPaginadas = paginar(pendientes, paginaPendientes);
   const resueltasPaginadas = paginar(resueltas, paginaResueltas);
-  const paginaPendActual = Math.min(paginaPendientes, totalPaginas(pendientes));
-  const paginaResActual = Math.min(paginaResueltas, totalPaginas(resueltas));
+  const totalPaginasPendientes = totalPaginas(pendientes);
+  const totalPaginasResueltas = totalPaginas(resueltas);
+  const paginaPendActual = Math.min(paginaPendientes, totalPaginasPendientes);
+  const paginaResActual = Math.min(paginaResueltas, totalPaginasResueltas);
+
+  function cambiarPaginaPendientes(pagina: number) { setPaginaPendientes(Math.max(1, Math.min(pagina, totalPaginasPendientes))); }
+  function cambiarPaginaResueltas(pagina: number) { setPaginaResueltas(Math.max(1, Math.min(pagina, totalPaginasResueltas))); }
 
   if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
 
@@ -213,11 +228,17 @@ export default function MisTareas() {
             </div>
             {pendientes.length === 0 ? <p className="text-sm text-slate-500">No hay tareas pendientes en este momento.</p>
               : pendientesPaginadas.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}
+            {pendientes.length > 0 && (
+              <Paginador etiqueta="tareas pendientes" pagina={paginaPendActual} total={totalPaginasPendientes} onCambiar={cambiarPaginaPendientes} />
+            )}
           </div>
           <div className="space-y-3">
             <h2 className="text-sm font-semibold">Resueltas ({resueltas.length})</h2>
             {resueltas.length === 0 ? <p className="text-sm text-slate-500">Todavía no hay tareas resueltas.</p>
               : <div className="space-y-3 opacity-70">{resueltasPaginadas.map((t) => <TarjetaTarea key={t.id} tarea={t} onAvanzar={avanzar} ocupada={accionId !== null} />)}</div>}
+            {resueltas.length > 0 && (
+              <Paginador etiqueta="tareas resueltas" pagina={paginaResActual} total={totalPaginasResueltas} onCambiar={cambiarPaginaResueltas} />
+            )}
           </div>
         </div>
       )}
