@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
@@ -35,7 +36,7 @@ function AccesosRapidos({ rol }: { rol: Rol }) {
   return (
     <section className="space-y-2" aria-labelledby="perfil-accesos">
       <h3 className="text-sm font-semibold" id="perfil-accesos">Accesos de {ETIQUETAS_ROL[rol]}</h3>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
         {ENLACES_POR_ROL[rol].map((e) => (
           <Link key={e.ruta} href={e.ruta} className="tp-boton tp-boton-secundario">{e.etiqueta}</Link>
         ))}
@@ -53,6 +54,21 @@ function PreferenciaLocal({ id, etiqueta, descripcion, activa, alCambiar }: { id
         <span className="block text-xs text-slate-500">{descripcion}</span>
       </label>
     </div>
+  );
+}
+
+function SeccionDesplegable({ titulo, ayuda, children, className = "", tarjeta = false }: { titulo: string; ayuda?: string; children: ReactNode; className?: string; tarjeta?: boolean }) {
+  return (
+    <details className={`tp-desplegable ${tarjeta ? "rounded-lg border border-[var(--color-menta)] bg-white p-4" : ""} ${className}`}>
+      <summary>
+        <span>{titulo}</span>
+        <span className="tp-desplegable-icono" aria-hidden="true"><ChevronDown size={16} /></span>
+      </summary>
+      <div className="space-y-3 pt-3">
+        {ayuda && <p className="text-xs text-slate-500">{ayuda}</p>}
+        {children}
+      </div>
+    </details>
   );
 }
 
@@ -99,12 +115,11 @@ function PreferenciasNotificaciones() {
   }
 
   return (
-    <section className="space-y-2 border-t border-[var(--color-menta)] pt-3" aria-labelledby="perfil-notificaciones">
-      <h3 className="text-sm font-semibold" id="perfil-notificaciones">Opciones de notificación</h3>
-      <p className="text-xs text-slate-500">
-        Tus elecciones se guardan en este dispositivo. Por ahora no se envían notificaciones reales; estas
-        opciones quedan listas para cuando el backend las soporte.
-      </p>
+    <SeccionDesplegable
+      tarjeta
+      titulo="Opciones de notificación"
+      ayuda="Tus elecciones se guardan en este dispositivo. Por ahora no se envían notificaciones reales; estas opciones quedan listas para cuando el backend las soporte."
+    >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {OPCIONES_NOTIFICACION.map((opcion) => (
           <PreferenciaLocal
@@ -117,7 +132,7 @@ function PreferenciasNotificaciones() {
           />
         ))}
       </div>
-    </section>
+    </SeccionDesplegable>
   );
 }
 
@@ -137,7 +152,7 @@ function ContadorVecinos() {
   }, []);
 
   return (
-    <section className="space-y-2 border-t border-[var(--color-menta)] pt-3" aria-labelledby="perfil-vecinos">
+    <section className="space-y-2" aria-labelledby="perfil-vecinos">
       <h3 className="text-sm font-semibold" id="perfil-vecinos">Vecinos registrados</h3>
       <div className="rounded-md border border-[var(--color-menta)] bg-slate-50 p-3 text-sm">
         {estado === "cargando" && <p role="status">Cargando el total de vecinos registrados...</p>}
@@ -154,12 +169,14 @@ function PreferenciasCoe() {
   const [avisos, setAvisos] = useState(false);
   const [disponible, setDisponible] = useState(false);
   return (
-    <section className="space-y-2 border-t border-[var(--color-menta)] pt-3" aria-labelledby="perfil-preferencias-coe">
-      <h3 className="text-sm font-semibold" id="perfil-preferencias-coe">Preferencias de trabajo</h3>
-      <p className="text-xs text-slate-500">Estas opciones solo cambian esta pantalla; no se guardan en el servidor.</p>
+    <SeccionDesplegable
+      titulo="Preferencias de trabajo"
+      ayuda="Estas opciones solo cambian esta pantalla; no se guardan en el servidor."
+      className="border-t border-[var(--color-menta)] pt-3"
+    >
       <PreferenciaLocal id="coe-avisos-reportes" etiqueta="Avisos de nuevos reportes" descripcion="Preferencia local, sin notificaciones reales." activa={avisos} alCambiar={setAvisos} />
       <PreferenciaLocal id="coe-disponibilidad" etiqueta="Disponible para tareas" descripcion="Preferencia local, sin cambios en el servidor." activa={disponible} alCambiar={setDisponible} />
-    </section>
+    </SeccionDesplegable>
   );
 }
 
@@ -167,12 +184,14 @@ function PreferenciasAdministrador() {
   const [resumen, setResumen] = useState(false);
   const [avisosUsuarios, setAvisosUsuarios] = useState(false);
   return (
-    <section className="space-y-2 border-t border-[var(--color-menta)] pt-3" aria-labelledby="perfil-preferencias-admin">
-      <h3 className="text-sm font-semibold" id="perfil-preferencias-admin">Preferencias de administración</h3>
-      <p className="text-xs text-slate-500">Estas opciones solo cambian esta pantalla; no se guardan en el servidor.</p>
+    <SeccionDesplegable
+      titulo="Preferencias de administración"
+      ayuda="Estas opciones solo cambian esta pantalla; no se guardan en el servidor."
+      className="border-t border-[var(--color-menta)] pt-3"
+    >
       <PreferenciaLocal id="admin-resumen" etiqueta="Resumen de actividad" descripcion="Preferencia local, sin resúmenes reales." activa={resumen} alCambiar={setResumen} />
       <PreferenciaLocal id="admin-usuarios" etiqueta="Avisos de nuevos usuarios" descripcion="Preferencia local, sin notificaciones reales." activa={avisosUsuarios} alCambiar={setAvisosUsuarios} />
-    </section>
+    </SeccionDesplegable>
   );
 }
 
@@ -224,8 +243,8 @@ function VistaCuadrilla() {
 function ContenidoPorRol({ rol, nombreUsuario }: { rol: Rol; nombreUsuario: string }) {
   switch (rol) {
     case "Persona": return <VistaPersona nombreUsuario={nombreUsuario} />;
-    case "OperadorCoe": return (<><AccesosRapidos rol="OperadorCoe" /><ContadorVecinos /><PreferenciasCoe /></>);
-    case "Administrador": return (<><AccesosRapidos rol="Administrador" /><ContadorVecinos /><PreferenciasAdministrador /></>);
+    case "OperadorCoe": return (<><ContadorVecinos /><PreferenciasCoe /></>);
+    case "Administrador": return (<><ContadorVecinos /><PreferenciasAdministrador /></>);
     case "Cuadrilla": return <VistaCuadrilla />;
     default: return null;
   }
@@ -281,26 +300,22 @@ export default function MiPerfil() {
         </Bloque>
 
         <Bloque>
-          <h2 className="text-sm font-semibold">Datos de la cuenta</h2>
-          <dl className="space-y-1 text-sm">
-            <div className="flex justify-between gap-3"><dt className="text-slate-500">Usuario</dt><dd>{usuario.nombreUsuario}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-slate-500">Rol</dt><dd>{ETIQUETAS_ROL[usuario.rol]}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-slate-500">Identificador (Guid)</dt><dd className="break-all text-right">{usuario.id}</dd></div>
-          </dl>
+          <SeccionDesplegable titulo="Datos de la cuenta">
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Usuario</dt><dd>{usuario.nombreUsuario}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Rol</dt><dd>{ETIQUETAS_ROL[usuario.rol]}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Identificador (Guid)</dt><dd className="break-all text-right">{usuario.id}</dd></div>
+            </dl>
+          </SeccionDesplegable>
           <button type="button" onClick={cerrarSesion} className="tp-boton tp-boton-secundario">Cerrar sesión</button>
         </Bloque>
       </div>
 
       <Bloque>
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">Sección de {ETIQUETAS_ROL[usuario.rol]}</h2>
-        </div>
         <ContenidoPorRol rol={usuario.rol} nombreUsuario={usuario.nombreUsuario} />
       </Bloque>
 
-      <Bloque>
-        <PreferenciasNotificaciones />
-      </Bloque>
+      <PreferenciasNotificaciones />
     </section>
   );
 }
