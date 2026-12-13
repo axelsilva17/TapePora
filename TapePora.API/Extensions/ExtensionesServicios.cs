@@ -10,6 +10,7 @@ using TapePora.Aplicacion.Servicios.Copiloto;
 using TapePora.Aplicacion.Servicios.Estadisticas;
 using TapePora.Aplicacion.Servicios.Mapa;
 using TapePora.Aplicacion.Servicios.Reportes;
+using TapePora.Aplicacion.Servicios.Sincronizacion;
 using TapePora.Aplicacion.Servicios.TareasCuadrillas;
 using TapePora.Aplicacion.Servicios.Usuarios;
 using TapePora.Aplicacion.Servicios.ZonasCortadas;
@@ -34,6 +35,9 @@ public static class ExtensionesServicios
 
         // mapa público: arma los puntos de estado de calle para el invitado
         servicios.AddScoped<IMapaServicio, MapaServicio>();
+
+        // paneles en vivo: un solo endpoint liviano en lugar de pollear los listados completos
+        servicios.AddScoped<ISincronizacionServicio, SincronizacionServicio>();
 
         return servicios;
     }

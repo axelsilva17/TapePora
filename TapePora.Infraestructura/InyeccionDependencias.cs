@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TapePora.Aplicacion.Interfaces;
 using TapePora.Aplicacion.Servicios;
+using TapePora.Infraestructura.Consultas;
 using TapePora.Infraestructura.Ia;
 using TapePora.Infraestructura.Mapa;
 using TapePora.Infraestructura.Persistencia;
@@ -81,6 +82,9 @@ public static class InyeccionDependencias
         servicios.AddScoped<IRepositorioCuadrillas, RepositorioCuadrillas>();
         servicios.AddScoped<IRepositorioTareasEstadoHistorial, RepositorioTareasEstadoHistorial>();
         servicios.AddScoped<IRepositorioTurnos, RepositorioTurnos>();
+
+        // lado de lectura de los paneles en vivo: proyecciones y agregados, sin repositorios de escritura
+        servicios.AddScoped<IConsultasPanel, ConsultasPanel>();
         servicios.AddScoped<IServicioClaves, ServicioClaves>();
         servicios.AddScoped<IServicioSemilla, ServicioSemilla>();
 
