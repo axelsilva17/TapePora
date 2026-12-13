@@ -103,7 +103,7 @@ export default function DetalleTarea({ id }: { id: string }) {
               <>
                 {reporte.fotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={reporte.fotoUrl} alt="Foto del reporte de origen" className="max-h-48 w-full rounded-md object-cover" />
+                  <img src={reporte.fotoUrl} alt="Foto del reporte de origen" className="mx-auto block max-h-48 w-auto max-w-full rounded-md object-contain" />
                 ) : <p className="text-sm text-slate-500">Sin foto disponible</p>}
                 <div className="h-48 overflow-hidden rounded-md"><MapaPunto punto={reporte.lat != null && reporte.lng != null ? [reporte.lat, reporte.lng] : null} alElegir={() => {}} /></div>
               </>

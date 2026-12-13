@@ -65,6 +65,7 @@ export default function NuevoReporte() {
   const [errorEnvio, setErrorEnvio] = useState("");
   const [punto, setPunto] = useState<Punto | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const comentarioRef = useRef<HTMLTextAreaElement>(null);
 
   const elegirPunto = (lat: number, lng: number) => {
     setPunto([lat, lng]);
@@ -99,6 +100,12 @@ export default function NuevoReporte() {
   const handleEnviar = async () => {
     if (punto === null) {
       setErrorEnvio("Marcá el lugar en el mapa o usá el GPS antes de enviar.");
+      return;
+    }
+
+    if (comentario.trim().length === 0) {
+      setErrorEnvio("Contanos qué está pasando: sin un comentario la cuadrilla no sabe qué llevar.");
+      comentarioRef.current?.focus();
       return;
     }
 
@@ -187,7 +194,7 @@ export default function NuevoReporte() {
           >
             {photoSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoSrc} alt="Vista previa de la foto" className="h-full w-full object-cover" />
+              <img src={photoSrc} alt="Vista previa de la foto" className="h-full w-full bg-white object-contain" />
             ) : (
               <span>Haz clic o toca para sacar / elegir foto</span>
             )}
@@ -230,18 +237,22 @@ export default function NuevoReporte() {
         {/* Comentario */}
         <div>
           <label htmlFor="comentario" className="block text-sm font-medium">
-            Comentario (opcional)
+            Comentario (obligatorio)
           </label>
           <textarea
             id="comentario"
             rows={3}
+            required
+            aria-required="true"
+            aria-invalid={errorEnvio.includes("comentario")}
+            ref={comentarioRef}
             value={comentario}
             onChange={(e) => setComentario(e.target.value)}
             placeholder="Ej: agua hasta la vereda, no se ve el cordón"
             maxLength={200}
             className="mt-1 w-full rounded-md border border-[var(--color-menta)] px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
           />
-          <p className="mt-1 text-xs text-slate-500">Máximo 200 caracteres</p>
+          <p className="mt-1 text-xs text-slate-500">Es lo que le cuenta a la cuadrilla qué se va a encontrar. Máximo 200 caracteres.</p>
         </div>
 
         {errorEnvio && (

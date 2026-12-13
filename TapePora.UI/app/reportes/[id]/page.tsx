@@ -86,7 +86,7 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
             <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">Foto del reporte</span>
             {reporte.fotoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={reporte.fotoUrl} alt="Foto del reporte" className="mt-2 max-h-80 w-full rounded-md object-cover" />
+              <img src={reporte.fotoUrl} alt="Foto del reporte" className="mx-auto mt-2 block max-h-80 w-auto max-w-full rounded-md object-contain" />
             ) : (
               <p className="mt-2 text-sm text-slate-500">Sin foto disponible</p>
             )}

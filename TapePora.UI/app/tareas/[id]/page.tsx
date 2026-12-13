@@ -156,7 +156,7 @@ export default async function DetalleTareaCoePage({ params }: { params: Promise<
                 {nivel ? <span className={`pildora ${claseClasificacion(nivel)}`}>{nivel}</span> : <p className="text-sm text-slate-500">Sin clasificar</p>}
                 {reporte.fotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={reporte.fotoUrl} alt="Foto del reporte de origen" className="max-h-60 w-full rounded-md object-cover" />
+                  <img src={reporte.fotoUrl} alt="Foto del reporte de origen" className="mx-auto block max-h-60 w-auto max-w-full rounded-md object-contain" />
                 ) : (
                   <p className="text-sm text-slate-500">Sin foto disponible</p>
                 )}
