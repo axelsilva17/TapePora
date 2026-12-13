@@ -149,37 +149,6 @@ En producción los valores anidados se escriben con `__` (por ejemplo `Jwt__Key`
 | `ASPNETCORE_URLS` | URL en la que escucha la API (`http://localhost:5000`) | No |
 | `API_URL` (frontend) | URL del backend; `/api` y `/fotos` se redirigen hacia ahí | No |
 
-> La clave de firma es `Jwt__Key`. La variable `Jwt__IssuerSigningKey` no se usa.
-
-<details>
-<summary>Variables de IA</summary>
-
-| Variable | Descripción | Secreto |
-|---|---|---|
-| `Groq__ApiKey` | Clave de Groq | Sí |
-| `Groq__BaseUrl` | URL base de la API | No |
-| `Groq__Model` | Modelo de texto (`openai/gpt-oss-120b`) | No |
-| `Groq__ModelVision` | Modelo de visión (`qwen/qwen3.8-27b`) | No |
-| `Groq__TiempoLimiteSegundos` | Tiempo límite por llamada | No |
-| `OpenRouter__ApiKey` | Clave de OpenRouter | Sí |
-| `OpenRouter__BaseUrl` | URL base de la API | No |
-| `OpenRouter__Model` | Modelo principal (`openrouter/free`) | No |
-| `OpenRouter__Models__0`, `OpenRouter__Models__1` | Modelos libres de respaldo | No |
-| `OpenRouter__TiempoLimiteSegundos` | Tiempo límite por llamada | No |
-| `Ia__TiempoLimiteSegundos` | Tiempo límite general de IA | No |
-| `Ia__FallosParaCorte` | Fallos consecutivos antes de cortar temporalmente la IA | No |
-
-</details>
-
-<details>
-<summary>Archivos que no se deben versionar</summary>
-
-`Groq`, `OpenRouter`, `Jwt`, `Semilla`, `ConnectionStrings`, `.env`, `.env.local` y `.env.*` (excepto `.env.example`, que solo tiene placeholders). El repo versiona `appsettings.json`, `appsettings.Example.json` y `TapePora.UI/.env.example` sin secretos reales.
-
-La carpeta `base-de-datos/` está en `.gitignore`: puede existir de forma local con scripts o dumps, pero no se sube.
-
-</details>
-
 ## Cómo funciona la IA
 
 - **Proveedores:** Groq primero y OpenRouter como respaldo, ambos con APIs compatibles con el formato OpenAI. Si hay imagen, Groq usa `Groq:ModelVision`; si no hay imagen, usa `Groq:Model`.
