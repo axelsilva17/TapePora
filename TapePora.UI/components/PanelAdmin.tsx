@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Activity, ClipboardList, FileText, MapPin, Users, type LucideIcon } from "lucide-react";
 
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
-import { obtenerPanel } from "@/lib/panel";
+import { consultarPanel, mensajeFalloPanel } from "@/lib/panel";
 
 export interface ReporteReciente {
   id: string;
@@ -93,7 +93,7 @@ const claseEstadoReporte: Record<string, string> = {
 };
 
 /** COE live cadence: refresh the counters every 30 seconds. */
-const INTERVALO_REFRESCO_MS = 30_000;
+const INTERVALO_REFRESCO_MS = 10_000;
 
 // Live freshness: the timestamp below must advance with the counters, not with the server render.
 const formateadorActualizacion = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeStyle: "short" });
@@ -302,25 +302,41 @@ function ListaRanking({ items, color }: { items: { etiqueta: string; valor: numb
 }
 
 export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }) {  const [resumenServidor, setResumenServidor] = useState<ResumenEstadisticas>(resumen); const [resumenVivo, setResumenVivo] = useState<ResumenEstadisticas>(resumen);
+  const [avisoRefresco, setAvisoRefresco] = useState<string | null>(null);
+  const [refrescando, setRefrescando] = useState(false);
 
   // Adopt a newer resumen rendered by the server without an extra effect render.
   if (resumenServidor !== resumen) { setResumenServidor(resumen); setResumenVivo(resumen); }
 
-  // A failed or unexpected refresh keeps the counters already on screen.
+  // A failed or unexpected refresh keeps the counters already on screen, but says why.
   const refrescarContadores = useCallback(async () => {
-    const panel = await obtenerPanel();
-    if (panel === null || panel.contadores === null) return; // 401/500 or cuadrilla role: keep the current data.
-    setResumenVivo(panel.contadores);
+    setRefrescando(true);
+    try {
+      const resultado = await consultarPanel();
+      if (!resultado.ok) {
+        setAvisoRefresco(mensajeFalloPanel(resultado.motivo));
+        return;
+      }
+      if (resultado.panel.contadores === null) return; // Cuadrilla role: no counters to show.
+      setResumenVivo(resultado.panel.contadores);
+      setAvisoRefresco(null);
+    } finally {
+      setRefrescando(false);
+    }
   }, []);
 
-  useRefrescoEnVivo(refrescarContadores, INTERVALO_REFRESCO_MS);
+  useRefrescoEnVivo(refrescarContadores, INTERVALO_REFRESCO_MS, { inmediato: true });
 
   const { reportes, tareas, zonas, usuarios } = resumenVivo;
   const actualizadoEn = formateadorActualizacion.format(new Date(resumenVivo.generadoEn));
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[var(--color-texto-secundario)]">Datos actualizados al {actualizadoEn}</p>
+      <p className="flex flex-wrap items-center gap-3 text-sm text-[var(--color-texto-secundario)]">
+        <span>Datos actualizados al {actualizadoEn}</span>
+        <button type="button" onClick={() => void refrescarContadores()} disabled={refrescando} className="rounded-md border border-[var(--color-menta)] px-2 py-1 text-xs hover:bg-[var(--color-superficie-informativa)] disabled:opacity-50">{refrescando ? "Actualizando…" : "Actualizar ahora"}</button>
+      </p>
+      {avisoRefresco ? <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{avisoRefresco} Se siguen mostrando los últimos datos que recibimos.</p> : null}
       <EstadoCiudad resumen={resumenVivo} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">

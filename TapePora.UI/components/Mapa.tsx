@@ -9,7 +9,9 @@ import {
   TileLayer,
   useMap,
 } from "react-leaflet";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useRefrescoEnVivo, DEFAULT_LIVE_REFRESH_MS } from "@/hooks/useRefrescoEnVivo";
 // el tipo del punto de Leaflet (el que tiene .openPopup()); le cambio el nombre para que no choque con el componente
 import type { CircleMarker as CircleMarkerLeaflet } from "leaflet";
 import { useSearchParams } from "next/navigation";
@@ -187,6 +189,7 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
   const [zonas, setZonas] = useState<ZonaCortadaPublica[]>([]);
   const [sugerencias, setSugerencias] = useState<ZonaCortadaSugerida[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [avisoRefresco, setAvisoRefresco] = useState<string | null>(null);
   // GPS + georef + punto manual
   const [puntoManual, setPuntoManual] = useState<[number, number] | null>(null);
   const [direccionBusqueda, setDireccionBusqueda] = useState("");
@@ -196,35 +199,51 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
   // "manija" para agarrar el punto del reporte elegido y abrirle el popup (arranca vacía)
   const marcadorElegido = useRef<CircleMarkerLeaflet | null>(null);
 
+  // Reports and cut zones are what change minute to minute: load them together so a
+  // silent refresh can reuse the exact same path as the first load.
+  const cargarReportesYZonas = useCallback(
+    async (silencioso: boolean): Promise<void> => {
+      const pedirReportes = publico ? "/api/mapa/publico" : "/api/reportes";
+      const [reportesOk, zonasOk] = await Promise.all([
+        fetch(pedirReportes, { credentials: "include", cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+          .then((lista: unknown) => {
+            setReportes(Array.isArray(lista) ? (lista as ReporteMapa[]) : []);
+            return true;
+          })
+          .catch(() => {
+            // Never blank the map on a failed refresh: keep the pins already drawn.
+            if (!silencioso) {
+              setReportes([]);
+              setError("No se pudieron cargar los reportes.");
+            }
+            return false;
+          }),
+        fetch("/api/zonas/vigentes", { credentials: "include", cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+          .then((lista: unknown) => {
+            setZonas(Array.isArray(lista) ? (lista as ZonaCortadaPublica[]) : []);
+            return true;
+          })
+          .catch(() => {
+            if (!silencioso) setZonas([]);
+            return false;
+          }),
+      ]);
+
+      if (silencioso) {
+        setAvisoRefresco(
+          reportesOk && zonasOk
+            ? null
+            : "No pudimos actualizar el mapa. Seguimos mostrando los últimos datos recibidos.",
+        );
+      }
+    },
+    [publico],
+  );
+
   useEffect(() => {
     let activo = true;
-    setError(null);
-
-    const pedirReportes = publico ? "/api/mapa/publico" : "/api/reportes";
-    fetch(pedirReportes, { credentials: "include" })
-      .then((r) =>
-        r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
-      )
-      .then((lista: unknown) => {
-        if (activo)
-          setReportes(Array.isArray(lista) ? (lista as ReporteMapa[]) : []);
-      })
-      .catch(() => {
-        if (activo) {
-          setReportes([]);
-          setError("No se pudieron cargar los reportes.");
-        }
-      });
-
-    fetch("/api/zonas/vigentes", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
-      .then((lista: unknown) => {
-        if (activo)
-          setZonas(Array.isArray(lista) ? (lista as ZonaCortadaPublica[]) : []);
-      })
-      .catch(() => {
-        if (activo) setZonas([]);
-      });
 
     // sugerencias de zona cortada (IA); en público si falla no bloquea
     fetch("/api/copiloto/sugerir-zona-cortada", { credentials: "include" })
@@ -242,7 +261,13 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
     return () => {
       activo = false;
     };
-  }, [publico]);
+  }, []);
+
+  // Live pins for whoever is watching the map: the COE home must not need a reload.
+  // `inmediato` covers the first load, so mount and refresh share one code path.
+  useRefrescoEnVivo(() => cargarReportesYZonas(true), DEFAULT_LIVE_REFRESH_MS, {
+    inmediato: true,
+  });
 
   const puntos = reportes.filter((r) => r.lat != null && r.lng != null);
   const zonasConCoord = zonas.filter((z) => z.lat != null && z.lng != null);
@@ -370,6 +395,14 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
           role="alert"
         >
           {error}
+        </p>
+      )}
+      {avisoRefresco && (
+        <p
+          className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          role="status"
+        >
+          {avisoRefresco}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

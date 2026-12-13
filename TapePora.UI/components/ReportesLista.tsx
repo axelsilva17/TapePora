@@ -5,14 +5,14 @@ import { createPortal } from "react-dom";
 
 import type { Reporte } from "@/lib/types";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
-import { obtenerPanel } from "@/lib/panel";
+import { consultarPanel, mensajeFalloPanel } from "@/lib/panel";
 
 import { UbicacionReporte } from "@/components/UbicacionReporte";
 import { Clasificacion, type ClasificacionValor } from "@/components/Pildora";
 import { ReporteWorkspacePanel } from "@/components/ReporteWorkspacePanel";
 
-/** COE live cadence: one lightweight panel call every 30 seconds. */
-const INTERVALO_REFRESCO_MS = 30_000;
+/** COE live cadence: one lightweight panel call every 10 seconds. */
+const INTERVALO_REFRESCO_MS = 10_000;
 
 type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
 type FiltroTarea = "Todas" | "Requieren acción" | "Asignadas" | "Resueltas";
@@ -42,18 +42,32 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
   const [pagina, setPagina] = useState(1); const [porPagina, setPorPagina] = useState(20);
   const [ahora] = useState(() => Date.now()); const [idSeleccionado, setIdSeleccionado] = useState<string | null>(null);
   const [reportesServidor, setReportesServidor] = useState<Reporte[]>(reportes); const [reportesVivos, setReportesVivos] = useState<Reporte[]>(reportes);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState<Date | null>(null);
+  const [avisoRefresco, setAvisoRefresco] = useState<string | null>(null);
+  const [refrescando, setRefrescando] = useState(false);
 
   // Adopt a newer list rendered by the server without an extra effect render.
   if (reportesServidor !== reportes) { setReportesServidor(reportes); setReportesVivos(reportes); }
 
-  // A failed or unexpected refresh keeps the list already on screen.
+  // A failed or unexpected refresh keeps the list already on screen, but says why.
   const refrescarReportes = useCallback(async () => {
-    const panel = await obtenerPanel();
-    if (panel === null) return; // 401/500 or unexpected body: keep the current rows.
-    setReportesVivos(panel.reportes);
+    setRefrescando(true);
+    try {
+      const resultado = await consultarPanel();
+      if (resultado.ok) {
+        setReportesVivos(resultado.panel.reportes);
+        setUltimaActualizacion(new Date());
+        setAvisoRefresco(null);
+        return;
+      }
+      setAvisoRefresco(mensajeFalloPanel(resultado.motivo));
+    } finally {
+      setRefrescando(false);
+    }
   }, []);
 
-  useRefrescoEnVivo(refrescarReportes, INTERVALO_REFRESCO_MS);
+  // Refresh on mount too: a missing permission must show up right away, not in 10s.
+  useRefrescoEnVivo(refrescarReportes, INTERVALO_REFRESCO_MS, { inmediato: true });
 
   // Filters, order and page stay in their own state: a new report only changes the data.
   const filtrados = useMemo(() => reportesVivos.filter((reporte) => { const nivel = nivelTexto(reporte.nivel); const coincideClasificacion = filtroClasificacion === "Todos" || nivel === filtroClasificacion; return coincideClasificacion && coincideFiltroTarea(reporte, filtroTarea); }), [reportesVivos, filtroClasificacion, filtroTarea]);
@@ -83,8 +97,14 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
           <label className="filtro text-xs text-[var(--color-texto-secundario)]">Clasificación<select value={filtroClasificacion} onChange={(e) => { setFiltroClasificacion(e.target.value as FiltroClasificacion); setPagina(1); }} className="filtroSelect ml-2"><option value="Todos">Todos</option>{opcionesClasificacion.slice(1).map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
           <label className="filtro text-xs text-[var(--color-texto-secundario)]">Tarea<select value={filtroTarea} onChange={(e) => { setFiltroTarea(e.target.value as FiltroTarea); setPagina(1); }} className="filtroSelect ml-2"><option value="Todas">Todas</option>{opcionesTarea.slice(1).map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
           <label className="filtro text-xs text-[var(--color-texto-secundario)]">Por página<select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className="filtroSelect ml-2">{[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <span className="ml-auto text-xs text-[var(--color-texto-secundario)]">{filtrados.length} reporte{filtrados.length === 1 ? "" : "s"}</span>
+          <span className="ml-auto flex items-center gap-3 text-xs text-[var(--color-texto-secundario)]">
+            <span>{filtrados.length} reporte{filtrados.length === 1 ? "" : "s"}</span>
+            <span aria-live="polite">{ultimaActualizacion ? `Actualizado ${ultimaActualizacion.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Sin actualizar todavía"}</span>
+            <button type="button" onClick={() => void refrescarReportes()} disabled={refrescando} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-[var(--color-superficie-informativa)] disabled:opacity-50">{refrescando ? "Actualizando…" : "Actualizar ahora"}</button>
+          </span>
         </div>
+
+        {avisoRefresco ? <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{avisoRefresco} Se sigue mostrando la última lista que recibimos.</p> : null}
 
         <div className="tablaCard rounded-lg border border-[var(--color-menta)] bg-[var(--color-superficie)] p-4">
           <div className="contenedorTabla">

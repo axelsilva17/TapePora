@@ -59,20 +59,46 @@ export interface PanelSincronizacion {
   contadores: ContadoresPanel | null;
 }
 
+/** Why a panel refresh did not produce data. */
+export type MotivoFalloPanel = "sesion" | "permiso" | "red" | "respuesta";
+
+export type ResultadoPanel =
+  | { ok: true; panel: PanelSincronizacion }
+  | { ok: false; motivo: MotivoFalloPanel };
+
 /**
- * One request for every live screen. Returns null on 401/500 or an unexpected body so
- * callers keep whatever they are already showing.
+ * One request for every live screen, with the reason when it fails so screens can
+ * say what happened instead of silently looking unchanged.
+ */
+export async function consultarPanel(): Promise<ResultadoPanel> {
+  try {
+    const respuesta = await fetch("/api/sincronizacion/panel", { credentials: "include", cache: "no-store" });
+    if (respuesta.status === 401) return { ok: false, motivo: "sesion" };
+    if (respuesta.status === 403) return { ok: false, motivo: "permiso" };
+    if (!respuesta.ok) return { ok: false, motivo: "red" };
+    const datos: unknown = await respuesta.json();
+    if (datos === null || typeof datos !== "object" || Array.isArray(datos)) return { ok: false, motivo: "respuesta" };
+    const panel = datos as PanelSincronizacion;
+    if (!Array.isArray(panel.reportes) || !Array.isArray(panel.tareas)) return { ok: false, motivo: "respuesta" };
+    return { ok: true, panel };
+  } catch {
+    return { ok: false, motivo: "red" };
+  }
+}
+
+/** Human-readable reason for a failed refresh. */
+export function mensajeFalloPanel(motivo: MotivoFalloPanel): string {
+  if (motivo === "sesion") return "Tu sesión venció. Recargá la página para volver a entrar.";
+  if (motivo === "permiso") return "Tu usuario no tiene permiso para ver estos datos.";
+  if (motivo === "respuesta") return "El servidor respondió algo inesperado.";
+  return "No se pudo conectar con el servidor.";
+}
+
+/**
+ * Keeps the old signature for screens that only show data. Returns null on any
+ * failure so callers keep whatever they are already showing.
  */
 export async function obtenerPanel(): Promise<PanelSincronizacion | null> {
-  try {
-    const respuesta = await fetch("/api/sincronizacion/panel", { credentials: "include" });
-    if (!respuesta.ok) return null;
-    const datos: unknown = await respuesta.json();
-    if (datos === null || typeof datos !== "object" || Array.isArray(datos)) return null;
-    const panel = datos as PanelSincronizacion;
-    if (!Array.isArray(panel.reportes) || !Array.isArray(panel.tareas)) return null;
-    return panel;
-  } catch {
-    return null;
-  }
+  const resultado = await consultarPanel();
+  return resultado.ok ? resultado.panel : null;
 }
