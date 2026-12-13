@@ -38,6 +38,7 @@ const enlaces: Seccion[] = [
   { etiqueta: "Panel", ruta: "/admin", icono: LayoutDashboard, roles: ["Administrador"] },
   { etiqueta: "Gestión de Usuarios", ruta: "/usuarios", icono: Users, roles: ["Administrador"] },
   { etiqueta: "Nuevo reporte", ruta: "/nuevo-reporte", icono: MapPin, roles: ["Persona"] },
+  { etiqueta: "Mis reportes", ruta: "/reportes/mis", icono: ClipboardList, roles: ["Persona"] },
 ];
 
 function esEnlaceActivo(ruta: string, pathname: string): boolean {

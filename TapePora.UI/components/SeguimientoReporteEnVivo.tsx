@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { avisarCambio } from "@/lib/avisos";
 import { etiquetaSeguimiento, noticeForTareaEstado, type StatusNotice } from "@/lib/seguimiento";
 import type { Reporte } from "@/lib/types";
 
@@ -57,10 +58,12 @@ export default function SeguimientoReporteEnVivo({ reporteId, seguimiento, estad
 
     const aviso = noticeForTareaEstado(reporteId, nextState, reporteReferencia);
     if (!aviso) return;
+    // Tone, vibration and (when backgrounded) a system notification, same as the list.
+    avisarCambio("TapePora", aviso.message);
     setNotices((actuales) => (actuales.some((n) => n.key === aviso.key) ? actuales : [...actuales, aviso]));
   }, [reporteId, reporteReferencia]);
 
-  useRefrescoEnVivo(refresh);
+  useRefrescoEnVivo(refresh, 15_000, { enSegundoPlano: true });
 
   const dismissNotice = (key: string) => setNotices((actuales) => actuales.filter((n) => n.key !== key));
 

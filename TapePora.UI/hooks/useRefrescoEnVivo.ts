@@ -18,10 +18,11 @@ export const DEFAULT_LIVE_REFRESH_MS = 10_000;
 export function useRefrescoEnVivo(
   refresh: () => void | Promise<void>,
   intervalMs: number = DEFAULT_LIVE_REFRESH_MS,
-  opciones: { inmediato?: boolean } = {},
+  opciones: { inmediato?: boolean; enSegundoPlano?: boolean } = {},
 ): void {
   const refreshRef = useRef(refresh);
   const inmediatoRef = useRef(opciones.inmediato === true);
+  const segundoPlanoRef = useRef(opciones.enSegundoPlano === true);
 
   // Always call the latest callback without restarting the timer.
   useEffect(() => {
@@ -36,7 +37,9 @@ export function useRefrescoEnVivo(
 
     const run = async (): Promise<void> => {
       if (disposed || inFlight) return;
-      if (document.visibilityState === "hidden") return;
+      // Screens that warn the person (the neighbour's own reports) keep checking in
+      // the background so a system notification can still fire.
+      if (document.visibilityState === "hidden" && !segundoPlanoRef.current) return;
       inFlight = true;
       try {
         await refreshRef.current();

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { claseClasificacion } from "@/components/Pildora";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { avisarCambio, estadoPermisoAvisos, pedirPermisoAvisos, prepararSonido, type EstadoPermisoAvisos } from "@/lib/avisos";
 import { descripcionReporte, etiquetaSeguimiento, noticeForTareaEstado, numeroReporte, ubicacionReporte, type StatusNotice } from "@/lib/seguimiento";
 import { NoticeList } from "@/components/SeguimientoReporteEnVivo";
 import type { Reporte } from "@/lib/types";
@@ -18,6 +19,8 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
   const [liveReports, setLiveReports] = useState<Reporte[]>(reportes);
   const [notices, setNotices] = useState<StatusNotice[]>([]);
   const [sourceReports, setSourceReports] = useState<Reporte[]>(reportes);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState<Date | null>(null);
+  const [permiso, setPermiso] = useState<EstadoPermisoAvisos | null>(null);
 
   // Adopt a newer list rendered by the server without an extra effect render.
   if (sourceReports !== reportes) {
@@ -39,14 +42,37 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
       if (aviso) nuevos.push(aviso);
     }
     setLiveReports(siguiente);
+    setUltimaActualizacion(new Date());
+    setPermiso(estadoPermisoAvisos());
     if (nuevos.length === 0) return;
+    // A real change: tone, vibration, and a system notification when the page is hidden.
+    avisarCambio(
+      "TapePora",
+      nuevos.length === 1 ? nuevos[0].message : `${nuevos.length} reportes tuyos cambiaron de estado`,
+    );
     setNotices((actuales) => {
       const knownKeys = new Set(actuales.map((n) => n.key));
       return [...actuales, ...nuevos.filter((n) => !knownKeys.has(n.key))];
     });
   }, [liveReports]);
 
-  useRefrescoEnVivo(refreshReports);
+  useRefrescoEnVivo(refreshReports, 15_000, { enSegundoPlano: true });
+
+  // Audio needs one user gesture before the browser lets us play the tone later.
+  useEffect(() => {
+    const desbloquear = () => prepararSonido();
+    window.addEventListener("pointerdown", desbloquear, { once: true });
+    window.addEventListener("keydown", desbloquear, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", desbloquear);
+      window.removeEventListener("keydown", desbloquear);
+    };
+  }, []);
+
+  async function activarAvisos() {
+    prepararSonido();
+    setPermiso(await pedirPermisoAvisos());
+  }
 
   const dismissNotice = (key: string) => setNotices((actuales) => actuales.filter((n) => n.key !== key));
 
@@ -59,12 +85,21 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
     <div className="space-y-4">
       <NoticeList notices={notices} onDismiss={dismissNotice} />
 
-      <div className="flex items-center gap-2 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
         <label>Por página
           <select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className="ml-2 rounded-md border border-[var(--color-menta)] px-2 py-1 text-sm text-slate-900">
             {[10, 20, 50].map((n) => (<option key={n} value={n}>{n}</option>))}
           </select>
         </label>
+        <span className="ml-auto flex flex-wrap items-center gap-3">
+          <span aria-live="polite">{ultimaActualizacion ? `Actualizado ${ultimaActualizacion.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Actualizando…"}</span>
+          {permiso === "default" ? (
+            <button type="button" onClick={() => void activarAvisos()} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100">Activar sonido y avisos</button>
+          ) : permiso === "denied" ? (
+            <span>Los avisos del sistema están bloqueados en este navegador; el sonido sí funciona con la página abierta.</span>
+          ) : null}
+          <button type="button" onClick={() => void refreshReports()} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100">Actualizar ahora</button>
+        </span>
       </div>
 
       <ul className="space-y-3">
