@@ -206,7 +206,7 @@ Los cuatro usuarios de demostración se crean con la semilla (`ServicioSemilla`)
 | `ramiro.ojeda` | Vecino (`Persona`) | `tapeDemo123` |
 | `admin.tapepora` | Administrador | `tapeDemo123` |
 
-> ⚠️ Son cuentas de demostración: en un despliegue real hay que cambiar `Semilla__Clave` por un secreto fuerte y no publicar estas credenciales.
+> ⚠️ Son cuentas de demostración.
 
 - JWT en cookie `httpOnly` (`SameSite=Lax`, path `/`, con expiración). No se usa `localStorage` ni `Authorization: Bearer`.
 - `GET /api/autenticacion/me` devuelve la sesión actual.
