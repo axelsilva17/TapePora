@@ -3,7 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { claseClasificacion } from "@/components/Pildora";
 
 import { ReporteWorkspacePanel } from "@/components/ReporteWorkspacePanel";
+import SeguimientoReporteEnVivo from "@/components/SeguimientoReporteEnVivo";
 import { apiGet, ErrorApi } from "@/lib/api";
+import { descripcionReporte, etiquetaSeguimiento, numeroReporte, ubicacionReporte } from "@/lib/seguimiento";
 import type { Reporte } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -14,26 +16,6 @@ const nivelParaClasificacion: Record<string, string> = {
   Precaucion: "Precaución",
   NoSePuedePasar: "No se puede pasar",
 };
-
-function numeroReporte(numero: number | null | undefined): string {
-  const valor = typeof numero === "number" && numero > 0 ? numero : 0;
-  return `R-${valor.toString().padStart(3, "0")}`;
-}
-
-function ubicacionReporte(reporte: Reporte): string {
-  const direccion = reporte.direccion?.trim();
-  if (direccion) return direccion;
-  if (reporte.lat !== null && reporte.lng !== null) return `${reporte.lat}, ${reporte.lng}`;
-  return "Sin ubicación escrita";
-}
-
-function seguimientoDe(reporte: Reporte): string {
-  if (reporte.tareaEstado === "Resuelto") return "Resuelta";
-  if (reporte.tareaEstado === "EnCamino") return "Cuadrilla en camino";
-  if (reporte.tareaEstado === "Libre") return "Tarea asignada";
-  if (reporte.estado === "Clasificado") return "Clasificada";
-  return "Recibida";
-}
 
 function formatearFecha(iso?: string): string {
   if (!iso) return "Fecha no disponible";
@@ -91,7 +73,7 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
             </div>
             <div>
               <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">Seguimiento</span>
-              <span className="mt-1 block">{seguimientoDe(reporte)}</span>
+              <SeguimientoReporteEnVivo reporteId={reporte.id} seguimiento={etiquetaSeguimiento(reporte)} estadoInicial={reporte.tareaEstado ?? null} reporteReferencia={descripcionReporte(reporte)} />
             </div>
             <div>
               <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">Recibido</span>

@@ -1,29 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { claseClasificacion } from "@/components/Pildora";
-
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { descripcionReporte, etiquetaSeguimiento, noticeForTareaEstado, numeroReporte, ubicacionReporte, type StatusNotice } from "@/lib/seguimiento";
+import { NoticeList } from "@/components/SeguimientoReporteEnVivo";
 import type { Reporte } from "@/lib/types";
 
 const mapaNivel: Record<string, string> = { SinClasificar: "Sin clasificar", SePuedePasar: "Se puede pasar", Precaucion: "Precaución", NoSePuedePasar: "No se puede pasar" };
 
-function numeroReporte(numero?: number | null): string { const v = typeof numero === "number" && numero > 0 ? numero : 0; return `R-${v.toString().padStart(3, "0")}`; }
-function ubicacionReporte(reporte: Reporte): string { const d = reporte.direccion?.trim(); if (d) return d; if (reporte.lat != null && reporte.lng != null) return `${reporte.lat}, ${reporte.lng}`; return "Sin ubicación escrita"; }
-function etiquetaSeguimiento(reporte: Reporte): string { if (reporte.tareaEstado === "Resuelto") return "Resuelta"; if (reporte.tareaEstado === "EnCamino") return "Cuadrilla en camino"; if (reporte.tareaEstado === "Libre") return "Tarea asignada"; if (reporte.estado === "Clasificado") return "Clasificada"; return "Recibida"; }
 function formatearFecha(iso?: string): string { if (!iso) return "Fecha no disponible"; const f = new Date(iso); if (Number.isNaN(f.getTime())) return "Fecha no disponible"; return f.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
 
 export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) {
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(20);
+  const [liveReports, setLiveReports] = useState<Reporte[]>(reportes);
+  const [notices, setNotices] = useState<StatusNotice[]>([]);
+  const [sourceReports, setSourceReports] = useState<Reporte[]>(reportes);
 
-  const totalPaginas = Math.max(1, Math.ceil(reportes.length / porPagina));
+  // Adopt a newer list rendered by the server without an extra effect render.
+  if (sourceReports !== reportes) {
+    setSourceReports(reportes);
+    setLiveReports(reportes);
+  }
+
+  const refreshReports = useCallback(async () => {
+    const respuesta = await fetch("/api/reportes/mios", { credentials: "include" });
+    if (!respuesta.ok) return; // 401/500: keep the list already on screen.
+    const datos: unknown = await respuesta.json();
+    if (!Array.isArray(datos)) return;
+    const siguiente = datos as Reporte[];
+    const previousStates = new Map(liveReports.map((r) => [r.id, r.tareaEstado ?? null]));
+    const nuevos: StatusNotice[] = [];
+    for (const reporte of siguiente) {
+      if ((previousStates.get(reporte.id) ?? null) === (reporte.tareaEstado ?? null)) continue;
+      const aviso = noticeForTareaEstado(reporte.id, reporte.tareaEstado, descripcionReporte(reporte));
+      if (aviso) nuevos.push(aviso);
+    }
+    setLiveReports(siguiente);
+    if (nuevos.length === 0) return;
+    setNotices((actuales) => {
+      const knownKeys = new Set(actuales.map((n) => n.key));
+      return [...actuales, ...nuevos.filter((n) => !knownKeys.has(n.key))];
+    });
+  }, [liveReports]);
+
+  useRefrescoEnVivo(refreshReports);
+
+  const dismissNotice = (key: string) => setNotices((actuales) => actuales.filter((n) => n.key !== key));
+
+  const totalPaginas = Math.max(1, Math.ceil(liveReports.length / porPagina));
   const paginaActual = Math.min(pagina, totalPaginas);
   const inicio = (paginaActual - 1) * porPagina;
-  const paginados = useMemo(() => reportes.slice(inicio, inicio + porPagina), [reportes, inicio, porPagina]);
+  const paginados = useMemo(() => liveReports.slice(inicio, inicio + porPagina), [liveReports, inicio, porPagina]);
 
   return (
     <div className="space-y-4">
+      <NoticeList notices={notices} onDismiss={dismissNotice} />
+
       <div className="flex items-center gap-2 text-xs text-slate-500">
         <label>Por página
           <select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className="ml-2 rounded-md border border-[var(--color-menta)] px-2 py-1 text-sm text-slate-900">
