@@ -16,7 +16,11 @@ public interface ICopilotoServicio
     Task<BorradorTareaDto> ArmarBorradorTareaAsync(Guid reporteId, CancellationToken ct = default);
 
     // resume la situación reciente para el tablero del COE.
-    Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, CancellationToken ct = default);
+    // S4ter: se reutiliza el resumen cacheado mientras la firma de contadores no cambie y tenga menos
+    // de 30 minutos; dos requests con la misma firma nueva comparten una sola llamada al proveedor.
+    // `forzar` (refresh manual) saltea el cacheado y sigue esperando un vuelo ya en curso. Un error
+    // del proveedor no se cachea: se comporta como la llamada en vivo de siempre.
+    Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, bool forzar = false, CancellationToken ct = default);
 
     // redacta el parte del turno (solo lectura): números, zonas y tareas de las últimas N horas.
     // S9: `usuarioId` resuelve el turno elegido al ingresar (si contiene ahora); sin él, el reloj.

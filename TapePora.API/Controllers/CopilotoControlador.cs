@@ -68,13 +68,22 @@ public class CopilotoControlador : ControllerBase
         }
     }
 
-    /// <summary>Resume situación reciente para el tablero del COE.</summary>
-    // GET /api/copiloto/resumen?minutos=60&zona=norte
+    /// <summary>
+    /// Resume situación reciente para el tablero del COE. La respuesta es la misma de siempre; el
+    /// backend reutiliza el resumen mientras los contadores no cambien y tenga menos de 30 minutos
+    /// (S4ter). `forzar=true` (botón "Actualizar situación") saltea ese cacheado y pide una lectura
+    /// nueva; sin el parámetro el comportamiento es el de siempre.
+    /// </summary>
+    // GET /api/copiloto/resumen?minutos=60&zona=norte&forzar=true
     [HttpGet("resumen")]
     [ProducesResponseType(typeof(ResumenSituacionDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<ResumenSituacionDto>> Resumen([FromQuery] int minutos = 60, [FromQuery] string? zona = null, CancellationToken ct = default)
+    public async Task<ActionResult<ResumenSituacionDto>> Resumen(
+        [FromQuery] int minutos = 60,
+        [FromQuery] string? zona = null,
+        [FromQuery] bool forzar = false,
+        CancellationToken ct = default)
     {
-        var resumen = await _copiloto.ResumirSituacionAsync(minutos, zona, ct);
+        var resumen = await _copiloto.ResumirSituacionAsync(minutos, zona, forzar, ct);
         return Ok(resumen);
     }
 

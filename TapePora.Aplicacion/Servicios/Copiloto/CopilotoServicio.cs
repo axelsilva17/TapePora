@@ -35,6 +35,8 @@ public class CopilotoServicio : ICopilotoServicio
     private readonly ITareasServicio _tareas;
     private readonly ITikyMemoriaServicio _memoria;
     private readonly IRepositorioTurnos _turnos;
+    // read side of the panels: only ResumirSituacionAsync uses it, for the cache signature (S4ter)
+    private readonly IConsultasPanel _consultasPanel;
 
     public CopilotoServicio(
         IReportesServicio reportes,
@@ -42,7 +44,8 @@ public class CopilotoServicio : ICopilotoServicio
         IZonasServicio zonas,
         ITareasServicio tareas,
         ITikyMemoriaServicio memoria,
-        IRepositorioTurnos turnos)
+        IRepositorioTurnos turnos,
+        IConsultasPanel consultasPanel)
     {
         _reportes = reportes;
         _openRouter = openRouter;
@@ -50,6 +53,7 @@ public class CopilotoServicio : ICopilotoServicio
         _tareas = tareas;
         _memoria = memoria;
         _turnos = turnos;
+        _consultasPanel = consultasPanel;
     }
 
     public async Task<IReadOnlyList<GrupoDuplicadosDto>> DetectarDuplicadosAsync(CancellationToken ct = default)
@@ -179,9 +183,33 @@ public class CopilotoServicio : ICopilotoServicio
         }
     }
 
-    public async Task<ResumenSituacionDto> ResumirSituacionAsync(int minutos = 60, string? zona = null, CancellationToken ct = default)
+    public async Task<ResumenSituacionDto> ResumirSituacionAsync(
+        int minutos = 60,
+        string? zona = null,
+        bool forzar = false,
+        CancellationToken ct = default)
     {
         minutos = Math.Clamp(minutos, 5, 1440);
+
+        // S4ter: the cache key is the signature of the stable counters (read through the panel read
+        // side, projected in SQL); nothing time-relative takes part in it. `forzar` is the manual
+        // refresh and only skips the stored entry, never the single flight.
+        var contadores = await _consultasPanel.ObtenerContadoresAsync(ct);
+        var firma = CacheSituacionCopiloto.BuildSignature(contadores, minutos, zona);
+
+        return await CacheSituacionCopiloto.GetOrCreateAsync(
+            firma,
+            forzar,
+            vuelo => GenerarResumenSituacionAsync(minutos, zona, vuelo),
+            ct);
+    }
+
+    // Same call this method always made: same window, same prompt, same payload, same fallback text.
+    // Only the cache and the single flight are new in front of it (S4ter); the memory recall and the
+    // provider stay exactly as they were. `Cacheable` is false when the model answered nothing, so the
+    // rule-based text of today is returned but never stored for the next 30 minutes.
+    private async Task<GeneratedSummary> GenerarResumenSituacionAsync(int minutos, string? zona, CancellationToken ct)
+    {
         var hasta = DateTime.UtcNow;
         var desde = hasta.AddMinutes(-minutos);
 
@@ -264,10 +292,11 @@ public class CopilotoServicio : ICopilotoServicio
         }
 
         var texto = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: false, modelo: null, ct);
-        if (!string.IsNullOrWhiteSpace(texto))
-            resultado.Texto = texto.Trim();
+        var respondioElProveedor = !string.IsNullOrWhiteSpace(texto);
+        if (respondioElProveedor)
+            resultado.Texto = texto!.Trim();
 
-        return resultado;
+        return new GeneratedSummary(resultado, respondioElProveedor);
     }
 
     public async Task<ParteTurnoDto> RedactarParteTurnoAsync(int horas = 8, Guid? usuarioId = null, CancellationToken ct = default)
