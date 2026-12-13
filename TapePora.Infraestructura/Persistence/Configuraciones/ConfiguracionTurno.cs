@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.Turnos.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo de <see cref="Turno"/> contra la tabla Turnos (creada por la migración AgregarTurno).</summary>
 public class ConfiguracionTurno : IEntityTypeConfiguration<Turno>
 {
     public void Configure(EntityTypeBuilder<Turno> mapeo)

@@ -7,7 +7,6 @@ using TapePora.Aplicacion.Servicios.Usuarios.DTOs;
 
 namespace TapePora.API.Servicios;
 
-/// <summary>Firma tokens JWT con la identidad y el rol del usuario.</summary>
 public class ServicioTokenJwt : IServicioTokenJwt
 {
     private const int MinutosVigencia = 60;

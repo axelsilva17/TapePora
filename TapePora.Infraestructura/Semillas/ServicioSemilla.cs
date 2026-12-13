@@ -14,8 +14,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Semillas;
 
-/// <summary>Carga inicial idempotente del sistema: usuarios, cuadrilla, zonas cortadas,
-/// reportes con fotos, tareas y su historial de estados.</summary>
 public class ServicioSemilla : IServicioSemilla
 {
     private static readonly (string NombreUsuario, RolUsuario Rol)[] UsuariosIniciales =

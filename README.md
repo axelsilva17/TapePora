@@ -40,7 +40,7 @@ El flujo completo va de reportar a resolver:
 3. **Delimitar zonas cortadas.** Se crean a partir de un reporte o de una sugerencia, y pasan de `Vigente` a `Levantado`. Nunca se borra el historial.
 4. **Coordinar.** El COE crea tareas, las asigna a cuadrillas, les da instrucciones y ordena las visitas. El orden se sugiere sin IA (críticos, tiempo de espera, urgencia y vecino más cercano) y no inventa coordenadas ni nombres de calle.
 5. **Resolver.** Las cuadrillas actualizan sus tareas (`Libre` → `EnCamino` → `Resuelto`) y marcan las visitas realizadas.
-6. **Asistir con Tiky.** Copiloto para COE y Administrador: resumen de la situación, parte del turno, prioridades, borrador de tarea usando la foto del reporte y detección de reportes parecidos. Además, el backend tiene memoria Tiky (`tiky-memory.db`) que se usa como contexto. Propone, pero nunca ejecuta acciones sin confirmación.
+6. **Asistir con Tiky.** Copiloto del COE: resumen de la situación, parte del turno, prioridades, borrador de tarea usando la foto del reporte y detección de reportes parecidos. Además, el backend tiene memoria Tiky (`tiky-memory.db`) que se usa como contexto. Propone, pero nunca ejecuta acciones sin confirmación.
 
 También incluye perfil con preferencias por rol, recuperación de contraseña **parcial** (sin servicio de email) y notificaciones locales.
 
@@ -61,7 +61,7 @@ La ventana es flotante y arrastrable, con panel redimensionable, control de volu
 | `Persona` | Crea reportes con foto y ubicación, consulta el mapa y ve sus reportes. El registro público crea solo este rol. |
 | `OperadorCoe` | Revisa y corrige clasificaciones, valida zonas, crea y asigna tareas, ordena visitas y usa Tiky. |
 | `Cuadrilla` | Ve y actualiza sus tareas, consulta instrucciones, historial, zona y orden, y marca visitas. |
-| `Administrador` | Todo lo del COE, más gestión de usuarios, roles y cuadrillas (activar, desactivar, reasignar). |
+| `Administrador` | Administra el sistema: ve el panel de estadísticas y gestiona usuarios (crear y editar cuentas, cambiar rol, asignar cuadrilla y activar/desactivar). No opera reportes, tareas ni zonas desde la interfaz, ni usa Tiky; el backend sí lo admite en las rutas que comparte con el COE. |
 
 ## Stack
 

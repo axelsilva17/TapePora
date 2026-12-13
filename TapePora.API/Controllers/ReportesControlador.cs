@@ -23,7 +23,6 @@ public class ReportesControlador : ControllerBase
         _entorno = entorno;
     }
 
-    /// <summary>Obtiene todos los reportes cargados en el sistema.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ReporteDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ReporteDto>>> ObtenerTodos(CancellationToken ct)
@@ -32,7 +31,6 @@ public class ReportesControlador : ControllerBase
         return Ok(reportes);
     }
 
-    /// <summary>Obtiene los reportes del usuario autenticado.</summary>
     [HttpGet("mios")]
     [ProducesResponseType(typeof(IReadOnlyList<ReporteDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -45,7 +43,6 @@ public class ReportesControlador : ControllerBase
         return Ok(reportes);
     }
 
-    /// <summary>Obtiene un reporte puntual por su id.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,7 +54,6 @@ public class ReportesControlador : ControllerBase
         return reporte is null ? NotFound() : Ok(reporte);
     }
 
-    /// <summary>Actualiza la clasificación de un reporte. Solo COE/Administrador.</summary>
     [HttpPatch("{id:guid}/clasificacion")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
@@ -80,7 +76,6 @@ public class ReportesControlador : ControllerBase
         }
     }
 
-    /// <summary>Actualiza los datos editables de un reporte. Solo COE/Administrador.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status200OK)]
@@ -93,7 +88,6 @@ public class ReportesControlador : ControllerBase
         return actualizado is null ? NotFound() : Ok(actualizado);
     }
 
-    /// <summary>Elimina un reporte sin registros asociados. Solo COE/Administrador.</summary>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -112,7 +106,6 @@ public class ReportesControlador : ControllerBase
         };
     }
 
-    /// <summary>Permite a un vecino registrar un nuevo reporte con foto y ubicación.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ReporteDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<ReporteDto>> Crear([FromBody] CrearReporteDto dto, CancellationToken ct)
@@ -124,7 +117,6 @@ public class ReportesControlador : ControllerBase
         return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.Id }, creado);
     }
 
-        /// <summary>Sube la foto de un reporte y devuelve la dirección donde quedó guardada.</summary>
     // POST /api/reportes/foto: el front manda el archivo y yo le devuelvo { url: "/fotos/abc.jpg" }
     [HttpPost("foto")]
     public async Task<ActionResult> SubirFoto(IFormFile foto, CancellationToken ct)

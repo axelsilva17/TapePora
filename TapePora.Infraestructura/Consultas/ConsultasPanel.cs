@@ -12,11 +12,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Consultas;
 
-/// <summary>
-/// Read side of the live panels: everything is projected in the database (AsNoTracking + Select)
-/// and the counters are plain COUNT / GROUP BY aggregates. No entity is ever materialized and no
-/// navigation is Included.
-/// </summary>
 public class ConsultasPanel : IConsultasPanel
 {
     // the COE reads its panel in Argentine time (UTC-3), same offset the stats endpoint uses
@@ -37,11 +32,6 @@ public class ConsultasPanel : IConsultasPanel
         _context = context;
     }
 
-    /// <summary>
-    /// Report row projected in SQL. Ordering rule of the task summary is copied from
-    /// ReportesServicio.ObtenerTareaResumen: highest state rank (Resuelto &gt; EnCamino &gt; Libre)
-    /// and, on ties, the most recently created task. A report without tasks yields nulls.
-    /// </summary>
     private static readonly Expression<Func<Reporte, ReportePanelDto>> ProyeccionReporte = reporte => new ReportePanelDto
     {
         Id = reporte.Id,
@@ -75,7 +65,6 @@ public class ConsultasPanel : IConsultasPanel
             .FirstOrDefault(),
     };
 
-    /// <summary>Task row projected in SQL, with the report state and the cuadrilla name resolved by joins.</summary>
     private static readonly Expression<Func<Tarea, TareaPanelDto>> ProyeccionTarea = tarea => new TareaPanelDto
     {
         Id = tarea.Id,

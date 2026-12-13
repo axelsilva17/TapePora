@@ -17,10 +17,8 @@ using TapePora.Aplicacion.Servicios.ZonasCortadas;
 
 namespace TapePora.API.Extensions;
 
-/// <summary>Registro de dependencias de la capa de presentación (API).</summary>
 public static class ExtensionesServicios
 {
-    /// <summary>Registra los servicios de aplicación.</summary>
     public static IServiceCollection AgregarServiciosAplicacion(this IServiceCollection servicios)
     {
         servicios.AddScoped<IReportesServicio, ReportesServicio>();
@@ -42,7 +40,6 @@ public static class ExtensionesServicios
         return servicios;
     }
 
-    /// <summary>Configura la emisión y validación de JWT, leído desde la cookie de sesión.</summary>
     public static IServiceCollection AgregarAutenticacionJwt(this IServiceCollection servicios, IConfiguration configuracion)
     {
         var clave = configuracion["Jwt:Key"];

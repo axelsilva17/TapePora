@@ -3,7 +3,6 @@ using TapePora.Dominio.Modulos.Reportes.Entities;
 
 namespace TapePora.Infraestructura.Repositorio.Reportes;
 
-/// <summary>Repositorio falso para trabajar sin base de datos (spec: repositorio falso).</summary>
 public class RepositorioReportesEnMemoria : IRepositorioReportes
 {
     private readonly List<Reporte> _reportes = new();

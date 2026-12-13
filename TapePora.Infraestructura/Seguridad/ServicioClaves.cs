@@ -2,7 +2,6 @@ using TapePora.Aplicacion.Interfaces;
 
 namespace TapePora.Infraestructura.Seguridad;
 
-/// <summary>Hash de claves con BCrypt.</summary>
 public class ServicioClaves : IServicioClaves
 {
     public string Hash(string clave) => BCrypt.Net.BCrypt.HashPassword(clave);

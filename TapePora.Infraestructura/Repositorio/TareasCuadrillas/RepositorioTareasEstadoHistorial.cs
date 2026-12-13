@@ -5,7 +5,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.TareasCuadrillas;
 
-/// <summary>Repositorio EF Core del historial append-only de estados de tareas.</summary>
 public class RepositorioTareasEstadoHistorial : IRepositorioTareasEstadoHistorial
 {
     private readonly AppDbContext _context;

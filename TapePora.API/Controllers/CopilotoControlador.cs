@@ -29,7 +29,6 @@ public class CopilotoControlador : ControllerBase
     private Guid? UsuarioId =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
-    /// <summary>Agrupa los reportes que parecen ser del mismo problema (a menos de 50 m y 2 horas).</summary>
     // GET /api/copiloto/duplicados
     [HttpGet("duplicados")]
     [ProducesResponseType(typeof(IReadOnlyList<GrupoDuplicadosDto>), StatusCodes.Status200OK)]
@@ -40,7 +39,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(grupos);
     }
 
-    /// <summary>Sugiere crear zona cortada oficial. El COE confirma/crea.</summary>
     // GET /api/copiloto/sugerir-zona-cortada
     [HttpGet("sugerir-zona-cortada")]
     [ProducesResponseType(typeof(IReadOnlyList<ZonaCortadaSugeridaDto>), StatusCodes.Status200OK)]
@@ -50,7 +48,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(sugerencias);
     }
 
-    /// <summary>Arma borrador de tarea. El COE revisa antes de asignar.</summary>
     // GET /api/copiloto/borrador-tarea/{reporteId}
     [HttpGet("borrador-tarea/{reporteId:guid}")]
     [ProducesResponseType(typeof(BorradorTareaDto), StatusCodes.Status200OK)]
@@ -68,12 +65,6 @@ public class CopilotoControlador : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Resume situación reciente para el tablero del COE. La respuesta es la misma de siempre; el
-    /// backend reutiliza el resumen mientras los contadores no cambien y tenga menos de 30 minutos
-    /// (S4ter). `forzar=true` (botón "Actualizar situación") saltea ese cacheado y pide una lectura
-    /// nueva; sin el parámetro el comportamiento es el de siempre.
-    /// </summary>
     // GET /api/copiloto/resumen?minutos=60&zona=norte&forzar=true
     [HttpGet("resumen")]
     [ProducesResponseType(typeof(ResumenSituacionDto), StatusCodes.Status200OK)]
@@ -87,7 +78,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(resumen);
     }
 
-    /// <summary>Redacta el parte del turno con reportes, zonas y tareas de las últimas N horas.</summary>
     // GET /api/copiloto/parte-turno?horas=8
     [HttpGet("parte-turno")]
     [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
@@ -97,7 +87,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(parte);
     }
 
-    /// <summary>Parte del turno ANTERIOR completo (relevo, S10). 404 si no hay turno anterior.</summary>
     // GET /api/copiloto/parte-turno-anterior
     [HttpGet("parte-turno-anterior")]
     [ProducesResponseType(typeof(ParteTurnoDto), StatusCodes.Status200OK)]
@@ -111,14 +100,12 @@ public class CopilotoControlador : ControllerBase
         return Ok(parte);
     }
 
-    /// <summary>Turnos activos + turno del reloj + último turno elegido del usuario (S9, paso de login).</summary>
     // GET /api/copiloto/turno
     [HttpGet("turno")]
     [ProducesResponseType(typeof(TurnoEstadoDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TurnoEstadoDto>> ObtenerTurno(CancellationToken ct)
         => Ok(await _copiloto.ObtenerEstadoTurnoAsync(UsuarioId, ct));
 
-    /// <summary>Persiste el turno que el usuario eligió al ingresar (S9).</summary>
     // PUT /api/copiloto/turno  { "turnoId": "guid" }
     [HttpPut("turno")]
     [ProducesResponseType(typeof(TurnoEstadoDto), StatusCodes.Status200OK)]
@@ -131,10 +118,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(await _copiloto.ObtenerEstadoTurnoAsync(usuarioId, ct));
     }
 
-    /// <summary>
-    /// Prioridades del turno por reglas; la IA solo redacta `motivo` en una sola llamada. Fallback por reglas.
-    /// Envuelto en `PrioridadesTurnoRespuesta`: lista SIN reordenar + memoria Tiky (memoriaUsada/memoriaCount).
-    /// </summary>
     // GET /api/copiloto/prioridades-turno
     [HttpGet("prioridades-turno")]
     [ProducesResponseType(typeof(PrioridadesTurnoRespuesta), StatusCodes.Status200OK)]
@@ -144,7 +127,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(respuesta);
     }
 
-    /// <summary>Propone pares de reportes que podrían ser el mismo hecho (máximo 10).</summary>
     // GET /api/copiloto/pares-similares?metros=300&horas=6
     [HttpGet("pares-similares")]
     [ProducesResponseType(typeof(IReadOnlyList<ParSimilarDto>), StatusCodes.Status200OK)]
@@ -157,10 +139,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(pares);
     }
 
-    /// <summary>
-    /// mem_save: guarda memoria Tiky (upsert por topic_key) en SQLite separado tiky-memory.db.
-    /// No cambia rutas ni auth; usa la policy existente del controller. Fallback sin memoria: 503 si no se pudo guardar.
-    /// </summary>
     // POST tiky-memoria (también /api/copiloto/tiky-memoria)
     [HttpPost("tiky-memoria")]
     [HttpPost("/tiky-memoria")]
@@ -175,7 +153,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(guardada);
     }
 
-    /// <summary>mem_update: actualizar memoria por id exacto; `mem_save` para crear/upsert.</summary>
     // POST tiky-memoria/update
     [HttpPost("tiky-memoria/update")]
     [ProducesResponseType(typeof(TikyMemoriaDto), StatusCodes.Status200OK)]
@@ -188,9 +165,6 @@ public class CopilotoControlador : ControllerBase
         return Ok(actualizada);
     }
 
-    /// <summary>
-    /// mem_search: recall de memoria Tiky. FTS5 con fallback LIKE + filtros + top_k. Fallback sin memoria: lista vacía.
-    /// </summary>
     // GET tiky-memoria/buscar (también /api/copiloto/tiky-memoria/buscar)
     [HttpGet("tiky-memoria/buscar")]
     [HttpGet("/tiky-memoria/buscar")]

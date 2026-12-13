@@ -19,11 +19,6 @@ public class MapaControlador : ControllerBase
         _cuadras = cuadras;
     }
 
-    /// <summary>
-    /// Puntos de estado de calle para el mapa público: solo lat, lng y nivel.
-    /// No requiere sesión. No es el listado de reportes: no expone foto, comentario,
-    /// dirección, número ni autor.
-    /// </summary>
     [HttpGet("publico")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<PuntoMapaPublicoDto>), StatusCodes.Status200OK)]
@@ -33,10 +28,6 @@ public class MapaControlador : ControllerBase
         return Ok(puntos);
     }
 
-    /// <summary>
-    /// La cuadra de la calle más cercana a un punto (para dibujar una zona cortada como
-    /// una línea sobre la calle en vez de un círculo). No requiere sesión: la ve el invitado.
-    /// </summary>
     // GET /api/mapa/cuadra?lat=-27.46&lng=-58.83
     [HttpGet("cuadra")]
     [AllowAnonymous]

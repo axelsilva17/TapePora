@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.Usuarios.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo mínimo de <see cref="Usuario"/>. Pendiente de completar columnas e índices.</summary>
 public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> mapeo)
@@ -44,7 +43,7 @@ public class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
         mapeo.Property(usuario => usuario.CuadrillaId)
             .HasColumnName("id_cuadrillas");
 
-        // turno elegido al ingresar (S9): columna nueva (migración AgregarTurnoElegidoUsuario)
+        // turno elegido al ingresar: columna nueva (migración AgregarTurnoElegidoUsuario)
         mapeo.Property(usuario => usuario.TurnoElegidoId)
             .HasColumnName("TurnoElegidoId");
     }

@@ -17,7 +17,6 @@ public class UsuariosControlador : ControllerBase
         _usuariosServicio = usuariosServicio;
     }
 
-    /// <summary>Lista los usuarios; solo el rol Administrador puede consultarlo.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<UsuarioDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UsuarioDto>>> ObtenerTodos(CancellationToken ct)

@@ -5,7 +5,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.TareasCuadrillas;
 
-/// <summary>Repositorio EF Core de Cuadrillas conectado a la base del script.</summary>
 public class RepositorioCuadrillas : IRepositorioCuadrillas
 {
     private readonly AppDbContext _context;

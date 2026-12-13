@@ -19,7 +19,7 @@ export type AuthFormState =
   | {
       error?: string;
       fieldErrors?: Record<string, string[]>;
-      // S9: el COE (OperadorCoe/Administrador) debe elegir turno antes de entrar.
+      // el COE (OperadorCoe/Administrador) debe elegir turno antes de entrar.
       requiereTurno?: boolean;
     }
   | undefined;
@@ -112,7 +112,7 @@ export async function login(state: AuthFormState, formData: FormData): Promise<A
   const usuario = (await respuesta.json().catch(() => null)) as { rol?: string } | null;
   const rolKey = (usuario?.rol ?? "Persona") as RolUsuario;
 
-  // S9: solo el operador del COE elige turno; el administrador entra directo a su panel.
+  // solo el operador del COE elige turno; el administrador entra directo a su panel.
   if (rolKey === "OperadorCoe") return { requiereTurno: true };
 
   redirect(rutaInicioPorRol[rolKey] ?? "/");

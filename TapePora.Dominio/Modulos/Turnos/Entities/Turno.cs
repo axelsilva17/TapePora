@@ -2,11 +2,6 @@ using TapePora.Dominio.Shared;
 
 namespace TapePora.Dominio.Modulos.Turnos.Entities;
 
-/// <summary>
-/// Definición de horario de turno del COE (mañana/tarde/noche). Es horario fijo, no una
-/// instancia por fecha: el turno actual se calcula con el reloj. Sin relación a usuario
-/// (el roster de guardia es una feature aparte, ver S7).
-/// </summary>
 public class Turno : BaseEntity
 {
     // Descripción corta: "Mañana", "Tarde", "Noche".
@@ -27,10 +22,6 @@ public class Turno : BaseEntity
     // Offset fijo del COE: Argentina no aplica horario de verano desde 2009.
     public const int OffsetHorasCoe = -3;
 
-    /// <summary>
-    /// Inicio en UTC del turno que contiene a <paramref name="ahoraUtc"/>, o null si esa hora
-    /// no cae dentro de este turno. Maneja turnos que cruzan la medianoche (23:00–07:00).
-    /// </summary>
     public DateTime? InicioUtcPara(DateTime ahoraUtc)
     {
         var local = ahoraUtc.AddHours(OffsetHorasCoe);

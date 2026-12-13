@@ -21,7 +21,7 @@ const descripcionPorRol: Record<Rol, string> = {
   Administrador: "Administrador: gestiona usuarios y supervisa el sistema.",
 };
 
-// S9: opción de turno que devuelve GET /api/copiloto/turno (camelCase por ASP.NET).
+// opción de turno que devuelve GET /api/copiloto/turno (camelCase por ASP.NET).
 type TurnoOpcion = { id: string; nombre: string; horaInicio: string; horaFin: string };
 
 function Errores({ id, mensajes }: { id: string; mensajes?: string[] }) {
@@ -43,7 +43,7 @@ export function LoginForm() {
   const temporizadorClics = useRef<number | undefined>(undefined);
   const router = useRouter();
 
-  // S9: estado del paso de turno (soloOperadorCoe/Administrador, tras las credenciales).
+  // estado del paso de turno (soloOperadorCoe/Administrador, tras las credenciales).
   const [turnos, setTurnos] = useState<TurnoOpcion[] | null>(null);
   const [turnoSeleccionado, setTurnoSeleccionado] = useState<string | null>(null);
   const [guardandoTurno, setGuardandoTurno] = useState(false);
@@ -76,7 +76,7 @@ export function LoginForm() {
         credentials: "include",
       });
     } catch {
-      // fallback S9: aunque falle el guardado se entra; el backend resuelve el turno por reloj
+      // fallback aunque falle el guardado se entra; el backend resuelve el turno por reloj
     }
     router.push("/");
   }

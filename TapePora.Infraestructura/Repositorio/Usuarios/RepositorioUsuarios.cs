@@ -6,7 +6,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.Usuarios;
 
-/// <summary>Repositorio EF Core de usuarios conectado a la base de datos configurada.</summary>
 public class RepositorioUsuarios : IRepositorioUsuarios
 {
     private readonly AppDbContext _context;

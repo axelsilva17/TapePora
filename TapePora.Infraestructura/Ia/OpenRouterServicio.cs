@@ -9,9 +9,6 @@ using TapePora.Aplicacion.Interfaces;
 
 namespace TapePora.Infraestructura.Ia;
 
-/// <summary>
-/// Cliente minimalista de OpenRouter (chat completions) con fallback de modelos.
-/// </summary>
 public class OpenRouterServicio : IOpenRouterServicio
 {
     private const string BaseUrlPorDefecto = "https://openrouter.ai/api/v1";

@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo de <see cref="Tarea"/> contra la tabla Tareas del script de la base.</summary>
 public class ConfiguracionTarea : IEntityTypeConfiguration<Tarea>
 {
     public void Configure(EntityTypeBuilder<Tarea> mapeo)

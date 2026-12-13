@@ -20,9 +20,9 @@ public class CopilotoServicio : ICopilotoServicio
     private const int MaximaPrioridadesTurno = 5;
     // memoria Tiky recuperada como contexto: NO reordena ni filtra; tope de recall.
     private const int MaximaMemoriaTurno = 5;
-    // aprendizaje automático (S1): máximo 2 memorias por llamada y una llamada por hora.
+    // aprendizaje automático: máximo 2 memorias por llamada y una llamada por hora.
     private const int MaximoAprendizaje = 2;
-    // S5: tope del parte estructurado (titular + viñetas).
+    // tope del parte estructurado (titular + viñetas).
     private const int MaximoPuntosParte = 6;
     private const int MaximasPalabrasPunto = 30;
     private static readonly TimeSpan IntervaloAprendizaje = TimeSpan.FromMinutes(60);
@@ -304,8 +304,8 @@ public class CopilotoServicio : ICopilotoServicio
         horas = Math.Clamp(horas, 1, 24);
         var hasta = DateTime.UtcNow;
 
-        // S7: con turno definido la ventana arranca en su inicio; sin turno, la móvil de siempre.
-        // S9: el turno se resuelve con la elección del usuario (si contiene ahora) y si no con el reloj.
+        // con turno definido la ventana arranca en su inicio; sin turno, la móvil de siempre.
+        // el turno se resuelve con la elección del usuario (si contiene ahora) y si no con el reloj.
         var turnoActual = await ResolverTurnoAsync(usuarioId, ct);
         var inicioTurnoUtc = turnoActual?.InicioUtcPara(hasta);
         var desde = inicioTurnoUtc is { } inicio && inicio < hasta ? inicio : hasta.AddHours(-horas);
@@ -313,7 +313,7 @@ public class CopilotoServicio : ICopilotoServicio
         return await RedactarParteAsync(desde, hasta, turnoActual, esRelevo: false, ct);
     }
 
-    // S10: parte del turno ANTERIOR completo (relevo para quien entra). null = no hay turno
+    // parte del turno ANTERIOR completo (relevo para quien entra). null = no hay turno
     // anterior definido: la UI cae directo al parte normal (fallback sin errores visibles).
     public async Task<ParteTurnoDto?> RedactarParteRelevoAsync(Guid? usuarioId = null, CancellationToken ct = default)
     {
@@ -371,7 +371,7 @@ public class CopilotoServicio : ICopilotoServicio
             TareasAbiertas = tareasAbiertas.Count,
             // una tarea abierta sin cuadrilla es la que nadie tomó todavía
             TareasSinAsignar = tareasAbiertas.Count(t => t.CuadrillaId is null),
-            // S10: nombre del turno de la ventana (en el relevo es el del turno anterior) y
+            // nombre del turno de la ventana (en el relevo es el del turno anterior) y
             // ventana en hora local del COE (UTC-3) para mostrarla en el encabezado.
             TurnoNombre = turno?.Nombre,
             Ventana = turno is null ? null : $"{HoraCoe(desde)} a {HoraCoe(hasta)}",
@@ -394,7 +394,7 @@ public class CopilotoServicio : ICopilotoServicio
         // Recall de memoria Tiky (global) ANTES de la IA: se agrega como contexto.
         // Fallback sin memoria: si no hay nada o falla, payload idéntico al anterior; GeneradoPorIa no cambia.
         var memoria = await RecuperarMemoriaTurnoAsync("turno tarea", ct);
-        // S8: los chips del tab Turno muestran SOLO lo aprendido en turnos anteriores
+        // los chips del tab Turno muestran SOLO lo aprendido en turnos anteriores
         // (type=aprendizaje). El contexto para la IA sigue siendo el recall contextual de arriba.
         parte.Memorias = (await MemoriasAprendidasAsync(ct)).Select(ARecuerdo).ToList();
 
@@ -461,7 +461,7 @@ public class CopilotoServicio : ICopilotoServicio
         }
 
         var json = await _openRouter.GenerarAsync(sistema, usuario, imagenUrl: null, json: true, modelo: null, ct);
-        // S5: primero el camino estructurado {titular, puntos}; si el JSON no sirve, el camino
+        // primero el camino estructurado {titular, puntos}; si el JSON no sirve, el camino
         // viejo ({"texto"} o texto suelto); si tampoco, queda el texto por reglas.
         if (AplicarParteEstructurado(parte, json))
         {
@@ -477,11 +477,11 @@ public class CopilotoServicio : ICopilotoServicio
             }
         }
 
-        // Aprendizaje automático (S1): al cierre del parte, Tiky destila 0-2 memorias de estos
+        // Aprendizaje automático: al cierre del parte, Tiky destila 0-2 memorias de estos
         // mismos datos y las guarda con mem_save. Corre en ambas salidas (IA o reglas) y no
         // puede romper el parte: cualquier fallo queda cubierto adentro del método.
-        // S10: el relevo NO dispara aprendizaje (sólo el parte normal del turno actual; el gate
-        // S7 ya asegura una-vez-por-turno).
+        // el relevo NO dispara aprendizaje (sólo el parte normal del turno actual; el gate
+        // ya asegura una-vez-por-turno).
         if (!esRelevo)
             await AprenderDelTurnoAsync(parte, recientes, memoria, turno, ct);
 
@@ -589,7 +589,7 @@ public class CopilotoServicio : ICopilotoServicio
         => _memoria.mem_search(query, scope, type, topicKey, session, topK, ct);
 
     // Recall de memoria Tiky para el turno. No toca el orden. Cualquier fallo -> lista vacía (fallback sin memoria).
-    // S6: recall con acote temático por panel; si la consulta contextual no trae nada, se cae
+    // recall con acote temático por panel; si la consulta contextual no trae nada, se cae
     // al global top-5 (comportamiento previo) para no perder recuerdos. No toca el orden.
     private async Task<IReadOnlyList<TikyMemoriaDto>> RecuperarMemoriaTurnoAsync(string? query, CancellationToken ct)
     {
@@ -620,7 +620,7 @@ public class CopilotoServicio : ICopilotoServicio
         Actualizado = memoria.UpdatedAt,
     };
 
-    // Memorias type=aprendizaje para los chips del tab Turno (S8). Cualquier fallo -> vacío.
+    // Memorias type=aprendizaje para los chips del tab Turno. Cualquier fallo -> vacío.
     private async Task<IReadOnlyList<TikyMemoriaDto>> MemoriasAprendidasAsync(CancellationToken ct)
     {
         try
@@ -648,7 +648,7 @@ public class CopilotoServicio : ICopilotoServicio
         }
     }
 
-    // Gate del aprendizaje (S7): una vez por turno si hay turno definido; sin turno, el
+    // Gate del aprendizaje: una vez por turno si hay turno definido; sin turno, el
     // throttle en memoria de 60 min de siempre. El persistido se marca al terminar de aprender.
     private async Task<bool> PuedeAprenderAsync(Turno? turno, DateTime hastaUtc, CancellationToken ct)
     {
@@ -662,7 +662,7 @@ public class CopilotoServicio : ICopilotoServicio
         return turno.UltimoAprendizajeEnUtc is not { } ultimo || ultimo < inicioTurnoUtc;
     }
 
-    // Turno del usuario (S9): el que eligió al ingresar si su ventana contiene el momento actual;
+    // Turno del usuario: el que eligió al ingresar si su ventana contiene el momento actual;
     // si no (o si no eligió), el del reloj. Sin turnos activos o con fallo -> null (aplican fallbacks).
     private async Task<Turno?> ResolverTurnoAsync(Guid? usuarioId, CancellationToken ct)
     {
@@ -693,7 +693,7 @@ public class CopilotoServicio : ICopilotoServicio
         }
     }
 
-    // Estado de turnos para el paso de login (S9). Cualquier fallo -> estado vacío (la UI
+    // Estado de turnos para el paso de login. Cualquier fallo -> estado vacío (la UI
     // cae en "entrar directo", igual que antes de existir el paso).
     public async Task<TurnoEstadoDto> ObtenerEstadoTurnoAsync(Guid? usuarioId, CancellationToken ct = default)
     {
@@ -731,7 +731,7 @@ public class CopilotoServicio : ICopilotoServicio
     public Task<bool> GuardarTurnoElegidoAsync(Guid usuarioId, Guid turnoId, CancellationToken ct = default)
         => _turnos.GuardarTurnoElegidoAsync(usuarioId, turnoId, ct);
 
-    // Aprendizaje automático (S1): Tiky guarda 0-2 memorias derivadas SOLO de los datos del
+    // Aprendizaje automático: Tiky guarda 0-2 memorias derivadas SOLO de los datos del
     // turno (mismos números que ya lleva el parte). topic_key estable -> upsert actualiza en
     // vez de acumular. Fallback total: si falla la IA o la memoria, no se guarda nada y el
     // parte queda exactamente como estaba.
@@ -837,7 +837,7 @@ public class CopilotoServicio : ICopilotoServicio
                 {
                     Title = titulo,
                     Content = contenido,
-                    // forzado: el motor sólo guarda aprendizajes de turno (los chips S8 dependen de este tipo)
+                    // forzado: el motor sólo guarda aprendizajes de turno (los chips dependen de este tipo)
                     Type = "aprendizaje",
                     TopicKey = TopicKeyEstable(ObtenerString(item, "topicKey", "topic_key"), titulo),
                 });
@@ -868,7 +868,7 @@ public class CopilotoServicio : ICopilotoServicio
         return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
     }
 
-    // S5: la IA estructura el parte como {"titular":"...","puntos":["..."]}. Si el JSON es
+    // la IA estructura el parte como {"titular":"...","puntos":["..."]}. Si el JSON es
     // utilizable se usa titular + viñetas y `Texto` se arma con ellos, para los consumidores
     // que siguen leyendo el campo viejo. Cualquier fallo -> false y manda el camino anterior.
     private static bool AplicarParteEstructurado(ParteTurnoDto parte, string? json)

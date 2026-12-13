@@ -6,7 +6,6 @@ using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.Infraestructura.Persistencia;
 
-/// <summary>Persistencia cruda de OrdenVisita con SQL Server; no usa EF Core ni migraciones.</summary>
 public sealed class OrdenVisitaStore : IOrdenVisitaStore
 {
     private const string NombreTabla = "OrdenVisita";

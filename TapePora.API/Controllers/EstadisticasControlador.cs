@@ -21,7 +21,6 @@ public class EstadisticasControlador : ControllerBase
         _estadisticasServicio = estadisticasServicio;
     }
 
-    /// <summary>Devuelve la cantidad de vecinos registrados.</summary>
     [HttpGet("vecinos-registrados")]
     [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
     public async Task<ActionResult<int>> ObtenerCantidadVecinos(CancellationToken ct)
@@ -30,7 +29,6 @@ public class EstadisticasControlador : ControllerBase
         return Ok(cantidad);
     }
 
-    /// <summary>Devuelve el resumen agregado para el panel de administración.</summary>
     [HttpGet("resumen")]
     [Authorize(Policy = "SoloAdministrador")]
     [ProducesResponseType(typeof(ResumenEstadisticasDto), StatusCodes.Status200OK)]

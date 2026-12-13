@@ -3,11 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace TapePora.API.Middleware;
 
-/// <summary>
-/// Atrapa cualquier excepción no controlada de la pipeline y responde 500 con un
-/// ProblemDetails genérico, sin exponer mensajes internos ni stack traces (ni en
-/// desarrollo). El detalle completo queda en el log del servidor.
-/// </summary>
 public class ManejadorErroresMiddleware
 {
     private readonly RequestDelegate _siguiente;

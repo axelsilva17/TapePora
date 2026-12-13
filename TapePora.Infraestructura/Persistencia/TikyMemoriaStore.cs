@@ -7,15 +7,6 @@ using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.Infraestructura.Persistencia;
 
-/// <summary>
-/// Memoria Tiky, tipo Engram, sobre SQLite SEPARADO <c>tiky-memory.db</c> con SQL CRUDO vía Microsoft.Data.Sqlite.
-/// - NO EF Core para la memoria, NO la DB principal, NO migraciones, NO Database.Migrate/EnsureCreated.
-/// - <c>CREATE TABLE IF NOT EXISTS</c>.
-/// - Tabla <c>TikyMemoria</c>(id,title,content,type,topic_key,scope,session,created_at,updated_at).
-/// - mem_save: upsert por topic_key. mem_search: FTS5 (<c>TikyMemoria_fts</c>) con fallback LIKE + top_k/limit.
-/// - PRAGMA journal_mode=WAL, synchronous=NORMAL, busy_timeout, foreign_keys.
-/// - Índices en topic_key / scope / type / updated_at.
-/// </summary>
 public sealed partial class TikyMemoriaStore : ITikyMemoriaStore, IDisposable
 {
     private const string NombreTabla = "TikyMemoria";
@@ -102,7 +93,6 @@ public sealed partial class TikyMemoriaStore : ITikyMemoriaStore, IDisposable
             ?? "Data Source=tiky-memory.db";
     }
 
-    /// <summary>mem_save: upsert por topic_key. Lanza ante fallo; <see cref="TikyMemoriaServicio"/> aplica fallback sin memoria.</summary>
     public async Task<TikyMemoriaDto> mem_save(TikyMemoriaDto memoria, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(memoria);
@@ -176,7 +166,6 @@ public sealed partial class TikyMemoriaStore : ITikyMemoriaStore, IDisposable
         };
     }
 
-    /// <summary>mem_update: actualiza por id exacto. Conserva created_at; actualiza updated_at; null si no existe.</summary>
     public async Task<TikyMemoriaDto?> mem_update(TikyMemoriaDto memoria, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(memoria);
@@ -192,7 +181,6 @@ public sealed partial class TikyMemoriaStore : ITikyMemoriaStore, IDisposable
         await using var readConnection = await AbrirAsync(ct); await using var read = readConnection.CreateCommand(); read.CommandText = $"SELECT {ColumnasSelect} FROM {NombreTabla} WHERE id=@id LIMIT 1;"; Agregar(read,"@id",id); await using var reader = await read.ExecuteReaderAsync(ct); return await reader.ReadAsync(ct) ? Leer(reader) : null;
     }
 
-    /// <summary>mem_search: FTS5 con fallback LIKE + filtros + top_k. Lanza ante fallo; el servicio aplica fallback sin memoria.</summary>
     public async Task<IReadOnlyList<TikyMemoriaDto>> mem_search(
         string? query = null,
         string? scope = null,

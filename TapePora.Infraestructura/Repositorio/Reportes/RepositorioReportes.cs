@@ -5,7 +5,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.Reportes;
 
-/// <summary>Repositorio EF Core del módulo Reportes conectado a SQL Server.</summary>
 public class RepositorioReportes : IRepositorioReportes
 {
     private readonly AppDbContext _context;

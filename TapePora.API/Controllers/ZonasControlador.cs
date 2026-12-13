@@ -18,7 +18,6 @@ public class ZonasControlador : ControllerBase
         _zonasServicio = zonasServicio;
     }
 
-    /// <summary>Obtiene todas las zonas cortadas, vigentes y levantadas. Solo COE/Administrador.</summary>
     [HttpGet]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(IReadOnlyList<ZonaCortadaDto>), StatusCodes.Status200OK)]
@@ -28,7 +27,6 @@ public class ZonasControlador : ControllerBase
         return Ok(zonas);
     }
 
-    /// <summary>Obtiene solo las zonas vigentes para el mapa público. No requiere sesión.</summary>
     [HttpGet("vigentes")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<ZonaCortadaPublicaDto>), StatusCodes.Status200OK)]
@@ -38,7 +36,6 @@ public class ZonasControlador : ControllerBase
         return Ok(zonas);
     }
 
-    /// <summary>Obtiene una zona puntual por su id. Solo COE/Administrador.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ZonaCortadaDto), StatusCodes.Status200OK)]
@@ -49,7 +46,6 @@ public class ZonasControlador : ControllerBase
         return zona is null ? NotFound() : Ok(zona);
     }
 
-    /// <summary>Crea una zona cortada oficial y opcionalmente vincula un reporte y una tarea.</summary>
     [HttpPost]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ZonaCortadaDto), StatusCodes.Status201Created)]
@@ -76,7 +72,6 @@ public class ZonasControlador : ControllerBase
         }
     }
 
-    /// <summary>Marca una zona como levantada y registra quién y cuándo. Solo COE/Administrador.</summary>
     [HttpPatch("{id:guid}/levantar")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ZonaCortadaDto), StatusCodes.Status200OK)]
@@ -100,7 +95,6 @@ public class ZonasControlador : ControllerBase
         }
     }
 
-    /// <summary>Vincula un reporte y/o una tarea existentes a una zona. Solo COE/Administrador.</summary>
     [HttpPost("{id:guid}/vincular")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(ZonaCortadaDto), StatusCodes.Status200OK)]

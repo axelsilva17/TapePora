@@ -1,8 +1,5 @@
 namespace TapePora.Aplicacion.Interfaces;
 
-/// <summary>
-/// Cliente de OpenRouter. Sugiere texto; no decide ni persiste.
-/// </summary>
 public interface IOpenRouterServicio
 {
     Task<string?> GenerarAsync(

@@ -1,6 +1,5 @@
 namespace TapePora.Aplicacion.Servicios.ZonasCortadas.DTOs;
 
-/// <summary>Datos mínimos que ve el mapa público: sin IDs internos ni datos de usuarios.</summary>
 public class ZonaCortadaPublicaDto
 {
     public Guid Id { get; set; }

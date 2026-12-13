@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.Usuarios.Enums;
 
 namespace TapePora.Infraestructura.Repositorio.Usuarios;
 
-/// <summary>Repositorio falso para trabajar sin base de datos (spec: repositorio falso).</summary>
 public class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
 {
     private readonly List<Usuario> _usuarios = new();

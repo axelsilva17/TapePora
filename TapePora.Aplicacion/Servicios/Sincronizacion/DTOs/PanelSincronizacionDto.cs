@@ -1,10 +1,5 @@
 namespace TapePora.Aplicacion.Servicios.Sincronizacion.DTOs;
 
-/// <summary>
-/// Payload of the single live-panel poll. The field names mirror what the COE report list,
-/// the COE admin panel and the cuadrilla task list already consume, so a screen can replace
-/// its current list with this payload in place.
-/// </summary>
 public class PanelSincronizacionDto
 {
     public DateTime GeneradoEn { get; set; }
@@ -13,11 +8,9 @@ public class PanelSincronizacionDto
 
     public IReadOnlyList<TareaPanelDto> Tareas { get; set; } = Array.Empty<TareaPanelDto>();
 
-    /// <summary>Global counters; null for the cuadrilla variant, which never sees them.</summary>
     public ContadoresPanelDto? Contadores { get; set; }
 }
 
-/// <summary>One report row as the COE list and the report panel render it (flattened task summary).</summary>
 public class ReportePanelDto
 {
     public Guid Id { get; set; }
@@ -49,7 +42,6 @@ public class ReportePanelDto
     public Guid? ZonaCortadaId { get; set; }
 }
 
-/// <summary>One task row as the COE task list and the cuadrilla task list render it (no history).</summary>
 public class TareaPanelDto
 {
     public Guid Id { get; set; }
@@ -80,7 +72,6 @@ public class TareaPanelDto
     public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>Everything the COE admin panel renders, computed with aggregates over the database.</summary>
 public class ContadoresPanelDto
 {
     public DateTime GeneradoEn { get; set; }
@@ -165,7 +156,6 @@ public class ContadoresUsuariosPanelDto
     public int Administradores { get; set; }
 }
 
-/// <summary>Last reports shown at the bottom of the panel (no sensitive data, no coordinates).</summary>
 public class ReporteRecientePanelDto
 {
     public Guid Id { get; set; }
@@ -195,7 +185,6 @@ public class ZonaReportadaPanelDto
     public int Reportes { get; set; }
 }
 
-/// <summary>Reports created in one day, with the date already expressed in the COE local time.</summary>
 public class TendenciaDiaPanelDto
 {
     public DateTime Fecha { get; set; }

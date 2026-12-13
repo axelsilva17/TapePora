@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo de <see cref="TareaEstadoHistorial"/> contra la tabla append-only del script.</summary>
 public class ConfiguracionTareaEstadoHistorial : IEntityTypeConfiguration<TareaEstadoHistorial>
 {
     public void Configure(EntityTypeBuilder<TareaEstadoHistorial> mapeo)

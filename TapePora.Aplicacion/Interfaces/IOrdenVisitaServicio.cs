@@ -11,7 +11,6 @@ public interface IOrdenVisitaServicio
     Task<ParadaVisitaDto?> MarcarParadaVisitadaAsync(MarcarParadaVisitadaDto dto, CancellationToken ct = default);
 }
 
-/// <summary>Persistencia cruda de OrdenVisita, fuera del contexto EF principal.</summary>
 public interface IOrdenVisitaStore
 {
     Task<OrdenVisitaDto> GuardarOrdenAsync(OrdenVisitaDto orden, CancellationToken ct = default);

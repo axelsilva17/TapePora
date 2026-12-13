@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.ZonasCortadas.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo de <see cref="ZonaCortada"/> contra la tabla ZonasCortadas del script de la base.</summary>
 public class ConfiguracionZonaCortada : IEntityTypeConfiguration<ZonaCortada>
 {
     public void Configure(EntityTypeBuilder<ZonaCortada> mapeo)

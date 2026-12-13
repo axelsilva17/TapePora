@@ -3,10 +3,6 @@ using TapePora.Aplicacion.Servicios.Sincronizacion.DTOs;
 
 namespace TapePora.Aplicacion.Servicios.Sincronizacion;
 
-/// <summary>
-/// Composes the live-panel payload out of the read-side queries. The order of the awaits is
-/// deliberate: every query shares the same DbContext, which does not allow concurrent commands.
-/// </summary>
 public class SincronizacionServicio : ISincronizacionServicio
 {
     private readonly IConsultasPanel _consultas;
@@ -66,7 +62,6 @@ public class SincronizacionServicio : ISincronizacionServicio
         };
     }
 
-    /// <summary>Fills ReporteNumero from the report number map of the same payload.</summary>
     private static void NumerarTareas(IReadOnlyList<TareaPanelDto> tareas, IReadOnlyList<ReportePanelDto> reportes)
     {
         if (tareas.Count == 0)

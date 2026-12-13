@@ -22,7 +22,6 @@ public class TareasControlador : ControllerBase
         _ordenVisitaServicio = ordenVisitaServicio;
     }
 
-    /// <summary>Obtiene todas las tareas, sin historial, de la más nueva a la más vieja.</summary>
     [HttpGet]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(IReadOnlyList<TareaDto>), StatusCodes.Status200OK)]
@@ -32,7 +31,6 @@ public class TareasControlador : ControllerBase
         return Ok(tareas);
     }
 
-    /// <summary>Obtiene una tarea puntual por su id, con su historial de estados.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -58,7 +56,6 @@ public class TareasControlador : ControllerBase
         return tarea is null ? NotFound() : Ok(tarea);
     }
 
-    /// <summary>Crea una tarea a partir de un reporte existente; opcionalmente ya asignada.</summary>
     [HttpPost]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(TareaDto), StatusCodes.Status201Created)]
@@ -79,7 +76,6 @@ public class TareasControlador : ControllerBase
         }
     }
 
-    /// <summary>Asigna una cuadrilla activa a una tarea; no cambia el estado ni escribe historial.</summary>
     [HttpPost("{id:guid}/asignar")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
@@ -102,7 +98,6 @@ public class TareasControlador : ControllerBase
         }
     }
 
-    /// <summary>Avanza el estado de una tarea y deja una fila en el historial.</summary>
     [HttpPatch("{id:guid}/estado")]
     [Authorize(Policy = "SoloCuadrilla")]
     [ProducesResponseType(typeof(TareaDto), StatusCodes.Status200OK)]
@@ -131,7 +126,6 @@ public class TareasControlador : ControllerBase
         }
     }
 
-    /// <summary>Elimina una tarea sin historial asociado. Solo COE/Administrador.</summary>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -150,7 +144,6 @@ public class TareasControlador : ControllerBase
         };
     }
 
-    /// <summary>Obtiene las tareas de la cuadrilla del usuario autenticado.</summary>
     [HttpGet("mias")]
     [Authorize(Policy = "SoloCuadrilla")]
     [ProducesResponseType(typeof(IReadOnlyList<TareaDto>), StatusCodes.Status200OK)]
@@ -164,7 +157,6 @@ public class TareasControlador : ControllerBase
         return Ok(tareas ?? Array.Empty<TareaDto>());
     }
 
-    /// <summary>Obtiene el historial de estados de una tarea, sin el resto de sus datos.</summary>
     [HttpGet("{id:guid}/historial")]
     [ProducesResponseType(typeof(IReadOnlyList<HistorialTareaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -174,7 +166,6 @@ public class TareasControlador : ControllerBase
         return historial is null ? NotFound() : Ok(historial);
     }
 
-    /// <summary>COE guarda una sugerencia de orden de visita por cuadrilla y turno.</summary>
     [HttpPost("orden-visita")]
     [Authorize(Policy = "CoeOAdministrador")]
     [ProducesResponseType(typeof(OrdenVisitaDto), StatusCodes.Status200OK)]
@@ -192,7 +183,6 @@ public class TareasControlador : ControllerBase
         }
     }
 
-    /// <summary>Cuadrilla lee el orden de visita por cuadrilla y turno.</summary>
     [HttpGet("orden-visita/{cuadrillaId:guid}")]
     [Authorize(Policy = "SoloCuadrilla")]
     [ProducesResponseType(typeof(OrdenVisitaDto), StatusCodes.Status200OK)]
@@ -214,7 +204,6 @@ public class TareasControlador : ControllerBase
         }
     }
 
-    /// <summary>Cuadrilla marca una parada como visitada.</summary>
     [HttpPatch("orden-visita/{cuadrillaId:guid}/turno/{turno}/paradas/{reporteId:guid}/{tareaId:guid}/visitada")]
     [Authorize(Policy = "SoloCuadrilla")]
     [ProducesResponseType(typeof(ParadaVisitaDto), StatusCodes.Status200OK)]

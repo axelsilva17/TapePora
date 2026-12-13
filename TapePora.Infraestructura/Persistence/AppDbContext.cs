@@ -7,10 +7,6 @@ using TapePora.Dominio.Modulos.ZonasCortadas.Entities;
 
 namespace TapePora.Infraestructura.Persistence;
 
-/// <summary>
-/// Contexto de EF Core del sistema. El motor (PostgreSQL o SQL Server) se define en la
-/// configuración y se aplica al registrar el contexto en el contenedor.
-/// </summary>
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> opciones) : base(opciones)

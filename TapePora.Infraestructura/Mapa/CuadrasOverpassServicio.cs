@@ -155,7 +155,6 @@ public class CuadrasOverpassServicio : ICuadrasServicio
 
     // Recorta la cuadra: busco el tramo de calle más cercano al punto y desde ahí
     // avanzo para los dos lados hasta encontrar una ESQUINA (un nodo que comparten 2 calles).
-    //
     //    esquina          esquina          esquina
     //  ──────●────────────────●─────✖──────────●──────   ← una calle (lista de puntos)
     //                          └────────────────┘

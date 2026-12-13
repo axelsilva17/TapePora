@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.Reportes.Entities;
 
 namespace TapePora.Infraestructura.Persistence.Configuraciones;
 
-/// <summary>Mapeo de <see cref="Reporte"/> contra la tabla Reportes del script de la base.</summary>
 public class ConfiguracionReporte : IEntityTypeConfiguration<Reporte>
 {
     public void Configure(EntityTypeBuilder<Reporte> mapeo)

@@ -6,7 +6,6 @@ using TapePora.Infraestructura.Persistence;
 
 namespace TapePora.Infraestructura.Repositorio.ZonasCortadas;
 
-/// <summary>Repositorio EF Core de ZonasCortadas conectado a la base del script.</summary>
 public class RepositorioZonasCortadas : IRepositorioZonasCortadas
 {
     private readonly AppDbContext _context;

@@ -3,11 +3,6 @@ using TapePora.Aplicacion.Servicios.DTOs;
 
 namespace TapePora.Aplicacion.Servicios;
 
-/// <summary>
-/// Servicio de memoria Tiky. Capa de aplicación sobre <see cref="ITikyMemoriaStore"/>.
-/// Fallback sin memoria: cualquier fallo de persistencia no se propaga; mem_save -> null, mem_search -> vacío.
-/// Nada se inventa: si no hay memoria, no hay contexto.
-/// </summary>
 public class TikyMemoriaServicio : ITikyMemoriaServicio
 {
     private readonly ITikyMemoriaStore _store;

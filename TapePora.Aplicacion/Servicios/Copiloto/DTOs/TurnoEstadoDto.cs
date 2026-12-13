@@ -1,6 +1,6 @@
 namespace TapePora.Aplicacion.Servicios.Copiloto.DTOs;
 
-// Estado de turnos para el paso de login del COE (S9): opciones activas, turno del reloj
+// Estado de turnos para el paso de login del COE: opciones activas, turno del reloj
 // (UTC-3) y el último turno que el usuario eligió.
 public class TurnoEstadoDto
 {

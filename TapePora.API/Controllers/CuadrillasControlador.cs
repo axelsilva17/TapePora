@@ -17,7 +17,6 @@ public class CuadrillasControlador : ControllerBase
         _cuadrillasServicio = cuadrillasServicio;
     }
 
-    /// <summary>Obtiene las cuadrillas activas, ordenadas por nombre, para el formulario de tareas.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<CuadrillaDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CuadrillaDto>>> ObtenerActivas(CancellationToken ct)

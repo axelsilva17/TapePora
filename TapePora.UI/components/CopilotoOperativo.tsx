@@ -210,7 +210,7 @@ function Situacion({ visible }: { visible: boolean }) {
 }
 
 // ---------- Parte de turno ----------
-// S10 (v3, L26): en la PRIMERA apertura del turno se muestra SÓLO el relevo (parte del turno
+// en la PRIMERA apertura del turno se muestra SÓLO el relevo (parte del turno
 // anterior); al salir y volver aparece SÓLO el parte normal. Sin timers ni botones.
 const CLAVE_RELEVO_VISTO = "tp-relevo-visto";
 

@@ -1,6 +1,5 @@
 namespace TapePora.Aplicacion.Servicios.DTOs;
 
-/// <summary>Parada dentro de un orden de visita persistido.</summary>
 public sealed class ParadaVisitaDto
 {
     public Guid ReporteId { get; set; }
@@ -14,7 +13,6 @@ public sealed class ParadaVisitaDto
     public bool Visitado { get; set; }
 }
 
-/// <summary>Orden de visita por cuadrilla y turno.</summary>
 public sealed class OrdenVisitaDto
 {
     public Guid CuadrillaId { get; set; }
@@ -24,7 +22,6 @@ public sealed class OrdenVisitaDto
     public IReadOnlyList<ParadaVisitaDto> Paradas { get; set; } = Array.Empty<ParadaVisitaDto>();
 }
 
-/// <summary>Datos para marcar una parada como visitada.</summary>
 public sealed class MarcarParadaVisitadaDto
 {
     public Guid CuadrillaId { get; set; }

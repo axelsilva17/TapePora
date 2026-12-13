@@ -6,10 +6,6 @@ using TapePora.Aplicacion.Servicios.Sincronizacion.DTOs;
 
 namespace TapePora.API.Controllers;
 
-/// <summary>
-/// Single light endpoint for the live panels: one call replaces polling the heavy report and
-/// task lists plus the stats summary.
-/// </summary>
 [ApiController]
 [Route("api/sincronizacion")]
 [Authorize]
@@ -22,10 +18,6 @@ public class SincronizacionControlador : ControllerBase
         _sincronizacionServicio = sincronizacionServicio;
     }
 
-    /// <summary>
-    /// Panel payload for the authenticated role: COE/Administrador get reports, tasks and the
-    /// counters; Cuadrilla gets only its own tasks and the reports they reference.
-    /// </summary>
     [HttpGet("panel")]
     [ProducesResponseType(typeof(PanelSincronizacionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

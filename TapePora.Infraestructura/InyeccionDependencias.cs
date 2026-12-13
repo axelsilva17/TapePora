@@ -18,7 +18,6 @@ using TapePora.Infraestructura.Semillas;
 
 namespace TapePora.Infraestructura;
 
-/// <summary>Registro de dependencias de la capa de infraestructura.</summary>
 public static class InyeccionDependencias
 {
     private const string ClaveProveedor = "Database:Provider";
@@ -50,7 +49,6 @@ public static class InyeccionDependencias
         return servicios;
     }
 
-    /// <summary>Registra el contexto de EF Core con el motor configurado (Postgres por defecto).</summary>
     private static IServiceCollection AgregarPersistencia(this IServiceCollection servicios, IConfiguration configuracion)
     {
         var proveedor = configuracion[ClaveProveedor] ?? ProveedorPostgres;
@@ -72,7 +70,6 @@ public static class InyeccionDependencias
         return servicios;
     }
 
-    /// <summary>Registra los repositorios de EF Core y los repositorios en memoria que aún no tienen persistencia.</summary>
     private static IServiceCollection AgregarRepositoriosEnMemoria(this IServiceCollection servicios)
     {
         servicios.AddScoped<IRepositorioReportes, RepositorioReportes>();

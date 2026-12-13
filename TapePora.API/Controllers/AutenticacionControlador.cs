@@ -28,7 +28,6 @@ public class AutenticacionControlador : ControllerBase
         _entorno = entorno;
     }
 
-    /// <summary>Ingresa con la cuenta indicada y deja el JWT en una cookie httpOnly.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(UsuarioDto), StatusCodes.Status200OK)]
@@ -47,7 +46,6 @@ public class AutenticacionControlador : ControllerBase
         return Ok(usuario);
     }
 
-    /// <summary>Crea una cuenta de vecino, nunca un perfil operativo.</summary>
     [HttpPost("registrar")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(UsuarioDto), StatusCodes.Status200OK)]
@@ -63,7 +61,6 @@ public class AutenticacionControlador : ControllerBase
         return Ok(usuario);
     }
 
-    /// <summary>Devuelve el usuario público asociado a la cookie de sesión.</summary>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(UsuarioDto), StatusCodes.Status200OK)]
@@ -89,7 +86,6 @@ public class AutenticacionControlador : ControllerBase
         });
     }
 
-    /// <summary>Recuperación de contraseña. No revela si el usuario existe; reset link/token solo en Development (no hay infraestructura de email).</summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -101,7 +97,6 @@ public class AutenticacionControlador : ControllerBase
         return Ok(respuesta);
     }
 
-    /// <summary>Restablece contraseña con un reset token válido (JWT `purpose=password-reset`, 30 min, un solo uso efectivo por cambio de clave).</summary>
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -112,7 +107,6 @@ public class AutenticacionControlador : ControllerBase
         return Ok(new { mensaje = "Contraseña actualizada." });
     }
 
-    /// <summary>Cierra la sesión borrando la cookie; es idempotente.</summary>
     [HttpPost("salir")]
     [AllowAnonymous]
     public IActionResult Salir()

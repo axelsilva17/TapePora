@@ -4,7 +4,6 @@ using TapePora.Dominio.Modulos.ZonasCortadas.Enums;
 
 namespace TapePora.Infraestructura.Repositorio.ZonasCortadas;
 
-/// <summary>Repositorio falso para trabajar sin base de datos (spec: repositorio falso).</summary>
 public class RepositorioZonasCortadasEnMemoria : IRepositorioZonasCortadas
 {
     private readonly List<ZonaCortada> _zonas = new();
