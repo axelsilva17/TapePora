@@ -17,4 +17,11 @@
     <ProjectReference Include="..\TapePora.Aplicacion\TapePora.Aplicacion.csproj" />
     <ProjectReference Include="..\TapePora.Infraestructura\TapePora.Infraestructura.csproj" />
   </ItemGroup>
+
+  <!-- Fotos de demo publicadas con la API: wwwroot/fotos/foto-XX.webp se ven en /fotos/foto-XX.webp -->
+  <ItemGroup>
+    <Content Update="wwwroot/fotos/*.webp">
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
 </Project>

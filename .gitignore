@@ -41,6 +41,8 @@ design/
 # Fotos que suben los vecinos al probar: no van al repositorio (solo la carpeta, con su .gitkeep)
 TapePora.API/wwwroot/fotos/*
 !TapePora.API/wwwroot/fotos/.gitkeep
+# Fotos de demo estáticas que vienen con la aplicación: sí van al repositorio
+!TapePora.API/wwwroot/fotos/foto-*.webp
 # Tiky memoria SQLite (runtime, no commitear)
 tiky-memory.db
 tiky-memory.db-wal
