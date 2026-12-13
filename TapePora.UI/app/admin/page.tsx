@@ -7,11 +7,6 @@ import { apiGet, ErrorApi } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-const formateadorFecha = new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "long",
-  timeStyle: "short",
-});
-
 function MensajeAcceso({ children }: { children: ReactNode }) {
   return (
     <div role="alert" className="rounded-md bg-amber-50 px-4 py-3 text-amber-800">
@@ -41,13 +36,10 @@ export default async function AdminPage() {
     return <MensajeAcceso>No tenés permiso para ver el panel.</MensajeAcceso>;
   }
 
-  const generadoEn = formateadorFecha.format(new Date(resumen.generadoEn));
-
   return (
     <section className="space-y-5">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Panel de administración</h1>
-        <p className="text-sm text-[var(--color-texto-secundario)]">Datos actualizados al {generadoEn}</p>
       </header>
       <PanelAdmin resumen={resumen} />
     </section>

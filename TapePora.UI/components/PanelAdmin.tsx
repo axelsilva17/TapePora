@@ -1,5 +1,10 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useCallback, useState, type ReactNode } from "react";
 import { Activity, ClipboardList, FileText, MapPin, Users, type LucideIcon } from "lucide-react";
+
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { obtenerPanel } from "@/lib/panel";
 
 export interface ReporteReciente {
   id: string;
@@ -86,6 +91,12 @@ const claseEstadoReporte: Record<string, string> = {
   Clasificado: "exito",
   Error: "peligro",
 };
+
+/** COE live cadence: refresh the counters every 30 seconds. */
+const INTERVALO_REFRESCO_MS = 30_000;
+
+// Live freshness: the timestamp below must advance with the counters, not with the server render.
+const formateadorActualizacion = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeStyle: "short" });
 
 const colorEstado: Record<string, string> = {
   Pendiente: semaforo.precaucion,
@@ -290,12 +301,27 @@ function ListaRanking({ items, color }: { items: { etiqueta: string; valor: numb
   );
 }
 
-export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }) {
-  const { reportes, tareas, zonas, usuarios } = resumen;
+export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }) {  const [resumenServidor, setResumenServidor] = useState<ResumenEstadisticas>(resumen); const [resumenVivo, setResumenVivo] = useState<ResumenEstadisticas>(resumen);
+
+  // Adopt a newer resumen rendered by the server without an extra effect render.
+  if (resumenServidor !== resumen) { setResumenServidor(resumen); setResumenVivo(resumen); }
+
+  // A failed or unexpected refresh keeps the counters already on screen.
+  const refrescarContadores = useCallback(async () => {
+    const panel = await obtenerPanel();
+    if (panel === null || panel.contadores === null) return; // 401/500 or cuadrilla role: keep the current data.
+    setResumenVivo(panel.contadores);
+  }, []);
+
+  useRefrescoEnVivo(refrescarContadores, INTERVALO_REFRESCO_MS);
+
+  const { reportes, tareas, zonas, usuarios } = resumenVivo;
+  const actualizadoEn = formateadorActualizacion.format(new Date(resumenVivo.generadoEn));
 
   return (
     <div className="space-y-4">
-      <EstadoCiudad resumen={resumen} />
+      <p className="text-sm text-[var(--color-texto-secundario)]">Datos actualizados al {actualizadoEn}</p>
+      <EstadoCiudad resumen={resumenVivo} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Tarjeta titulo="Reportes" icono={FileText} acento="var(--color-primario)" tinte="var(--color-primario-suave)">
@@ -322,7 +348,7 @@ export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }
           <div className="flex flex-col gap-2.5 pt-1">
             <FilaMetrica etiqueta="Zonas vigentes" valor={zonas.vigentes} punto={semaforo.cortada} />
             <FilaMetrica etiqueta="Zonas levantadas" valor={zonas.levantadas} punto={semaforo.transitable} />
-            <FilaMetrica etiqueta="Cuadrillas activas" valor={resumen.cuadrillasActivas} punto={semaforo.dorado} />
+            <FilaMetrica etiqueta="Cuadrillas activas" valor={resumenVivo.cuadrillasActivas} punto={semaforo.dorado} />
           </div>
         </Tarjeta>
 
@@ -339,29 +365,29 @@ export default function PanelAdmin({ resumen }: { resumen: ResumenEstadisticas }
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <TendenciaReportes dias={resumen.reportesPorDia} />
+        <TendenciaReportes dias={resumenVivo.reportesPorDia} />
 
         <Tarjeta titulo="Ranking de cuadrillas" icono={ClipboardList} acento="var(--color-transitable)" tinte="var(--color-primario-suave)">
           <ListaRanking
-            items={resumen.rankingCuadrillas.map((cuadrilla) => ({ etiqueta: cuadrilla.nombre, valor: cuadrilla.resueltas }))}
+            items={resumenVivo.rankingCuadrillas.map((cuadrilla) => ({ etiqueta: cuadrilla.nombre, valor: cuadrilla.resueltas }))}
             color="var(--color-transitable)"
           />
         </Tarjeta>
 
         <Tarjeta titulo="Zonas más reportadas" icono={MapPin} acento="var(--color-cortada)" tinte="var(--color-alerta-suave)">
           <ListaRanking
-            items={resumen.zonasMasReportadas.map((zona) => ({ etiqueta: zona.descripcion, valor: zona.reportes }))}
+            items={resumenVivo.zonasMasReportadas.map((zona) => ({ etiqueta: zona.descripcion, valor: zona.reportes }))}
             color="var(--color-cortada)"
           />
         </Tarjeta>
       </div>
 
       <Tarjeta titulo="Últimos reportes" icono={Activity} acento="var(--color-primario)" tinte="var(--color-primario-suave)">
-        {resumen.ultimosReportes.length === 0 ? (
+        {resumenVivo.ultimosReportes.length === 0 ? (
           <p className="text-sm text-[var(--color-texto-secundario)]">Sin reportes todavía.</p>
         ) : (
           <ul className="flex flex-col gap-2.5">
-            {resumen.ultimosReportes.map((reporte) => (
+            {resumenVivo.ultimosReportes.map((reporte) => (
               <li
                 key={reporte.id}
                 className="flex min-w-0 flex-col gap-1 rounded-[var(--radio-item)] border-l-2 bg-[var(--color-neutro-suave)]/40 py-2.5 pl-3 pr-2"

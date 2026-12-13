@@ -1,13 +1,18 @@
 "use client";
 
-import { useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 
 import type { Reporte } from "@/lib/types";
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { obtenerPanel } from "@/lib/panel";
 
 import { UbicacionReporte } from "@/components/UbicacionReporte";
 import { Clasificacion, type ClasificacionValor } from "@/components/Pildora";
 import { ReporteWorkspacePanel } from "@/components/ReporteWorkspacePanel";
+
+/** COE live cadence: one lightweight panel call every 30 seconds. */
+const INTERVALO_REFRESCO_MS = 30_000;
 
 type FiltroClasificacion = "Todos" | "Sin clasificar" | ClasificacionValor;
 type FiltroTarea = "Todas" | "Requieren acción" | "Asignadas" | "Resueltas";
@@ -36,11 +41,25 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
   const [filtroTarea, setFiltroTarea] = useState<FiltroTarea>("Todas");
   const [pagina, setPagina] = useState(1); const [porPagina, setPorPagina] = useState(20);
   const [ahora] = useState(() => Date.now()); const [idSeleccionado, setIdSeleccionado] = useState<string | null>(null);
+  const [reportesServidor, setReportesServidor] = useState<Reporte[]>(reportes); const [reportesVivos, setReportesVivos] = useState<Reporte[]>(reportes);
 
-  const filtrados = useMemo(() => reportes.filter((reporte) => { const nivel = nivelTexto(reporte.nivel); const coincideClasificacion = filtroClasificacion === "Todos" || nivel === filtroClasificacion; return coincideClasificacion && coincideFiltroTarea(reporte, filtroTarea); }), [reportes, filtroClasificacion, filtroTarea]);
+  // Adopt a newer list rendered by the server without an extra effect render.
+  if (reportesServidor !== reportes) { setReportesServidor(reportes); setReportesVivos(reportes); }
+
+  // A failed or unexpected refresh keeps the list already on screen.
+  const refrescarReportes = useCallback(async () => {
+    const panel = await obtenerPanel();
+    if (panel === null) return; // 401/500 or unexpected body: keep the current rows.
+    setReportesVivos(panel.reportes);
+  }, []);
+
+  useRefrescoEnVivo(refrescarReportes, INTERVALO_REFRESCO_MS);
+
+  // Filters, order and page stay in their own state: a new report only changes the data.
+  const filtrados = useMemo(() => reportesVivos.filter((reporte) => { const nivel = nivelTexto(reporte.nivel); const coincideClasificacion = filtroClasificacion === "Todos" || nivel === filtroClasificacion; return coincideClasificacion && coincideFiltroTarea(reporte, filtroTarea); }), [reportesVivos, filtroClasificacion, filtroTarea]);
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina)); const paginaActual = Math.min(pagina, totalPaginas); const inicio = (paginaActual - 1) * porPagina; const paginados = filtrados.slice(inicio, inicio + porPagina);
 
-  const reporteSeleccionado = reportes.find((reporte) => reporte.id === idSeleccionado) ?? null;
+  const reporteSeleccionado = reportesVivos.find((reporte) => reporte.id === idSeleccionado) ?? null;
 
   function abrir(reporteId: string) { setIdSeleccionado(reporteId); }
   function cerrar() { setIdSeleccionado(null); }
@@ -73,7 +92,7 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
               <caption className="ocultoVisualmente">Reportes recibidos, filtrables por clasificación y tarea, ordenables por llegada</caption>
               <thead><tr><th scope="col" className="colIdentificador">N° de reporte</th><th scope="col">Dirección</th><th scope="col" className="colClasificacion">Clasificación</th><th scope="col" className="colLlegada">Llegada</th><th scope="col" className="colTarea">Tarea</th></tr></thead>
               <tbody>
-                {paginados.length === 0 ? <tr className="filaVacia"><td colSpan={5}>{reportes.length === 0 ? "No hay reportes cargados." : "No hay reportes con esos filtros."}</td></tr> : paginados.map((reporte) => {
+                {paginados.length === 0 ? <tr className="filaVacia"><td colSpan={5}>{reportesVivos.length === 0 ? "No hay reportes cargados." : "No hay reportes con esos filtros."}</td></tr> : paginados.map((reporte) => {
                   const nivelUi = nivelTexto(reporte.nivel); const esperaMinutos = reporte.tareaId ? null : minutosDesde(reporte.createdAt ?? "", ahora); const esperaCritica = esperaMinutos !== null && esperaMinutos >= 1440; const seleccionado = reporte.id === idSeleccionado; const createdAt = reporte.createdAt ?? "";
                   return <tr key={reporte.id} className={[ "fila", seleccionado ? "filaSeleccionada" : "", esTareaResuelta(reporte.tareaEstado) ? "filaResuelta" : "" ].filter(Boolean).join(" ")} tabIndex={0} role="link" aria-current={seleccionado ? "true" : undefined} onClick={(e) => onClickFila(e, reporte.id)} onKeyDown={(e) => onKeyDownFila(e, reporte.id)}>
                     <td className="identificador" data-label="N° de reporte" title={reporte.id} aria-label={`Identificador del reporte ${numeroReporte(reporte.numero)}`}>{numeroReporte(reporte.numero)}</td>

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 import { Gota } from "@/components/Gota";
 import { ZonaCortadaSugeridaPanel } from "@/components/ZonaCortadaSugeridaPanel";
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 import { CLAVE_PRESENTADO, guardarVolumen, leerVolumen, sonar } from "@/lib/sonar";
 import { CLAVE_POSICION } from "@/lib/sonar";
 import { spring } from "@/lib/spring";
@@ -144,22 +145,53 @@ function Recuerdos({ memorias }: { memorias?: MemoriaRecuerdo[] }) {
   );
 }
 
+// The situation refreshes every minute while the panel is open: the backend caches it by
+// signature, so a tick with no real change is cheap and returns the same text. `forzar=true`
+// (the button) bypasses that cache; Tiky's role, prompts and features stay unchanged.
+const INTERVALO_SITUACION_MS = 60_000;
+const URL_SITUACION = "/api/copiloto/resumen?minutos=60";
+
 function Situacion({ visible }: { visible: boolean }) {
   const [resumen, setResumen] = useState<ResumenSituacion | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
+  const [actualizando, setActualizando] = useState(false);
+  const enVueloRef = useRef(false);
+  const resumenRef = useRef<ResumenSituacion | null>(null);
+
+  const cargar = useCallback(async (forzar: boolean): Promise<void> => {
+    if (enVueloRef.current) return; // a manual refresh never stacks on top of a running one
+    enVueloRef.current = true;
+    try {
+      const respuesta = await fetch(forzar ? `${URL_SITUACION}&forzar=true` : URL_SITUACION, { credentials: "include" });
+      if (!respuesta.ok) throw new Error(String(respuesta.status));
+      const datos = (await respuesta.json()) as ResumenSituacion;
+      resumenRef.current = datos; setResumen(datos); setError(false);
+    } catch {
+      // A failed tick keeps the situation already on screen; only an empty panel shows the error.
+      if (resumenRef.current === null) setError(true);
+    } finally { enVueloRef.current = false; }
+  }, []);
 
   useEffect(() => {
     if (!visible) return; let activo = true; setCargando(true); setError(false);
-    fetch("/api/copiloto/resumen?minutos=60", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error()))).then((d: ResumenSituacion) => { if (activo) setResumen(d); })
-      .catch(() => { if (activo) setError(true); }).finally(() => { if (activo) setCargando(false); });
+    void cargar(false).finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [visible]);
+  }, [visible, cargar]);
+
+  useRefrescoEnVivo(() => (visible ? cargar(false) : undefined), INTERVALO_SITUACION_MS);
+
+  async function actualizarSituacion() {
+    setActualizando(true);
+    try { await cargar(true); } finally { setActualizando(false); }
+  }
 
   return (
     <div className="space-y-3">
-      <p className="text-sm">{saludoPorHora()}. Soy Tiky, tu copiloto operativo.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm">{saludoPorHora()}. Soy Tiky, tu copiloto operativo.</p>
+        <button type="button" onClick={() => void actualizarSituacion()} disabled={actualizando || cargando} aria-busy={actualizando} className="rounded-md border border-slate-300 px-2 py-1 text-xs whitespace-nowrap hover:bg-slate-100 disabled:opacity-60">{actualizando ? "Actualizando…" : "Actualizar situación"}</button>
+      </div>
       {cargando ? <p className="text-sm text-slate-500">Cargando…</p> : error ? <p className="text-sm text-red-700">No se pudo cargar la situación.</p> : resumen ? (
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2 text-center">

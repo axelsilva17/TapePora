@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { claseEstado } from "@/components/Pildora";
+import { useAutenticacion } from "@/components/ContextoAutenticacion";
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { obtenerPanel, type TareaPanel } from "@/lib/panel";
 
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 
@@ -19,6 +22,9 @@ const TURNO_ORDEN_VISITA = "General";
 
 const estadoLabel: Record<string, string> = { Libre: "Sin iniciar", EnCamino: "En camino", Resuelto: "Resuelto" };
 
+/** Cuadrilla live cadence: one lightweight panel call every 30 seconds. */
+const INTERVALO_REFRESCO_MS = 30_000;
+
 function numeroReporte(numero?: number | null): string {
   const valor = typeof numero === "number" && numero > 0 ? numero : 0;
   return `R-${valor.toString().padStart(3, "0")}`;
@@ -28,6 +34,53 @@ function formatearFecha(iso: string): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return "Fecha no disponible";
   return fecha.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+// The live panel serializes the task state by name; any other value counts as not started.
+function estadoTareaDesdePanel(estado: string): EstadoTareaApi {
+  if (estado === "EnCamino" || estado === "Resuelto") return estado;
+  return "Libre";
+}
+
+function tareaDesdePanel(tarea: TareaPanel): TareaDto {
+  return {
+    id: tarea.id,
+    reporteId: tarea.reporteId,
+    reporteNumero: tarea.reporteNumero,
+    reporteEstado: tarea.reporteEstado,
+    descripcion: tarea.descripcion,
+    instrucciones: tarea.instrucciones,
+    cuadrillaId: tarea.cuadrillaId,
+    cuadrillaNombre: tarea.cuadrillaNombre,
+    estado: estadoTareaDesdePanel(tarea.estado),
+    idUsuarios: tarea.idUsuarios,
+    asignadaEn: tarea.asignadaEn,
+    createdAt: tarea.createdAt,
+  };
+}
+
+function fechaTareaMs(iso: string): number {
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/**
+ * In-place merge of a live panel payload: the rows already on screen keep their place and
+ * adopt the new state, the tasks the COE just assigned are appended, and the row with an
+ * action in flight is left untouched. The result keeps the load order (newest first) so a
+ * refreshed list looks exactly like the same list after a page reload.
+ */
+function fusionarTareas(actuales: TareaDto[], recibidas: TareaDto[], enAccion: string | null): TareaDto[] {
+  const porId = new Map(recibidas.map((tarea) => [tarea.id, tarea] as const));
+  const fusionadas: TareaDto[] = [];
+  for (const actual of actuales) {
+    const recibida = porId.get(actual.id);
+    if (!recibida) continue; // already gone on the server
+    porId.delete(actual.id);
+    fusionadas.push(actual.id === enAccion ? actual : recibida);
+  }
+  for (const recibida of recibidas) if (porId.has(recibida.id)) fusionadas.push(recibida);
+  return fusionadas.sort((a, b) => fechaTareaMs(b.createdAt) - fechaTareaMs(a.createdAt));
 }
 
 function TarjetaTarea({ tarea, onAvanzar, ocupada }: { tarea: TareaDto; onAvanzar: (id: string, estado: "EnCamino" | "Resuelto") => void; ocupada: boolean }) {
@@ -62,7 +115,10 @@ function Paginador({ pagina, total, onCambiar, etiqueta }: { pagina: number; tot
 }
 
 export default function MisTareas() {
+  const { usuario } = useAutenticacion();
   const [tareas, setTareas] = useState<TareaDto[]>([]);
+  const tareasRef = useRef<TareaDto[]>([]);
+  const accionIdRef = useRef<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
@@ -79,16 +135,20 @@ export default function MisTareas() {
   const [paginaPendientes, setPaginaPendientes] = useState(1);
   const [paginaResueltas, setPaginaResueltas] = useState(1);
 
+  // Single write path for the task list so the live refresh always merges against what is shown.
+  const aplicarTareas = useCallback((siguiente: TareaDto[]) => { tareasRef.current = siguiente; setTareas(siguiente); }, []);
+
   async function avanzar(id: string, estado: "EnCamino" | "Resuelto") {
     if (accionId) return;
+    accionIdRef.current = id;
     setAccionId(id);
     try {
       const respuesta = await fetch(`/api/tareas/${id}/estado`, { method: "PATCH", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ estado, observacion: null }) });
       if (!respuesta.ok) throw new Error();
       const actualizada = (await respuesta.json()) as TareaDto;
-      setTareas((actual) => actual.map((t) => (t.id === id ? actualizada : t)));
+      aplicarTareas(tareasRef.current.map((t) => (t.id === id ? actualizada : t)));
     } catch { setError("No se pudo actualizar la tarea. Intentá nuevamente."); }
-    finally { setAccionId(null); }
+    finally { accionIdRef.current = null; setAccionId(null); }
   }
 
   useEffect(() => {
@@ -96,11 +156,29 @@ export default function MisTareas() {
     setCargando(true); setError(null);
     fetch("/api/tareas/mias", { credentials: "include" })
       .then((r) => (r.ok ? (r.json() as Promise<TareaDto[]>) : Promise.reject(new Error())))
-      .then((lista) => { if (activo) setTareas(lista); })
-      .catch(() => { if (activo) { setTareas([]); setError("No se pudieron cargar tus tareas. Intentá nuevamente."); } })
+      .then((lista) => { if (activo) aplicarTareas(lista); })
+      .catch(() => { if (activo) { aplicarTareas([]); setError("No se pudieron cargar tus tareas. Intentá nuevamente."); } })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [intento]);
+  }, [intento, aplicarTareas]);
+
+  // Live refresh: a failed or unexpected panel read keeps the lists already on screen, and an
+  // action in flight is never overwritten. The panel payload is role-aware, so only the
+  // cuadrilla view reads it as "mis tareas".
+  const refrescarTareas = useCallback(async () => {
+    if (usuario?.rol !== "Cuadrilla") return;
+    const panel = await obtenerPanel();
+    if (panel === null) return; // 401/500 or unexpected body: keep the current rows.
+    const fusionadas = fusionarTareas(tareasRef.current, panel.tareas.map(tareaDesdePanel), accionIdRef.current);
+    aplicarTareas(fusionadas);
+    // Pending and resolved keep their own page: it only moves when that page no longer exists.
+    const pendientesVivas = fusionadas.filter((t) => t.estado !== "Resuelto").length;
+    const resueltasVivas = fusionadas.length - pendientesVivas;
+    setPaginaPendientes((pagina) => Math.min(pagina, Math.max(1, Math.ceil(pendientesVivas / porPagina))));
+    setPaginaResueltas((pagina) => Math.min(pagina, Math.max(1, Math.ceil(resueltasVivas / porPagina))));
+  }, [usuario?.rol, porPagina, aplicarTareas]);
+
+  useRefrescoEnVivo(refrescarTareas, INTERVALO_REFRESCO_MS);
 
   // cuadrilla propia derivada de las tareas (no se inventa id)
   const cuadrillaId = tareas.find((t) => t.cuadrillaId)?.cuadrillaId ?? null;
