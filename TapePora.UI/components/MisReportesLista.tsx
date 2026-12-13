@@ -2,14 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { claseClasificacion } from "@/components/Pildora";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 import { avisarCambio, estadoPermisoAvisos, pedirPermisoAvisos, prepararSonido, type EstadoPermisoAvisos } from "@/lib/avisos";
 import { descripcionReporte, etiquetaSeguimiento, noticeForTareaEstado, numeroReporte, ubicacionReporte, type StatusNotice } from "@/lib/seguimiento";
 import { NoticeList } from "@/components/SeguimientoReporteEnVivo";
 import type { Reporte } from "@/lib/types";
-
-const mapaNivel: Record<string, string> = { SinClasificar: "Sin clasificar", SePuedePasar: "Se puede pasar", Precaucion: "Precaución", NoSePuedePasar: "No se puede pasar" };
 
 function formatearFecha(iso?: string): string { if (!iso) return "Fecha no disponible"; const f = new Date(iso); if (Number.isNaN(f.getTime())) return "Fecha no disponible"; return f.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
 
@@ -104,7 +101,6 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
 
       <ul className="space-y-3">
         {paginados.map((reporte) => {
-          const nivelUi = mapaNivel[reporte.nivel ?? ""] ?? "Sin clasificar";
           return (
             <li key={reporte.id} className="rounded-lg border border-[var(--color-menta)] bg-white p-4 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -114,11 +110,13 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
                 ) : <div className="h-24 w-24 shrink-0 rounded-md bg-slate-100" aria-hidden="true" />}
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-medium">{numeroReporte(reporte.numero)} · {ubicacionReporte(reporte)}</p>
+                  {reporte.descripcion ? <p className="text-sm text-slate-700">{reporte.descripcion}</p> : null}
                   <p className="text-xs text-slate-500">{formatearFecha(reporte.createdAt)}</p>
-                  <p className="text-xs text-slate-500">Seguimiento: {etiquetaSeguimiento(reporte)}</p>
-                  {nivelUi !== "Sin clasificar" ? <span className={`pildora mt-1 ${claseClasificacion(nivelUi)}`}>{nivelUi}</span> : <span className="text-xs text-slate-500">Sin clasificar</span>}
+                  <p className="text-sm font-medium" aria-live="polite">
+                    Seguimiento: {etiquetaSeguimiento(reporte)}
+                  </p>
                 </div>
-                <div className="shrink-0"><Link href={`/reportes/${reporte.id}`} className="rounded-md border border-[var(--color-menta)] px-3 py-1 text-sm hover:bg-slate-100">Ver</Link></div>
+                <div className="shrink-0"><Link href={`/reportes/${reporte.id}`} className="rounded-md border border-[var(--color-menta)] px-3 py-1 text-sm hover:bg-slate-100">Ver detalle</Link></div>
               </div>
             </li>
           );

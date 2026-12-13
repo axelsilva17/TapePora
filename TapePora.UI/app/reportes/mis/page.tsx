@@ -7,7 +7,18 @@ import MisReportesLista from "@/components/MisReportesLista";
 
 export const dynamic = "force-dynamic";
 
+// Esta pantalla es del vecino: cada rol vuelve a su inicio si entra acá por error.
+const rutaInicioPorRol: Record<string, string> = {
+  OperadorCoe: "/",
+  Administrador: "/admin",
+  Cuadrilla: "/cuadrilla/mis-tareas",
+};
+
 export default async function MisReportesPage() {
+  const session = await apiGet<{ id: string; rol?: string }>("/autenticacion/me");
+  if (session === null) redirect("/login");
+  if (session.rol && session.rol !== "Persona") redirect(rutaInicioPorRol[session.rol] ?? "/");
+
   let reportes: Reporte[] = [];
   let error: string | null = null;
 
