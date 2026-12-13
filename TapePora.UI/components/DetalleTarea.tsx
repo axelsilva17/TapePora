@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { claseEstado, claseClasificacion } from "@/components/Pildora";
+import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 
 import MapaPunto from "@/components/MapaPunto";
 import type { Reporte } from "@/lib/types";
@@ -18,6 +19,11 @@ interface TareaDto {
 }
 
 const estadoLabel: Record<string, string> = { Libre: "Sin iniciar", EnCamino: "En camino", Resuelto: "Resuelto", SinAsignar: "Sin asignar" };
+// The task state only moves forward, so a late refresh must never step it back.
+const rangoEstado: Record<string, number> = { Libre: 0, EnCamino: 1, Resuelto: 2 };
+function retrocede(actual: string | null | undefined, entrante: string | null | undefined): boolean {
+  return (rangoEstado[String(entrante ?? "")] ?? 0) < (rangoEstado[String(actual ?? "")] ?? 0);
+}
 function etiquetaEstado(estado: string | null): string { return estado ? (estadoLabel[estado] ?? estado) : "Sin asignar"; }
 function numeroReporte(numero?: number | null): string { const v = typeof numero === "number" && numero > 0 ? numero : 0; return `R-${v.toString().padStart(3, "0")}`; }
 function formatearFecha(iso: string | null | undefined): string { if (!iso) return "Sin fecha"; const f = new Date(iso); if (Number.isNaN(f.getTime())) return "Fecha no disponible"; return f.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
@@ -33,6 +39,9 @@ export default function DetalleTarea({ id }: { id: string }) {
   const [accion, setAccion] = useState<"EnCamino" | "Resuelto" | null>(null);
   const [mensaje, setMensaje] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
   const [intento, setIntento] = useState(0);
+  const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null);
+  // Set only while this screen is sending a change, so a refresh never overwrites it.
+  const enAccionRef = useRef(false);
 
   useEffect(() => {
     if (!id) { setCargando(false); return; }
@@ -51,14 +60,33 @@ export default function DetalleTarea({ id }: { id: string }) {
     return () => { activo = false; };
   }, [id, intento]);
 
+  // Live view of the crew's progress: the COE watches this task while the cuadrilla moves it.
+  const refrescarTarea = useCallback(async () => {
+    if (!id || enAccionRef.current) return; // never race a change sent from this screen
+    try {
+      const r = await fetch(`/api/tareas/${id}`, { credentials: "include", cache: "no-store" });
+      if (!r.ok) return; // 401/403/500: keep what is on screen
+      const datos = (await r.json()) as TareaDto;
+      setTarea((actual) => {
+        if (actual && retrocede(actual.estado, datos.estado)) return actual;
+        return datos;
+      });
+      setActualizadoEn(new Date());
+    } catch {
+      // A failed tick is not fatal: the screen keeps the data it already shows.
+    }
+  }, [id]);
+
+  useRefrescoEnVivo(refrescarTarea, 10_000);
+
   async function avanzar(estado: "EnCamino" | "Resuelto") {
-    if (!id || accion) return; setAccion(estado); setMensaje(null);
+    if (!id || accion) return; setAccion(estado); setMensaje(null); enAccionRef.current = true;
     try {
       const respuesta = await fetch(`/api/tareas/${id}/estado`, { method: "PATCH", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ estado, observacion: null }) });
       if (!respuesta.ok) throw new Error(); const actualizada = (await respuesta.json()) as TareaDto; setTarea(actualizada);
       setMensaje({ tipo: "exito", texto: estado === "EnCamino" ? "La tarea se marcó en camino." : "La tarea se marcó como resuelta." });
     } catch { setMensaje({ tipo: "error", texto: "No se pudo actualizar el estado. Intentá nuevamente." }); }
-    finally { setAccion(null); }
+    finally { enAccionRef.current = false; setAccion(null); }
   }
 
   if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
@@ -83,7 +111,13 @@ export default function DetalleTarea({ id }: { id: string }) {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Detalle de tarea</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Detalle de tarea</h1>
+        <p className="flex items-center gap-3 text-xs text-slate-500">
+          <span aria-live="polite">{actualizadoEn ? `Actualizado ${actualizadoEn.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Actualizando…"}</span>
+          <button type="button" onClick={() => void refrescarTarea()} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100">Actualizar ahora</button>
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
