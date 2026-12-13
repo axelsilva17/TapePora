@@ -27,8 +27,13 @@ function formatearFecha(iso?: string): string {
 export default async function DetalleReportePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const session = await apiGet<{ id: string }>("/autenticacion/me");
+  const session = await apiGet<{ id: string; rol?: string }>("/autenticacion/me");
   if (session === null) redirect("/login");
+
+  // Las operaciones (clasificar, tarea, zona cortada, confirmar) son del COE:
+  // el vecino y la cuadrilla ven el reporte en modo lectura.
+  const esCoe = session.rol === "OperadorCoe" || session.rol === "Administrador";
+  const esVecino = session.rol === "Persona";
 
   let reporte: Reporte | null = null;
   try {
@@ -46,17 +51,21 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
 
   return (
     <section className="space-y-5">
-      <Link href="/reportes" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline">
-        ← Volver a reportes
+      <Link href={esVecino ? "/reportes/mis" : "/reportes"} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline">
+        {esVecino ? "← Volver a mis reportes" : "← Volver a reportes"}
       </Link>
 
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Reporte {identificador}</h1>
-        <p className="text-sm text-slate-600">Todo lo que se sabe del reporte a la izquierda; las operaciones del COE a la derecha.</p>
+        <p className="text-sm text-slate-600">
+          {esCoe
+            ? "Todo lo que se sabe del reporte a la izquierda; las operaciones del COE a la derecha."
+            : "Detalle del reporte y seguimiento de la cuadrilla."}
+        </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className={esCoe ? "grid grid-cols-1 gap-5 lg:grid-cols-3" : "grid grid-cols-1 gap-5"}>
+        <div className={esCoe ? "space-y-4 lg:col-span-2" : "space-y-4"}>
           {/* ficha */}
           <div className="grid grid-cols-1 gap-4 rounded-lg border border-[var(--color-menta)] bg-white p-4 sm:grid-cols-2">
             <div>
@@ -116,7 +125,7 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
           </div>
         </div>
 
-        <ReporteWorkspacePanel reporte={reporte} mostrarFicha={false} />
+        {esCoe ? <ReporteWorkspacePanel reporte={reporte} mostrarFicha={false} /> : null}
       </div>
     </section>
   );
