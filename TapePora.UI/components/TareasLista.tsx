@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { claseEstado } from "@/components/Pildora";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 import { consultarPanel, mensajeFalloPanel, type TareaPanel } from "@/lib/panel";
+import { IndicadorEnVivo } from "@/components/IndicadorEnVivo";
 
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 
@@ -87,8 +88,7 @@ export default function TareasLista({ tareas }: { tareas: TareaDto[] }) {
           </select>
         </label>
         <span className="ml-auto flex items-center gap-3">
-          <span aria-live="polite">{ultimaActualizacion ? `Actualizado ${ultimaActualizacion.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Sin actualizar todavía"}</span>
-          <button type="button" onClick={() => void refrescarTareas()} disabled={refrescando} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100 disabled:opacity-50">{refrescando ? "Actualizando…" : "Actualizar ahora"}</button>
+          <IndicadorEnVivo ultimaActualizacion={ultimaActualizacion} refrescando={refrescando} caido={Boolean(avisoRefresco)} alRefrescar={() => void refrescarTareas()} />
         </span>
       </div>
 

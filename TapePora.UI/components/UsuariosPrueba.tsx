@@ -3,6 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { mostrarAviso } from "@/lib/avisoFlotante";
+
 const CLAVE_DEMO = "tapeDemo123";
 
 const USUARIOS_PRUEBA = [
@@ -12,6 +14,38 @@ const USUARIOS_PRUEBA = [
   { nombre: "admin.tapepora", rol: "Admin", inicial: "A" },
 ];
 
+// navigator.clipboard solo anda en https o localhost. Desde el celu entrando por
+// http://192.168... no existe, así que uso el truco viejo: un textarea escondido
+// + execCommand("copy"), que sí funciona en http.
+async function copiarTexto(texto: string): Promise<boolean> {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch {
+      // si falla sigo con el plan B
+    }
+  }
+  const area = document.createElement("textarea");
+  area.value = texto;
+  area.setAttribute("readonly", "");
+  // fuera de la pantalla y con letra 16px para que el iPhone no haga zoom
+  area.style.position = "fixed";
+  area.style.top = "-1000px";
+  area.style.fontSize = "16px";
+  document.body.appendChild(area);
+  area.select();
+  area.setSelectionRange(0, texto.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  return ok;
+}
+
 export function UsuariosPrueba() {
   const [copiado, setCopiado] = useState<string | null>(null);
   const temporizador = useRef<number | undefined>(undefined);
@@ -19,11 +53,7 @@ export function UsuariosPrueba() {
   useEffect(() => () => window.clearTimeout(temporizador.current), []);
 
   async function copiar(id: string, texto: string) {
-    try {
-      await navigator.clipboard.writeText(texto);
-    } catch {
-      // portapapeles no disponible (contexto inseguro): se marca igual para dar feedback
-    }
+    if (!(await copiarTexto(texto))) { mostrarAviso("No se pudo copiar. Escribilo a mano: " + texto, "info"); return; }
     setCopiado(id);
     window.clearTimeout(temporizador.current);
     temporizador.current = window.setTimeout(() => setCopiado(null), 3500);

@@ -7,6 +7,7 @@ import { avisarCambio, estadoPermisoAvisos, pedirPermisoAvisos, prepararSonido, 
 import { descripcionReporte, etiquetaSeguimiento, noticeForTareaEstado, numeroReporte, ubicacionReporte, type StatusNotice } from "@/lib/seguimiento";
 import { NoticeList } from "@/components/SeguimientoReporteEnVivo";
 import type { Reporte } from "@/lib/types";
+import { IndicadorEnVivo } from "@/components/IndicadorEnVivo";
 
 function formatearFecha(iso?: string): string { if (!iso) return "Fecha no disponible"; const f = new Date(iso); if (Number.isNaN(f.getTime())) return "Fecha no disponible"; return f.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
 
@@ -89,13 +90,12 @@ export default function MisReportesLista({ reportes }: { reportes: Reporte[] }) 
           </select>
         </label>
         <span className="ml-auto flex flex-wrap items-center gap-3">
-          <span aria-live="polite">{ultimaActualizacion ? `Actualizado ${ultimaActualizacion.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Actualizando…"}</span>
+          <IndicadorEnVivo ultimaActualizacion={ultimaActualizacion} alRefrescar={() => void refreshReports()} />
           {permiso === "default" ? (
             <button type="button" onClick={() => void activarAvisos()} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100">Activar sonido y avisos</button>
           ) : permiso === "denied" ? (
             <span>Los avisos del sistema están bloqueados en este navegador; el sonido sí funciona con la página abierta.</span>
           ) : null}
-          <button type="button" onClick={() => void refreshReports()} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-slate-100">Actualizar ahora</button>
         </span>
       </div>
 

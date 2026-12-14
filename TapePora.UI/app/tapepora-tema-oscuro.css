@@ -1,0 +1,94 @@
+/* ============================================================
+   TapePorãApp — Modo oscuro
+   Se activa con <html data-tema="oscuro">. Cambio las variables de color
+   y todo lo que ya las usa se pone oscuro solo.
+   ============================================================ */
+
+:root[data-tema="oscuro"] {
+  /* así los inputs, selects y la barra de scroll del navegador también salen oscuros */
+  color-scheme: dark;
+
+  /* ---------- Semánticas del proyecto ---------- */
+  --color-fondo-pagina: #0b1a14;
+  --color-superficie: #13261e;
+  --color-superficie-informativa: #173328;
+  --color-barra-lateral: #06130e;
+  --color-primario: #1f9a5c;
+  --color-primario-suave: #173328;
+  --color-texto-principal: #e3f2e8;
+  --color-texto-secundario: #9fbfa9;
+  --color-texto-sobre-barra: #c6e0ce;
+  --color-borde: #2a4a3b;
+  --color-neutro-suave: #1b2e26;
+  --color-exito: #5ccf95;
+  --color-exito-suave: #173328;
+  --color-alerta: #f5c060;
+  --color-alerta-suave: #3a2e12;
+  --color-peligro: #f29b9b;
+  --color-peligro-suave: #3a1a1a;
+  --color-menta: #2f7a57;
+  --primitiva-verde-800: #23b06a;
+  /* estas dos primitivas se usan directo como fondo (cabecera, contenido, botón secundario) */
+  --primitiva-verde-50: #10221b;
+  --primitiva-verde-100: #0b1a14;
+
+  /* ---------- Colores fijos de Tailwind que se usan en los componentes ----------
+     Tailwind v4 arma bg-white, text-slate-500, etc. con estas variables,
+     así que cambiándolas no tengo que tocar cada componente. */
+  --color-white: #13261e;
+  --color-slate-50: #172b23;
+  --color-slate-100: #1d332a;
+  --color-slate-200: #27403a;
+  --color-slate-300: #355347;
+  --color-slate-400: #6f8c80;
+  --color-slate-500: #9fb5ab;
+  --color-slate-600: #b9cbc2;
+  --color-slate-700: #cfdcd6;
+  --color-slate-800: #e0eae5;
+  --color-slate-900: #eef4f1;
+
+  --color-red-50: #3a1a1a;
+  --color-red-200: #6b2b2b;
+  --color-red-300: #8a3434;
+  --color-red-700: #f29b9b;
+
+  --color-amber-50: #3a2e12;
+  --color-amber-200: #6b5418;
+  --color-amber-300: #8a6a1c;
+  --color-amber-700: #f5c060;
+  --color-amber-800: #f7cd7a;
+  --color-amber-900: #fad999;
+
+  --color-green-50: #173328;
+  --color-green-200: #2a5a40;
+  --color-green-700: #6fd6a0;
+
+  --color-emerald-50: #173328;
+  --color-emerald-200: #2a5a40;
+  --color-emerald-600: #5ccf95;
+  --color-emerald-700: #6fd6a0;
+  --color-emerald-800: #8de0b4;
+  --color-emerald-900: #aaeac7;
+}
+
+/* el login y las páginas simples usan blanco directo de fondo */
+:root[data-tema="oscuro"] .tp-pagina-simple { background-color: var(--color-fondo-pagina); }
+
+/* text-white usa la misma variable que bg-white: lo dejo blanco de verdad */
+:root[data-tema="oscuro"] .text-white { color: #ffffff; }
+/* el botón rojo de confirmar: al pasar el mouse no quiero que se ponga rosado */
+:root[data-tema="oscuro"] .hover\:bg-red-700:hover { background-color: #a82828; }
+
+/* ---------- Mapa ----------
+   Los mosaicos de OpenStreetMap vienen claros; los invierto y les giro el tono
+   para que el agua siga azul y las calles queden oscuras. */
+:root[data-tema="oscuro"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+:root[data-tema="oscuro"] .leaflet-container { background: #0b1a14; }
+:root[data-tema="oscuro"] .leaflet-popup-content-wrapper,
+:root[data-tema="oscuro"] .leaflet-popup-tip { background: var(--color-superficie); color: var(--color-texto-principal); }
+:root[data-tema="oscuro"] .leaflet-bar a { background-color: var(--color-superficie); color: var(--color-texto-principal); border-bottom-color: var(--color-borde); }
+:root[data-tema="oscuro"] .leaflet-control-attribution { background: rgba(19, 38, 30, 0.8); color: var(--color-texto-secundario); }
+:root[data-tema="oscuro"] .leaflet-control-attribution a { color: var(--color-exito); }
+
+/* Tiky en oscuro: en vez de sombra, un brillito verde alrededor */
+:root[data-tema="oscuro"] .flotante svg { filter: drop-shadow(0 0 8px rgba(112, 214, 165, 0.35)); }

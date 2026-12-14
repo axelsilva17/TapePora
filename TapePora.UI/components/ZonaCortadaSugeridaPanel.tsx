@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { CLAVE_DESCARTADOS, leerDescartados, guardarDescartados } from "@/lib/sonar";
+import { mostrarAviso } from "@/lib/avisoFlotante";
 
 export interface ZonaCortadaSugerida { descripcion: string; direccion: string | null; lat: number; lng: number; reporteIds: string[]; mensaje: string }
 export type Sugerencia = ZonaCortadaSugerida & { id: string };
@@ -42,7 +43,7 @@ export function ZonaCortadaSugeridaPanel({ visible }: { visible: boolean }) {
         if (!respuesta.ok) throw new Error(String(respuesta.status));
       }));
 
-      descartar(s.id); setUltimaCreada(zona); setMensaje("Zona cortada creada. Revisala en Zonas cortadas."); setMensajeError(false); await recargar();
+      descartar(s.id); setUltimaCreada(zona); setMensaje("Zona cortada creada. Revisala en Zonas cortadas."); setMensajeError(false); mostrarAviso("Zona cortada creada"); await recargar();
     } catch { setMensaje("No se pudo crear la zona o vincular todos los reportes. Revisá los datos."); setMensajeError(true); }
   }
 

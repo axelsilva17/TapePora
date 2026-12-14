@@ -4,7 +4,8 @@
 .tp-boton-ancho { width: 100%; }
 .tp-boton-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 @media (hover: hover) { .tp-boton:hover:not(:disabled) { transform: translateY(-1px); } .tp-boton-primario:hover:not(:disabled) { background-color: var(--primitiva-verde-800); } .tp-boton-secundario:hover:not(:disabled) { border-color: var(--color-primario); } }
-.tp-boton:active:not(:disabled) { transform: translateY(0); }
+/* Al apretar, el botón se hunde un poquito para que se sienta el clic. */
+.tp-boton:active:not(:disabled) { transform: scale(0.96); }
 .tp-boton:focus-visible { outline: 2px solid var(--color-primario); outline-offset: 2px; }
 .tp-boton:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 

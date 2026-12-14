@@ -1,10 +1,11 @@
+import { EsqueletoLista } from "@/components/Esqueleto";
+
+// pantalla de carga de Next mientras el servidor trae los datos de la página
 export default function Loading() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-live="polite">
-      <p className="text-sm text-slate-500">Cargando…</p>
-      <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
-      <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200" />
-      <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200" />
+    <div className="space-y-4">
+      <div className="tp-esqueleto" style={{ height: 28, width: 220 }} aria-hidden="true" />
+      <EsqueletoLista filas={5} />
     </div>
   );
 }

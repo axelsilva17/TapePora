@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
+import { mostrarAviso } from "@/lib/avisoFlotante";
+import { EsqueletoLista } from "@/components/Esqueleto";
 
 const ROLES_CONOCIDOS = ["Persona", "OperadorCoe", "Cuadrilla", "Administrador"] as const;
 
@@ -171,6 +173,7 @@ export default function Usuarios() {
         const creado = (await r.json()) as UsuarioLista;
         setUsuarios((previos) => [...previos, aLocal(creado)]);
       }
+      mostrarAviso(formulario.id !== null ? "Usuario actualizado" : "Usuario creado");
       cerrarFormulario();
     } catch (err) {
       setErrores({ general: mensajeDeError(err, "No se pudo guardar el usuario en el servidor.") });
@@ -185,6 +188,7 @@ export default function Usuarios() {
       if (!r.ok) throw new Error(String(r.status));
       setUsuarios((previos) => previos.map((u) => (u.id === objetivo.id ? { ...u, activo: false } : u)));
       setAvisoAccion("");
+      mostrarAviso(`Desactivaste a ${objetivo.username}`, "info");
     } catch (err) { setAvisoAccion(mensajeDeError(err, "No se pudo desactivar el usuario.")); }
     finally { setUsuarioADesactivar(null); }
   }
@@ -195,6 +199,7 @@ export default function Usuarios() {
       if (!r.ok) throw new Error(String(r.status));
       setUsuarios((previos) => previos.map((u) => (u.id === id ? { ...u, activo: true } : u)));
       setAvisoAccion("");
+      mostrarAviso("Usuario reactivado");
     } catch (err) { setAvisoAccion(mensajeDeError(err, "No se pudo reactivar el usuario.")); }
   }
 
@@ -202,7 +207,7 @@ export default function Usuarios() {
     return <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">No tenés permiso para ver esta pantalla.</p>;
   }
 
-  if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando usuarios del servidor...</p>;
+  if (cargando) return <EsqueletoLista filas={5} etiqueta="Cargando usuarios" />;
 
   if (error) return <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>;
 

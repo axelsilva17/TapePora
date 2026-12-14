@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { apiGet, ErrorApi } from "@/lib/api";
 import OrdenVisita from "@/components/OrdenVisita";
 import TareasLista, { type TareaDto } from "@/components/TareasLista";
+import { EstadoVacio } from "@/components/EstadoVacio";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +37,11 @@ export default async function TareasPage() {
       {error ? (
         <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       ) : tareas.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[var(--color-menta)] bg-white px-4 py-10 text-center">
-          <p className="font-medium">No hay tareas registradas</p>
-          <p className="mt-1 text-sm text-slate-500">Cuando se asigne una tarea desde un reporte, aparecerá en este listado.</p>
-        </div>
+        <EstadoVacio
+          titulo="Todavía no hay tareas"
+          texto="Las tareas se crean desde un reporte. Abrí uno, revisalo y asignale una cuadrilla."
+          accion={{ texto: "Ir a Reportes", href: "/reportes" }}
+        />
       ) : (
         <TareasLista tareas={tareas} />
       )}

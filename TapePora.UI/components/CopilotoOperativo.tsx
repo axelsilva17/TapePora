@@ -8,6 +8,7 @@ import { useAutenticacion } from "@/components/ContextoAutenticacion";
 import { Gota } from "@/components/Gota";
 import { ZonaCortadaSugeridaPanel } from "@/components/ZonaCortadaSugeridaPanel";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
+import { useTikyVivo } from "@/hooks/useTikyVivo";
 import { CLAVE_PRESENTADO, guardarVolumen, leerVolumen, sonar } from "@/lib/sonar";
 import { CLAVE_POSICION } from "@/lib/sonar";
 import { spring } from "@/lib/spring";
@@ -405,6 +406,8 @@ export function CopilotoOperativo() {
   const dragMovedRef = useRef(false);
   // GotaSpring (spring líquido sobre --rot/--sx/--sy/--mx/--my)
   const gotaSpringRef = useRef<{ tilt: { p: number; v: number }; str: { p: number; v: number }; vx: number; vy: number; raf: number }>({ tilt: { p: 0, v: 0 }, str: { p: 0, v: 0 }, vx: 0, vy: 0, raf: 0 });
+  // Tiky vivo: saltos, saludos, ojos que siguen al mouse y festejos (no mientras lo arrastran)
+  const { frase: fraseTiky, gesto: gestoTiky } = useTikyVivo(botonRef, () => Boolean(dragRef.current) || Boolean(gotaSpringRef.current.raf));
   // panel drag + tamaño + PanelPos
   const [panelPos, setPanelPos] = useState<Posicion | null>(null); const panelPosRef = useRef<Posicion | null>(null);
   const [tamano, setTamano] = useState<{ w: number; h: number } | null>(null); const tamanoRef = useRef<{ w: number; h: number } | null>(null);
@@ -492,7 +495,7 @@ export function CopilotoOperativo() {
         <button
           ref={botonRef}
           type="button"
-          onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setAbierto((valor) => !valor); }}
+          onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } gestoTiky("tiky-salto", 700); setAbierto((valor) => !valor); }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -502,7 +505,9 @@ export function CopilotoOperativo() {
           aria-controls="panel-tiky"
           className="flotante"
         >
-          <Gota estado="reposo" className="gota" />
+          {/* capa propia para los saltos: así no pisa el flotar de la gota ni el resorte del arrastre */}
+          <span className="tikyVivo"><Gota estado="reposo" className="gota" /></span>
+          {fraseTiky && <span className="tikyGlobo" aria-hidden="true">{fraseTiky}</span>}
         </button>
       {abierto && (
         <div id="panel-tiky" ref={panelRef} className="panel" role="dialog" aria-modal="false" aria-label="Tiky, asistente del COE" tabIndex={-1} style={{ ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto", insetInlineEnd: "auto", insetBlockEnd: "auto" } : {}), ...(tamano ? { width: tamano.w, height: tamano.h } : {}) }}>

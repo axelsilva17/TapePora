@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { mostrarAviso } from "@/lib/avisoFlotante";
+import { EsqueletoLista } from "@/components/Esqueleto";
+import { EstadoVacio } from "@/components/EstadoVacio";
 
 interface ZonaCortada {
   id: string;
@@ -67,8 +70,10 @@ export default function ZonasCortadas() {
       if (!respuesta.ok) throw new Error(String(respuesta.status));
       const actualizada = (await respuesta.json()) as ZonaCortada;
       setZonas((actuales) => actuales.map((item) => (item.id === zona.id ? actualizada : item)));
+      mostrarAviso("Zona levantada: la calle vuelve a estar habilitada");
     } catch {
       setErrorAccion("No se pudo levantar la zona. Intentá de nuevo.");
+      mostrarAviso("No se pudo levantar la zona", "error");
     } finally { setIdLevantando(null); }
   }
 
@@ -82,7 +87,7 @@ export default function ZonasCortadas() {
 
         <div className="mt-3">
           {cargando ? (
-            <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>
+            <EsqueletoLista filas={3} etiqueta="Cargando zonas cortadas" />
           ) : error ? (
             <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm">
               <p className="font-medium">No se pudo cargar el listado</p>
@@ -90,10 +95,10 @@ export default function ZonasCortadas() {
               <button type="button" onClick={() => setIntento((v) => v + 1)} className="mt-3 rounded-md border border-[var(--color-menta)] px-3 py-1 hover:bg-slate-100">Reintentar</button>
             </div>
           ) : zonas.length === 0 ? (
-            <div className="rounded-md border border-dashed border-[var(--color-menta)] p-8 text-center text-sm">
-              <p className="font-medium">No hay zonas registradas</p>
-              <p className="mt-1 text-slate-500">Cuando el COE confirme un corte desde un reporte, la zona aparecerá en este listado.</p>
-            </div>
+            <EstadoVacio
+              titulo="No hay calles cortadas"
+              texto="Cuando el COE confirme un corte desde un reporte, la zona aparece acá y en el mapa."
+            />
           ) : (
             <>
               {errorAccion && <p className="mb-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{errorAccion}</p>}

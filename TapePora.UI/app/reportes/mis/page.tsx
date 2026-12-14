@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { apiGet, ErrorApi } from "@/lib/api";
 import type { Reporte } from "@/lib/types";
 import MisReportesLista from "@/components/MisReportesLista";
+import { EstadoVacio } from "@/components/EstadoVacio";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,11 @@ export default async function MisReportesPage() {
           <p className="font-medium">No se pudieron cargar tus reportes</p><p>{error}</p>
         </div>
       ) : reportes.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[var(--color-menta)] bg-white px-4 py-10 text-center">
-          <p className="font-medium">Todavía no hiciste reportes</p><p className="mt-1 text-sm text-slate-500">Cuando cargues un reporte, vas a ver acá su estado y seguimiento.</p>
-        </div>
+        <EstadoVacio
+          titulo="Todavía no hiciste reportes"
+          texto="Si ves una calle inundada, avisá con una foto. Acá vas a poder seguir qué pasa con tu reporte."
+          accion={{ texto: "Hacer un reporte", href: "/nuevo-reporte" }}
+        />
       ) : (
         <MisReportesLista reportes={reportes} />
       )}

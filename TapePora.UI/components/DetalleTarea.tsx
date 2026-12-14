@@ -7,6 +7,8 @@ import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 
 import MapaPunto from "@/components/MapaPunto";
 import type { Reporte } from "@/lib/types";
+import { mostrarAviso } from "@/lib/avisoFlotante";
+import { EsqueletoLista } from "@/components/Esqueleto";
 
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 
@@ -85,11 +87,12 @@ export default function DetalleTarea({ id }: { id: string }) {
       const respuesta = await fetch(`/api/tareas/${id}/estado`, { method: "PATCH", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ estado, observacion: null }) });
       if (!respuesta.ok) throw new Error(); const actualizada = (await respuesta.json()) as TareaDto; setTarea(actualizada);
       setMensaje({ tipo: "exito", texto: estado === "EnCamino" ? "La tarea se marcó en camino." : "La tarea se marcó como resuelta." });
-    } catch { setMensaje({ tipo: "error", texto: "No se pudo actualizar el estado. Intentá nuevamente." }); }
+      mostrarAviso(estado === "EnCamino" ? "Tarea en camino" : "¡Tarea resuelta!");
+    } catch { setMensaje({ tipo: "error", texto: "No se pudo actualizar el estado. Intentá nuevamente." }); mostrarAviso("No se pudo actualizar el estado", "error"); }
     finally { enAccionRef.current = false; setAccion(null); }
   }
 
-  if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
+  if (cargando) return <EsqueletoLista filas={2} etiqueta="Cargando la tarea" />;
 
   if (error || !tarea) {
     return (

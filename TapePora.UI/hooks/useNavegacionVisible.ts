@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 
 /** A partir de este ancho la navegación se muestra fija al costado. */
 const CONSULTA_ESCRITORIO = "(min-width: 900px)";
@@ -20,6 +21,12 @@ export function useNavegacionVisible() {
 
   // React render-phase adjustment: reset user toggle when breakpoint changes.
   if (breakpointAnterior !== breakpointCoincide) { setBreakpointAnterior(breakpointCoincide); setVisible(breakpointCoincide); }
+
+  // En celular, cuando elijo una opción del menú cambia la ruta: cierro el menú
+  // para que se vea la página nueva y no quede tapada. En escritorio no lo toco.
+  const ruta = usePathname();
+  const [rutaAnterior, setRutaAnterior] = useState(ruta);
+  if (rutaAnterior !== ruta) { setRutaAnterior(ruta); if (!breakpointCoincide) setVisible(false); }
 
   return [visible, setVisible] as const;
 }

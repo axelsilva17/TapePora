@@ -66,15 +66,23 @@
   --espacio-32: 32px;
 
   /* ---------- Tipografía ---------- */
-  --fuente-base: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI",
+  --fuente-base: "Nunito Variable", "Nunito", system-ui, -apple-system, "Segoe UI",
     sans-serif;
+  --fuente-titulos: "Fredoka Variable", "Fredoka", "Nunito Variable", system-ui, sans-serif;
 
-  --tipografia-11: 11px;
-  --tipografia-12: 12px;
-  --tipografia-13: 13px;
-  --tipografia-14: 14px;
-  --tipografia-18: 18px;
-  --tipografia-20: 20px;
+  /* Con Nunito la letra se veía chica: subí 2px los tamaños de texto.
+     El nombre queda como "escalón" de la escala, no como el valor exacto. */
+  --tipografia-11: 13px;
+  --tipografia-12: 14px;
+  --tipografia-13: 15px;
+  --tipografia-14: 16px;
+  --tipografia-18: 20px;
+  --tipografia-20: 22px;
+
+  /* Lo mismo para las clases de Tailwind (text-xs, text-sm, text-lg) que usan los componentes */
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-lg: 1.25rem;
   --tipografia-24: 24px;
   --tipografia-32: 32px;
 

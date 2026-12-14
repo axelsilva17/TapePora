@@ -34,14 +34,14 @@
 .tp-identidad { display: flex; align-items: center; gap: var(--espacio-10); min-width: 0; }
 .tp-simbolo { display: block; flex: 0 0 var(--tamano-simbolo); width: var(--tamano-simbolo); height: var(--tamano-simbolo); object-fit: contain; }
 .tp-marca { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tp-boton-navegacion { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radio-item); background: transparent; color: var(--color-texto-sobre-barra); cursor: pointer; transition: background-color var(--transicion-rapida), color var(--transicion-rapida); }
+.tp-boton-navegacion { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radio-item); background: transparent; color: var(--color-texto-sobre-barra); cursor: pointer; transition: background-color var(--transicion-rapida), color var(--transicion-rapida), transform var(--transicion-rapida); }
 .tp-boton-navegacion:focus-visible { outline: 2px solid var(--color-texto-sobre-barra-activo); outline-offset: 2px; }
 @media (hover: hover) { .tp-boton-navegacion:hover { background-color: var(--color-fondo-item-hover); color: var(--color-texto-sobre-barra-activo); } }
 
 .tp-perfil { display: flex; flex-direction: column; gap: var(--espacio-4); }
 .tp-perfil-rol { margin: 0; font-size: var(--tipografia-11); line-height: 1.2; color: var(--color-texto-sobre-barra); }
 .tp-menu { display: flex; flex-direction: column; gap: var(--espacio-8); }
-.tp-nav-item { display: flex; align-items: center; gap: var(--espacio-10); min-height: var(--alto-item-menu); padding: var(--espacio-14) var(--espacio-12); border-radius: var(--radio-item); font-size: var(--tipografia-13); font-weight: var(--peso-regular); color: var(--color-texto-sobre-barra); text-decoration: none; cursor: pointer; transition: background-color var(--transicion-rapida), color var(--transicion-rapida); }
+.tp-nav-item { display: flex; align-items: center; gap: var(--espacio-10); min-height: var(--alto-item-menu); padding: var(--espacio-14) var(--espacio-12); border-radius: var(--radio-item); font-size: var(--tipografia-13); font-weight: var(--peso-regular); color: var(--color-texto-sobre-barra); text-decoration: none; cursor: pointer; transition: background-color var(--transicion-rapida), color var(--transicion-rapida), transform var(--transicion-rapida); }
 .tp-nav-item:hover { background-color: var(--color-fondo-item-hover); color: var(--color-texto-sobre-barra-activo); }
 .tp-nav-item-activo, .tp-nav-item-activo:hover { background-color: var(--color-fondo-item-activo); color: var(--color-texto-sobre-barra-activo); }
 .tp-nav-item:focus-visible { outline: 2px solid var(--color-texto-sobre-barra-activo); outline-offset: 2px; }
@@ -49,7 +49,10 @@
 .tp-etiqueta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tp-sesion { display: flex; flex-direction: column; gap: var(--espacio-12); margin-top: auto; }
 .tp-sesion-nombre { margin: 0; font-size: var(--tipografia-13); font-weight: var(--peso-regular); color: var(--color-texto-sobre-barra-activo); }
-.tp-cerrar-sesion { display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-8); width: 100%; padding: var(--espacio-10) var(--espacio-12); border: 1px solid var(--color-texto-sobre-barra); border-radius: var(--radio-item); background: transparent; font-size: var(--tipografia-13); font-weight: var(--peso-semibold); color: var(--color-texto-sobre-barra-activo); cursor: pointer; transition: background-color var(--transicion-rapida), border-color var(--transicion-rapida), color var(--transicion-rapida); }
+.tp-cerrar-sesion { display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-8); width: 100%; padding: var(--espacio-10) var(--espacio-12); border: 1px solid var(--color-texto-sobre-barra); border-radius: var(--radio-item); background: transparent; font-size: var(--tipografia-13); font-weight: var(--peso-semibold); color: var(--color-texto-sobre-barra-activo); cursor: pointer; transition: background-color var(--transicion-rapida), border-color var(--transicion-rapida), color var(--transicion-rapida), transform var(--transicion-rapida); }
+/* Lo mismo que los botones: al apretar se hunden un poquito. */
+.tp-boton-navegacion:active, .tp-cerrar-sesion:active { transform: scale(0.94); }
+.tp-nav-item:active { transform: scale(0.98); }
 .tp-cerrar-sesion:hover, .tp-cerrar-sesion:focus-visible { background-color: var(--color-superficie); border-color: var(--color-superficie); color: var(--color-barra-lateral); }
 .tp-cerrar-sesion:focus-visible { outline: 2px solid var(--color-texto-sobre-barra-activo); outline-offset: 2px; }
 

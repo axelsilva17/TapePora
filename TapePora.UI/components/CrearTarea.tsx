@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { claseClasificacion } from "@/components/Pildora";
+import { mostrarAviso } from "@/lib/avisoFlotante";
 
 export interface DatosTareaDesdeReporte {
   reporteId: string;
@@ -142,9 +143,11 @@ export default function CrearTarea({ datosReporte }: { datosReporte: DatosTareaD
         const zona = await fetch("/api/zonas", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ descripcion: zonaDescripcion.trim() || `Zona cortada - ${datosReporte.direccion ?? "reporte"}`, direccion: datosReporte.direccion ?? null, lat: datosReporte.lat, lng: datosReporte.lng, reporteId: datosReporte.reporteId }) }); if (!zona.ok) throw new Error(String(zona.status));
       }
 
+      mostrarAviso("Tarea creada y asignada");
       router.push("/tareas");
     } catch {
       setErrorGuardado("No se pudo guardar la tarea. Verificá los datos e intentá nuevamente.");
+      mostrarAviso("No se pudo guardar la tarea", "error");
     } finally {
       setGuardando(false);
     }

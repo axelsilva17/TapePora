@@ -10,6 +10,8 @@ import { consultarPanel, mensajeFalloPanel } from "@/lib/panel";
 import { UbicacionReporte } from "@/components/UbicacionReporte";
 import { Clasificacion, type ClasificacionValor } from "@/components/Pildora";
 import { ReporteWorkspacePanel } from "@/components/ReporteWorkspacePanel";
+import { EstadoVacio } from "@/components/EstadoVacio";
+import { IndicadorEnVivo } from "@/components/IndicadorEnVivo";
 
 /** COE live cadence: one lightweight panel call every 10 seconds. */
 const INTERVALO_REFRESCO_MS = 10_000;
@@ -99,8 +101,7 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
           <label className="filtro text-xs text-[var(--color-texto-secundario)]">Por página<select value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className="filtroSelect ml-2">{[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <span className="ml-auto flex items-center gap-3 text-xs text-[var(--color-texto-secundario)]">
             <span>{filtrados.length} reporte{filtrados.length === 1 ? "" : "s"}</span>
-            <span aria-live="polite">{ultimaActualizacion ? `Actualizado ${ultimaActualizacion.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Sin actualizar todavía"}</span>
-            <button type="button" onClick={() => void refrescarReportes()} disabled={refrescando} className="rounded-md border border-[var(--color-menta)] px-2 py-1 hover:bg-[var(--color-superficie-informativa)] disabled:opacity-50">{refrescando ? "Actualizando…" : "Actualizar ahora"}</button>
+            <IndicadorEnVivo ultimaActualizacion={ultimaActualizacion} refrescando={refrescando} caido={Boolean(avisoRefresco)} alRefrescar={() => void refrescarReportes()} />
           </span>
         </div>
 
@@ -112,7 +113,7 @@ export default function ReportesLista({ reportes }: { reportes: Reporte[] }) {
               <caption className="ocultoVisualmente">Reportes recibidos, filtrables por clasificación y tarea, ordenables por llegada</caption>
               <thead><tr><th scope="col" className="colIdentificador">N° de reporte</th><th scope="col">Dirección</th><th scope="col" className="colClasificacion">Clasificación</th><th scope="col" className="colLlegada">Llegada</th><th scope="col" className="colTarea">Tarea</th></tr></thead>
               <tbody>
-                {paginados.length === 0 ? <tr className="filaVacia"><td colSpan={5}>{reportesVivos.length === 0 ? "No hay reportes cargados." : "No hay reportes con esos filtros."}</td></tr> : paginados.map((reporte) => {
+                {paginados.length === 0 ? <tr className="filaVacia"><td colSpan={5}>{reportesVivos.length === 0 ? <EstadoVacio titulo="Por ahora no hay reportes" texto="Cuando un vecino avise de una calle inundada, el reporte aparece acá solo, sin recargar." /> : "No hay reportes con esos filtros."}</td></tr> : paginados.map((reporte) => {
                   const nivelUi = nivelTexto(reporte.nivel); const esperaMinutos = reporte.tareaId ? null : minutosDesde(reporte.createdAt ?? "", ahora); const esperaCritica = esperaMinutos !== null && esperaMinutos >= 1440; const seleccionado = reporte.id === idSeleccionado; const createdAt = reporte.createdAt ?? "";
                   return <tr key={reporte.id} className={[ "fila", seleccionado ? "filaSeleccionada" : "", esTareaResuelta(reporte.tareaEstado) ? "filaResuelta" : "" ].filter(Boolean).join(" ")} tabIndex={0} role="link" aria-current={seleccionado ? "true" : undefined} onClick={(e) => onClickFila(e, reporte.id)} onKeyDown={(e) => onKeyDownFila(e, reporte.id)}>
                     <td className="identificador" data-label="N° de reporte" title={reporte.id} aria-label={`Identificador del reporte ${numeroReporte(reporte.numero)}`}>{numeroReporte(reporte.numero)}</td>

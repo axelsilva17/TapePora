@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import MapaPunto from "@/components/MapaPunto";
 import type { Reporte } from "@/lib/types";
+import { EsqueletoLista } from "@/components/Esqueleto";
 
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 interface HistorialTareaDto { id: string; estadoAnterior: string | null; estadoNuevo: string; idUsuarios: string; cambiadoEn: string; observacion: string | null }
@@ -37,7 +38,7 @@ export default function TareaResuelta({ id }: { id: string }) {
     return () => { activo = false; };
   }, [id, intento]);
 
-  if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
+  if (cargando) return <EsqueletoLista filas={2} etiqueta="Cargando la tarea" />;
 
   if (error || !tarea) {
     return (<section className="space-y-4"><h1 className="text-2xl font-semibold">Tarea resuelta</h1><div className="rounded-lg border border-[var(--color-menta)] bg-white p-4 text-sm"><p className="font-medium">No se pudo cargar la tarea resuelta</p><p className="mt-1 text-slate-600">{error ?? "No hay una tarea con ese identificador."}</p><button type="button" onClick={() => setIntento((v) => v + 1)} className="tp-boton tp-boton-secundario mt-3">Reintentar</button></div></section>);

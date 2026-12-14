@@ -21,6 +21,7 @@ import { CopilotoOperativo } from "@/components/CopilotoOperativo";
 import { useNavegacionVisible } from "@/hooks/useNavegacionVisible";
 import { PieDePagina } from "@/components/PieDePagina";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
+import { BotonTema } from "@/components/BotonTema";
 import type { Rol } from "@/lib/types";
 
 type Seccion = {
@@ -87,6 +88,7 @@ function BarraLateral({ visible, alAlternarNavegacion }: { visible: boolean; alA
 
       <div className="tp-sesion">
         <p className="tp-sesion-nombre">{usuario?.nombreUsuario ?? "Sin sesión iniciada"}</p>
+        <BotonTema />
         <button type="button" className="tp-cerrar-sesion" onClick={cerrarSesion}>Cerrar sesión<ArrowUpRight size={14} aria-hidden="true" /></button>
       </div>
     </aside>

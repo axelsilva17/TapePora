@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import type { Punto } from "@/components/MapaPunto";
+import { mostrarAviso } from "@/lib/avisoFlotante";
 
 const MapaPunto = dynamic(() => import("@/components/MapaPunto"), {
   ssr: false,
@@ -126,8 +127,10 @@ export default function NuevoReporte() {
         direccion,
       });
       setEnviado(true);
+      mostrarAviso("¡Reporte enviado! Gracias por avisar");
     } catch {
       setErrorEnvio("No se pudo enviar el reporte. Probá de nuevo en un rato.");
+      mostrarAviso("No se pudo enviar el reporte", "error");
     } finally {
       setCargando(false);
     }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { Reporte } from "@/lib/types";
+import { mostrarAviso } from "@/lib/avisoFlotante";
 
 const CLASIFICACIONES = ["Se puede pasar", "Precaución", "No se puede pasar"] as const;
 type ClasificacionValor = (typeof CLASIFICACIONES)[number];
@@ -190,9 +191,9 @@ export function ReporteWorkspacePanel({
     }
 
     setGuardando(false);
-    if (fallas.length === 0) { setMensaje("Guardado con éxito"); setMensajeError(false); }
+    if (fallas.length === 0) { setMensaje("Guardado con éxito"); setMensajeError(false); mostrarAviso("Reporte guardado"); }
     else if (guardadoAlgo) { setMensaje(`Se guardó el resto, pero falló ${fallas.join(" y ")}.`); setMensajeError(true); }
-    else { setMensaje(`No se pudo guardar ${fallas.join(" y ")}.`); setMensajeError(true); }
+    else { setMensaje(`No se pudo guardar ${fallas.join(" y ")}.`); setMensajeError(true); mostrarAviso("No se pudo guardar el reporte", "error"); }
 
     if (guardadoAlgo) router.refresh();
   }

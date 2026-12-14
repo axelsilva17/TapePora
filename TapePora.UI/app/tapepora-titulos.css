@@ -1,0 +1,74 @@
+/* ============================================================
+   TapePorãApp — Títulos
+   Fredoka para los títulos: redondeada y con onda, combina con Tiky.
+   El texto común queda en Nunito (--fuente-base).
+   ============================================================ */
+
+h1,
+h2,
+h3,
+.tp-titulo,
+.tp-login-titulo,
+.tp-marca {
+  font-family: var(--fuente-titulos);
+}
+
+/* ---------- Título principal de cada página ----------
+   Más grande, y con una rayita dorada abajo que "se dibuja" al entrar. */
+.tp-content h1 {
+  position: relative;
+  padding-bottom: 12px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--color-texto-principal);
+}
+.tp-content h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  /* dorado del sol del logo + verde de la marca */
+  background: linear-gradient(90deg, var(--color-acentos), var(--color-menta));
+  transform-origin: left;
+  animation: tpRayaTitulo 600ms cubic-bezier(0.3, 1.4, 0.5, 1) 150ms both;
+}
+@keyframes tpRayaTitulo {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (max-width: 639px) {
+  .tp-content h1 { font-size: 26px; }
+}
+
+/* subtítulos de sección (los "text-sm font-semibold" de las tarjetas) */
+.tp-content h2 {
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+/* ---------- Cabecera de arriba ("Operadora COE") ---------- */
+.tp-titulo {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Marca en el menú ---------- */
+.tp-marca {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Login ---------- */
+.tp-login-titulo {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

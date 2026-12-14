@@ -6,6 +6,9 @@ import { claseEstado } from "@/components/Pildora";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
 import { useRefrescoEnVivo } from "@/hooks/useRefrescoEnVivo";
 import { obtenerPanel, type TareaPanel } from "@/lib/panel";
+import { mostrarAviso } from "@/lib/avisoFlotante";
+import { EsqueletoLista } from "@/components/Esqueleto";
+import { EstadoVacio } from "@/components/EstadoVacio";
 
 type EstadoTareaApi = "Libre" | "EnCamino" | "Resuelto";
 
@@ -147,7 +150,8 @@ export default function MisTareas() {
       if (!respuesta.ok) throw new Error();
       const actualizada = (await respuesta.json()) as TareaDto;
       aplicarTareas(tareasRef.current.map((t) => (t.id === id ? actualizada : t)));
-    } catch { setError("No se pudo actualizar la tarea. Intentá nuevamente."); }
+      mostrarAviso(estado === "EnCamino" ? "Avisaste que van en camino" : "¡Tarea resuelta! Buen trabajo");
+    } catch { setError("No se pudo actualizar la tarea. Intentá nuevamente."); mostrarAviso("No se pudo actualizar la tarea", "error"); }
     finally { accionIdRef.current = null; setAccionId(null); }
   }
 
@@ -233,7 +237,7 @@ export default function MisTareas() {
   function cambiarPaginaPendientes(pagina: number) { setPaginaPendientes(Math.max(1, Math.min(pagina, totalPaginasPendientes))); }
   function cambiarPaginaResueltas(pagina: number) { setPaginaResueltas(Math.max(1, Math.min(pagina, totalPaginasResueltas))); }
 
-  if (cargando) return <p className="py-8 text-center text-sm text-slate-500" aria-busy="true">Cargando…</p>;
+  if (cargando) return <EsqueletoLista filas={3} etiqueta="Cargando tus tareas" />;
 
   return (
     <section className="space-y-5">
@@ -288,11 +292,11 @@ export default function MisTareas() {
           <button type="button" onClick={() => setIntento((v) => v + 1)} className="tp-boton tp-boton-secundario mt-3">Reintentar</button>
         </div>
       ) : tareas.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[var(--color-menta)] bg-white p-8 text-center text-sm">
-          <p className="font-medium">No hay tareas asignadas a tu cuadrilla</p>
-          <p className="mt-1 text-slate-500">Cuando el centro de operaciones asigne una tarea, vas a verla en este listado.</p>
-          <Link href="/cuadrilla/mi-perfil" className="tp-boton tp-boton-secundario mt-3">Ir a mi perfil</Link>
-        </div>
+        <EstadoVacio
+          titulo="Tu cuadrilla no tiene tareas"
+          texto="Cuando el centro de operaciones te asigne una, aparece acá al toque, sin recargar."
+          accion={{ texto: "Ir a mi perfil", href: "/cuadrilla/mi-perfil" }}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="space-y-3">

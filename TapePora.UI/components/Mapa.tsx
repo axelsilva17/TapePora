@@ -148,6 +148,17 @@ function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
   );
 }
 
+// En el celu el mapa ocupaba casi toda la pantalla y el dedo quedaba atrapado moviéndolo.
+// Le saco el arrastre con un dedo: con un dedo se baja la página y con dos se mueve y se hace zoom.
+function DosDedosEnCelular() {
+  const map = useMap();
+  useEffect(() => {
+    const esTactil = window.matchMedia("(pointer: coarse)").matches;
+    if (esTactil) map.dragging.disable();
+  }, [map]);
+  return null;
+}
+
 // Vuela hasta un punto y, si vengo de "Ver en mapa", abre el popup de ese reporte al llegar
 function EnfocarReporte({
   punto,
@@ -438,6 +449,9 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
           Usar GPS
         </button>
       </div>
+      <p className="hidden text-xs text-[var(--color-texto-secundario)] pointer-coarse:block">
+        Usá dos dedos para mover el mapa.
+      </p>
       <div className="relative h-[70vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-[var(--color-menta)]">
         <MapContainer
           center={CENTRO_CORRIENTES}
@@ -445,6 +459,7 @@ export default function Mapa({ publico = false }: { publico?: boolean }) {
           className="h-full w-full"
           scrollWheelZoom
         >
+          <DosDedosEnCelular />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

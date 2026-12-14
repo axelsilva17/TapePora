@@ -349,7 +349,9 @@
 
   .fila td {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
+    /* 130px: con la letra más grande "N° DE REPORTE" ya no entraba en 108px */
+    grid-template-columns: 130px minmax(0, 1fr);
+    column-gap: var(--espacio-8);
     gap: var(--espacio-8);
     align-items: baseline;
     padding: 6px 0;

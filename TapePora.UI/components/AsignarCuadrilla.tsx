@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { mostrarAviso } from "@/lib/avisoFlotante";
 
 interface CuadrillaDto {
   id: string;
@@ -38,9 +39,11 @@ export function AsignarCuadrilla({
       });
       if (!respuesta.ok) throw new Error(String(respuesta.status));
       setMensaje({ tipo: "exito", texto: "La cuadrilla fue asignada correctamente." });
+      mostrarAviso("Cuadrilla asignada");
       router.refresh();
     } catch {
       setMensaje({ tipo: "error", texto: "No se pudo asignar la cuadrilla. Intentá nuevamente." });
+      mostrarAviso("No se pudo asignar la cuadrilla", "error");
     } finally {
       setGuardando(false);
     }

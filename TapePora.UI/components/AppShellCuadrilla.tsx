@@ -9,6 +9,7 @@ import { ArrowUpRight, ChevronsLeft, Menu } from "lucide-react";
 import { PieDePagina } from "@/components/PieDePagina";
 import { useNavegacionVisible } from "@/hooks/useNavegacionVisible";
 import { useAutenticacion } from "@/components/ContextoAutenticacion";
+import { BotonTema } from "@/components/BotonTema";
 
 const enlaces = [
   { href: "/cuadrilla/mis-tareas", etiqueta: "Mis tareas" },
@@ -50,6 +51,7 @@ export function AppShellCuadrilla({ children }: { children: ReactNode }) {
 
         <div className="tp-sesion">
           <p className="tp-sesion-nombre">{usuario?.nombreUsuario ?? "Sin sesión iniciada"}</p>
+          <BotonTema />
           <button type="button" className="tp-cerrar-sesion" onClick={cerrarSesion}>Cerrar sesión<ArrowUpRight size={14} aria-hidden="true" /></button>
         </div>
       </aside>
