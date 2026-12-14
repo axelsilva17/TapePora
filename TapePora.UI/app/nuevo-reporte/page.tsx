@@ -161,13 +161,6 @@ export default function NuevoReporte() {
             </Link>
           </div>
         </div>
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <p className="font-medium">Información orientativa, no de emergencia</p>
-          <p className="mt-1">
-            La información es reportada por vecinos y clasificada por una inteligencia artificial que puede
-            equivocarse. TapePoraApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
-          </p>
-        </div>
       </section>
     );
   }
@@ -272,14 +265,6 @@ export default function NuevoReporte() {
             Cancelar
           </Link>
         </div>
-      </div>
-
-      <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        <p className="font-medium">Información orientativa, no de emergencia</p>
-        <p className="mt-1">
-          La información es reportada por vecinos y clasificada por una inteligencia artificial que puede
-          equivocarse. TapePoraApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
-        </p>
       </div>
     </section>
   );

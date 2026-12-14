@@ -115,14 +115,6 @@ export default async function DetalleReportePage({ params }: { params: Promise<{
               Ver en mapa
             </Link>
           </div>
-
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            <p className="font-medium">Información orientativa, no de emergencia</p>
-            <p className="mt-1">
-              La información es reportada por vecinos y clasificada con ayuda de una inteligencia artificial que
-              puede equivocarse. TapePoraApp no reemplaza a Defensa Civil ni a los servicios de emergencia.
-            </p>
-          </div>
         </div>
 
         {esCoe ? <ReporteWorkspacePanel reporte={reporte} mostrarFicha={false} /> : null}

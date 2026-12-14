@@ -158,11 +158,6 @@ export default function ZonasCortadas() {
           )}
         </div>
       </div>
-
-      <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        <p className="font-medium">Información orientativa, no de emergencia</p>
-        <p className="mt-1">La información es reportada por vecinos y clasificada por una inteligencia artificial. TapePoraApp no reemplaza a Defensa Civil.</p>
-      </div>
     </section>
   );
 }
