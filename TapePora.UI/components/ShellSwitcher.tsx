@@ -7,7 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { AppShellCuadrilla } from "@/components/AppShellCuadrilla";
 import { PaginaSimple } from "@/components/PaginaSimple";
 
-const rutasPaginaSimple = ["/login", "/registro", "/recuperar", "/reset-password", "/mapa-invitado", "/en-construccion", "/no-encontrada"];
+const rutasPaginaSimple = ["/login", "/registro", "/recuperar", "/reset-password", "/mapa", "/en-construccion", "/no-encontrada"];
 
 /** Elige el shell según la sección (Página simple / Cuadrilla / COE / Persona). */
 export function ShellSwitcher({ children }: { children: ReactNode }) {
