@@ -383,6 +383,15 @@ namespace TapePora.Infraestructura.Migrations
                         .HasColumnType("float")
                         .HasColumnName("Lng");
 
+                    b.Property<string>("NombreCalle")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("NombreCalle");
+
+                    b.Property<string>("Puntos")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Puntos");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt")

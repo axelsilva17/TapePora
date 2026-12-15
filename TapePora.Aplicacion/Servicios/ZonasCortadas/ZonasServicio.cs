@@ -1,4 +1,5 @@
 ﻿using TapePora.Aplicacion.Interfaces;
+using TapePora.Aplicacion.Servicios.Mapa.DTOs;
 using TapePora.Aplicacion.Servicios.ZonasCortadas.DTOs;
 using TapePora.Dominio.Modulos.Reportes.Entities;
 using TapePora.Dominio.Modulos.TareasCuadrillas.Entities;
@@ -9,21 +10,29 @@ namespace TapePora.Aplicacion.Servicios.ZonasCortadas;
 
 public class ZonasServicio : IZonasServicio
 {
+    // Al crear la zona se resuelve su cuadra UNA vez y se guarda con la zona: el mapa ya no
+    // tiene que preguntarle a OpenStreetMap cada vez que alguien lo abre.
+    // Le doy pocos segundos: si Overpass está lento o caído, la zona se crea igual, sin geometría.
+    private const int SegundosMaximosParaLaCuadra = 5;
+
     private readonly IRepositorioZonasCortadas _zonas;
     private readonly IRepositorioReportes _reportes;
     private readonly IRepositorioTareas _tareas;
     private readonly IRepositorioUsuarios _usuarios;
+    private readonly ICuadrasServicio _cuadras;
 
     public ZonasServicio(
         IRepositorioZonasCortadas zonas,
         IRepositorioReportes reportes,
         IRepositorioTareas tareas,
-        IRepositorioUsuarios usuarios)
+        IRepositorioUsuarios usuarios,
+        ICuadrasServicio cuadras)
     {
         _zonas = zonas;
         _reportes = reportes;
         _tareas = tareas;
         _usuarios = usuarios;
+        _cuadras = cuadras;
     }
 
     public async Task<IReadOnlyList<ZonaCortadaDto>> ObtenerTodasAsync(CancellationToken ct = default)
@@ -84,12 +93,19 @@ public class ZonasServicio : IZonasServicio
                 throw new InvalidOperationException("La tarea ya está vinculada a una zona cortada.");
         }
 
+        // la cuadra se busca una sola vez, acá, y queda guardada con la zona.
+        // sin al menos dos puntos no hay línea que dibujar: la zona queda sin geometría
+        var cuadra = await ObtenerCuadraConLimiteAsync(dto.Lat, dto.Lng, ct);
+        var puntos = cuadra is not null && cuadra.Puntos.Count >= 2 ? cuadra.Puntos : null;
+
         var zona = new ZonaCortada
         {
             Descripcion = dto.Descripcion.Trim(),
             Direccion = string.IsNullOrWhiteSpace(dto.Direccion) ? null : dto.Direccion.Trim(),
             Lat = dto.Lat,
             Lng = dto.Lng,
+            NombreCalle = cuadra?.Calle,
+            Puntos = puntos,
             Estado = EstadoZonaCortada.Vigente,
             IdUsuarios = idUsuarios,
         };
@@ -221,8 +237,33 @@ public class ZonasServicio : IZonasServicio
             Direccion = zona.Direccion,
             Lat = zona.Lat,
             Lng = zona.Lng,
+            NombreCalle = zona.NombreCalle,
+            Puntos = zona.Puntos ?? new List<double[]>(),
             CreatedAt = zona.CreatedAt,
         };
+    }
+
+    // Pide la cuadra con un plazo corto y sin romper nada si Overpass no contesta:
+    // la creación de la zona es más importante que su geometría.
+    private async Task<CuadraDto?> ObtenerCuadraConLimiteAsync(double lat, double lng, CancellationToken ct)
+    {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limite.CancelAfter(TimeSpan.FromSeconds(SegundosMaximosParaLaCuadra));
+
+        try
+        {
+            return await _cuadras.ObtenerCuadraAsync(lat, lng, limite.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // se venció el plazo corto: la zona se crea igual y el mapa usa el respaldo
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Overpass contestó algo raro: la zona se crea igual, sin geometría
+            return null;
+        }
     }
 
     private static string? NombreUsuario(IReadOnlyDictionary<Guid, string> nombres, Guid id)

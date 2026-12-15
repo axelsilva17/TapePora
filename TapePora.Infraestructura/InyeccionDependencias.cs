@@ -46,6 +46,10 @@ public static class InyeccionDependencias
         // Singleton porque guarda en memoria las cuadras ya buscadas (y no depende de nada por pedido)
         servicios.AddSingleton<ICuadrasServicio, CuadrasOverpassServicio>();
 
+        // Al arrancar, completa en segundo plano la cuadra de las zonas que todavía no la tienen
+        // (las de la semilla y las creadas antes de guardar la geometría). No bloquea el inicio.
+        servicios.AddHostedService<RellenoCuadrasServicio>();
+
         return servicios;
     }
 

@@ -26,3 +26,17 @@ export interface Reporte {
   tareaEstado?: string | null;
   zonaCortadaId?: string | null;
 }
+
+/** Zona cortada tal como la devuelve `/api/zonas/vigentes` (el mapa que ve el invitado). */
+export interface ZonaCortadaPublica {
+  id: string;
+  descripcion: string;
+  direccion: string | null;
+  lat: number;
+  lng: number;
+  /** Calle de la cuadra cortada; null si el backend todavía no resolvió la geometría. */
+  nombreCalle?: string | null;
+  /** Puntos [lat, lng] de la cuadra, guardados con la zona. Vacío = no hay geometría guardada. */
+  puntos?: [number, number][];
+  createdAt?: string;
+}

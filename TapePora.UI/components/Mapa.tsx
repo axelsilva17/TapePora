@@ -9,7 +9,7 @@ import {
   TileLayer,
   useMap,
 } from "react-leaflet";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useRefrescoEnVivo, DEFAULT_LIVE_REFRESH_MS } from "@/hooks/useRefrescoEnVivo";
 // el tipo del punto de Leaflet (el que tiene .openPopup()); le cambio el nombre para que no choque con el componente
@@ -17,6 +17,9 @@ import type { CircleMarker as CircleMarkerLeaflet } from "leaflet";
 import { useSearchParams } from "next/navigation";
 
 import { AjustarMapa } from "@/components/AjustarMapa";
+// los puntos de la cuadra guardados con la zona (los resuelve el backend una sola vez)
+import { puntosDeCuadra } from "@/lib/zonas";
+import type { ZonaCortadaPublica } from "@/lib/types";
 
 import "leaflet/dist/leaflet.css";
 
@@ -60,14 +63,6 @@ interface ReporteMapa {
   fotoUrl?: string | null; // dirección de la foto, ej: "/fotos/abc.jpg"
   createdAt?: string; // cuándo se creó (la fecha llega como texto)
 }
-interface ZonaCortadaPublica {
-  id: string;
-  descripcion: string;
-  direccion: string | null;
-  lat: number;
-  lng: number;
-  createdAt?: string;
-}
 interface ZonaCortadaSugerida {
   descripcion: string;
   direccion: string | null;
@@ -81,11 +76,20 @@ interface Cuadra {
   puntos: [number, number][];
 }
 
-// Una zona cortada en el mapa. Primero el círculo; si el backend da la CUADRA
-// de la calle, se dibuja una línea gruesa sobre la calle. Si no, queda el círculo.
+// Una zona cortada en el mapa. La cuadra viene GUARDADA con la zona (el backend la resolvió
+// una sola vez al crearla): se dibuja la línea de entrada, sin pasar antes por el círculo.
+// Solo las zonas viejas, que no traen puntos, le preguntan al backend (/api/mapa/cuadra) y
+// mientras tanto muestran el círculo.
 function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
-  const [cuadra, setCuadra] = useState<Cuadra | null>(null);
+  // los puntos guardados no cambian mientras se mira el mapa: se leen una vez por zona
+  const guardados = useMemo(() => puntosDeCuadra(zona.puntos), [zona.puntos]);
+  const tieneGuardados = guardados !== null;
+  // respaldo: la cuadra que se pide al backend cuando la zona no trae puntos (filas viejas)
+  const [cuadraResuelta, setCuadraResuelta] = useState<Cuadra | null>(null);
+
   useEffect(() => {
+    if (tieneGuardados) return; // ya la tenemos guardada: no se pregunta nada
+
     let activo = true;
     fetch(`/api/mapa/cuadra?lat=${zona.lat}&lng=${zona.lng}`, {
       credentials: "include",
@@ -97,7 +101,7 @@ function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
           Array.isArray(encontrada.puntos) &&
           encontrada.puntos.length >= 2
         )
-          setCuadra(encontrada);
+          setCuadraResuelta(encontrada);
       })
       .catch(() => {
         /* sin Cuadra queda el círculo */
@@ -105,22 +109,28 @@ function ZonaCortadaEnMapa({ zona }: { zona: ZonaCortadaPublica }) {
     return () => {
       activo = false;
     };
-  }, [zona.lat, zona.lng]);
+  }, [zona.lat, zona.lng, tieneGuardados]);
+
+  // la geometría guardada gana siempre; si la zona no tiene, uso la del respaldo
+  const puntos =
+    guardados ??
+    (cuadraResuelta ? puntosDeCuadra(cuadraResuelta.puntos) : null);
+  const calle = zona.nombreCalle ?? cuadraResuelta?.calle ?? null;
 
   const ventanita = (
     <Popup>
       <strong>Zona cortada</strong>
       <br />
-      {cuadra?.calle ?? zona.direccion?.trim() ?? "Sin dirección"}
+      {calle ?? zona.direccion?.trim() ?? "Sin dirección"}
       <br />
       {zona.descripcion}
     </Popup>
   );
 
-  if (cuadra) {
+  if (puntos) {
     return (
       <Polyline
-        positions={cuadra.puntos}
+        positions={puntos}
         pathOptions={{
           color: COLOR_ZONA_CORTADA,
           weight: 12,
